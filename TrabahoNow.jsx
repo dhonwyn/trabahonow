@@ -82,7 +82,7 @@ const TRANSLATIONS = {
     acceptedBadge: 'Gidawat na',
     allBukidnonOption: 'Tibuok Bukidnon (All LGUs)',
     verifiedBtn: 'Verified',
-    searchPlaceholder: 'Pangita: tubero, gripo, gapas, aircon, yaya...',
+    searchPlaceholder: 'Pangita pangalan, tubero, gripo, gapas, aircon, yaya...',
     sectorsBtn: '12 Sectors',
     pickMicroJobLabel: 'Pili og Specific Micro-Job',
     clearTask: 'Clear task',
@@ -165,7 +165,7 @@ const TRANSLATIONS = {
     acceptedBadge: 'Tinanggap na',
     allBukidnonOption: 'Buong Bukidnon (All LGUs)',
     verifiedBtn: 'Verified',
-    searchPlaceholder: 'Maghanap: tubero, gripo, tabas, aircon, yaya...',
+    searchPlaceholder: 'Maghanap ng pangalan, tubero, gripo, tabas, aircon, yaya...',
     sectorsBtn: '12 Sectors',
     pickMicroJobLabel: 'Pumili ng Specific Micro-Job',
     clearTask: 'I-clear',
@@ -248,7 +248,7 @@ const TRANSLATIONS = {
     acceptedBadge: 'Accepted',
     allBukidnonOption: 'All Bukidnon (All LGUs)',
     verifiedBtn: 'Verified',
-    searchPlaceholder: 'Search: plumber, faucet, grass cutter, aircon, yaya...',
+    searchPlaceholder: 'Search name, plumber, faucet, grass cutter, aircon, yaya...',
     sectorsBtn: '12 Sectors',
     pickMicroJobLabel: 'Pick a Specific Micro-Job',
     clearTask: 'Clear task',
@@ -331,7 +331,7 @@ const TRANSLATIONS = {
     acceptedBadge: 'Nabatunan na',
     allBukidnonOption: 'Bug-os Bukidnon (All LGUs)',
     verifiedBtn: 'Verified',
-    searchPlaceholder: 'Pangita: tubero, gripo, gapas, aircon, yaya...',
+    searchPlaceholder: 'Pangita ngalan, tubero, gripo, gapas, aircon, yaya...',
     sectorsBtn: '12 Sectors',
     pickMicroJobLabel: 'Pili sang Specific Micro-Job',
     clearTask: 'I-clear',
@@ -414,7 +414,7 @@ const TRANSLATIONS = {
     acceptedBadge: 'Piyakayon',
     allBukidnonOption: 'Boon a Bukidnon (All LGUs)',
     verifiedBtn: 'Verified',
-    searchPlaceholder: 'Pagilay: tubero, gripo, gapas, aircon, yaya...',
+    searchPlaceholder: 'Pagilay ngaran, tubero, gripo, gapas, aircon, yaya...',
     sectorsBtn: '12 Sectors',
     pickMicroJobLabel: 'Pilii so Specific Micro-Job',
     clearTask: 'Clear task',
@@ -1009,8 +1009,8 @@ const INITIAL_BOOKINGS = [
 
 export default function App() {
   // Language & Navigation States
-  const [lang, setLang] = useState('bisaya'); // 'bisaya' | 'tagalog' | 'english'
-  const t = TRANSLATIONS[lang];
+  const [lang, setLang] = useState('bisaya'); // 'bisaya' | 'tagalog' | 'english' | 'ilonggo' | 'maranaw'
+  const t = TRANSLATIONS[lang] || TRANSLATIONS.bisaya;
 
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'jobs' | 'bookings' | 'join'
   const [viewMode, setViewMode] = useState('homeowner'); // 'homeowner' | 'pro'
@@ -1019,23 +1019,35 @@ export default function App() {
   const [supabaseUrl] = useState(SUPABASE_CONFIG.projectUrl);
   const [dbConnected, setDbConnected] = useState(false);
 
-  // Core Data States
-  const [workers, setWorkers] = useState(INITIAL_WORKERS);
-  const [companyJobs, setCompanyJobs] = useState(INITIAL_COMPANY_JOBS);
-  const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
-  const [appliedJobIds, setAppliedJobIds] = useState([]);
-
-  // Filter States
+  // Directory Filter States
   const [selectedMunicipality, setSelectedMunicipality] = useState('All Bukidnon');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedMicroTask, setSelectedMicroTask] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [verifiedOnly, setVerifiedOnly] = useState(false);
 
-  // Modals & Interactive States
+  // Modal & Action States
   const [bookingTech, setBookingTech] = useState(null);
   const [fallbackTech, setFallbackTech] = useState(null);
   const [copiedSms, setCopiedSms] = useState(false);
+
+  // Core Data States
+  const [workers, setWorkers] = useState(() => {
+    try {
+      const saved = localStorage.getItem('trabahonow_workers_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (err) {
+      // Ignore storage read errors
+    }
+    return INITIAL_WORKERS;
+  });
+  const [companyJobs, setCompanyJobs] = useState(INITIAL_COMPANY_JOBS);
+  const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [appliedJobIds, setAppliedJobIds] = useState([]);
+  const [newlyPublishedWorker, setNewlyPublishedWorker] = useState(null);
   const [reviewBookingId, setReviewBookingId] = useState(null);
   const [applyJob, setApplyJob] = useState(null);
   const [showPostJobModal, setShowPostJobModal] = useState(false);
@@ -1251,6 +1263,14 @@ export default function App() {
   };
 
   useEffect(() => {
+    try {
+      localStorage.setItem('trabahonow_workers_v1', JSON.stringify(workers));
+    } catch (err) {
+      // Ignore storage write errors
+    }
+  }, [workers]);
+
+  useEffect(() => {
     if (supabaseUrl) {
       syncFromSupabase(supabaseUrl);
     }
@@ -1289,6 +1309,9 @@ export default function App() {
         w.category.toLowerCase().includes(q) ||
         w.baseBarangay.toLowerCase().includes(q) ||
         w.baseMunicipality.toLowerCase().includes(q) ||
+        (w.credentialBadge && w.credentialBadge.toLowerCase().includes(q)) ||
+        (Array.isArray(w.coveredTowns) &&
+          w.coveredTowns.some((town) => town.toLowerCase().includes(q))) ||
         w.bio.toLowerCase().includes(q) ||
         (w.microServices && w.microServices.some((m) => m.toLowerCase().includes(q)));
 
@@ -1573,49 +1596,76 @@ export default function App() {
     };
 
     setWorkers((prev) => [newWorker, ...prev]);
+    setNewlyPublishedWorker(newWorker);
     setSelectedMunicipality('All Bukidnon');
     setSelectedCategory('All');
     setSelectedMicroTask('');
+    setVerifiedOnly(false);
+    setSearchQuery('');
     setActiveTab('directory');
     setViewMode('homeowner');
 
-    if (dbConnected) {
-      try {
-        await supabaseFetch('workers', {
-          method: 'POST',
-          body: {
-            display_name: newWorker.displayName,
-            initials: newWorker.initials,
-            avatar_bg: newWorker.avatarBg,
-            category: newWorker.category,
-            base_municipality: newWorker.baseMunicipality,
-            base_barangay: newWorker.baseBarangay,
-            covered_towns: newWorker.coveredTowns,
-            starting_rate: newWorker.startingRate,
-            rate_detail: newWorker.rateDetail,
-            travel_fee: newWorker.travelFee,
-            verified_id: newWorker.verifiedId,
-            featured_pro: newWorker.featuredPro,
-            credential_badge: newWorker.credentialBadge,
-            rating: 5.0,
-            jobs_completed: 1,
-            available_today: true,
-            phone: newWorker.phone,
-            micro_services: newWorker.microServices,
-            bio: newWorker.bio,
-            payment_channel: proForm.listingTier === 'featured' ? 'GCash' : 'Free',
-            payment_ref: proForm.paymentRef.trim() || null
-          }
-        });
-      } catch (err) {
-        // Optimistic UI preserved
+    let syncedToDb = false;
+    try {
+      const inserted = await supabaseFetch('workers', {
+        method: 'POST',
+        body: {
+          display_name: newWorker.displayName,
+          initials: newWorker.initials,
+          avatar_bg: newWorker.avatarBg,
+          category: newWorker.category,
+          base_municipality: newWorker.baseMunicipality,
+          base_barangay: newWorker.baseBarangay,
+          covered_towns: newWorker.coveredTowns,
+          starting_rate: newWorker.startingRate,
+          rate_detail: newWorker.rateDetail,
+          travel_fee: newWorker.travelFee,
+          verified_id: newWorker.verifiedId,
+          featured_pro: newWorker.featuredPro,
+          credential_badge: newWorker.credentialBadge,
+          rating: 5.0,
+          jobs_completed: 1,
+          available_today: true,
+          phone: newWorker.phone,
+          micro_services: newWorker.microServices,
+          bio: newWorker.bio,
+          payment_channel: proForm.listingTier === 'featured' ? 'GCash' : 'Free',
+          payment_ref: proForm.paymentRef.trim() || null
+        }
+      });
+      if (Array.isArray(inserted) && inserted[0]?.id) {
+        syncedToDb = true;
+        setWorkers((prev) =>
+          prev.map((item) =>
+            item.id === newWorker.id ? { ...item, id: inserted[0].id } : item
+          )
+        );
       }
+    } catch (err) {
+      syncedToDb = false;
     }
 
+    setProForm({
+      displayName: '',
+      category: 'Aircon & Ref',
+      customCategory: '',
+      baseMunicipality: 'Quezon',
+      baseBarangay: '',
+      coveredTowns: ['Quezon', 'Maramag'],
+      startingRate: '',
+      travelFee: '+₱100 gawas sa Poblacion',
+      phone: '',
+      credentialBadge: '',
+      bio: '',
+      idSubmitted: true,
+      listingTier: 'free',
+      paymentRef: ''
+    });
+
     triggerToast(
-      proForm.listingTier === 'featured'
-        ? `Featured Pro na ka, ${newWorker.displayName}! (GCash Ref: ${proForm.paymentRef.trim()})`
-        : `Welcome sa TrabahoNow, ${newWorker.displayName}! Live na imong profile.`
+      syncedToDb
+        ? `Live na imong profile sa database, ${newWorker.displayName}!`
+        : `Na-save na imong profile sa browser, ${newWorker.displayName}! (Check Supabase anon key for cloud sync)`
     );
   };
 
@@ -1902,6 +1952,26 @@ export default function App() {
              ------------------------------------------------------------------ */}
           {activeTab === 'directory' && (
             <div>
+              {newlyPublishedWorker && (
+                <div className="mx-4 mt-3 bg-emerald-50 border border-emerald-300 rounded-2xl p-3 flex items-center justify-between gap-2 text-xs shadow-xs">
+                  <div className="space-y-0.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700 block">
+                      ✓ Newly Published Listing
+                    </span>
+                    <p className="font-bold text-emerald-950">
+                      {newlyPublishedWorker.displayName} — {newlyPublishedWorker.category} ({newlyPublishedWorker.baseMunicipality})
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNewlyPublishedWorker(null)}
+                    className="text-emerald-700 hover:text-emerald-950 p-1"
+                    aria-label="Dismiss published notice"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
               {/* Pro Demo Incoming Leads Board */}
               {viewMode === 'pro' && (
                 <section className="p-4 bg-amber-50 border-b border-amber-200/90 space-y-2.5">
@@ -2121,7 +2191,10 @@ export default function App() {
                   {selectedMunicipality !== 'All Bukidnon' && (
                     <>
                       {' '}
-                      {t.inLocation} <strong className="text-emerald-800">{selectedMunicipality}</strong>
+                      {t.inLocation}{' '}
+                      <strong className="text-emerald-800">
+                        {String(selectedMunicipality)}
+                      </strong>
                     </>
                   )}
                 </span>
