@@ -34,7 +34,8 @@ import {
   Store,
   Tag,
   Lock,
-  Trash2
+  Trash2,
+  Globe
 } from 'lucide-react';
 
 // ============================================================================
@@ -44,6 +45,90 @@ import {
 const ADMIN_PIN = '2026'; // Change this 4-digit PIN before going live!
 const ADMIN_SECRET_SLUG = 'stfyou2026'; // Secret URL: https://www.trabaho-now.online/stfyou2026
 const OWNER_GCASH_NUMBER = '0995-779-1723';
+
+// Supported Languages: Bisaya (Cebuano), Ilonggo (Hiligaynon), Maranaw (Maranao), Tagalog, and English
+const TRANSLATIONS = {
+  bisaya: {
+    subtitle: 'Micro-Jobs sa Bukidnon',
+    langLabel: 'PINULONGAN / LANGUAGE:',
+    allLgus: 'Tibuok Bukidnon (All LGUs)',
+    searchPlaceholder: 'Pangita og ngalan, aircon, tubo, Butong...',
+    verifiedId: 'Verified ID',
+    postBusinessAd: '+ Post Business Ad',
+    availableNow: 'Available Karon',
+    busy: 'Busy',
+    bookService: 'Book Service',
+    smsCall: 'SMS / Call',
+    navJobs: 'Micro-Jobs',
+    navHiring: 'Hiring Posts',
+    navBookings: 'Bookings',
+    navJoin: 'Apil (Pro)'
+  },
+  ilonggo: {
+    subtitle: 'Micro-Jobs sa Bukidnon',
+    langLabel: 'HAMBAL / LANGUAGE:',
+    allLgus: 'Bilog nga Bukidnon (All LGUs)',
+    searchPlaceholder: 'Mangita sang ngalan, aircon, tubo, Butong...',
+    verifiedId: 'Verified ID',
+    postBusinessAd: '+ Post Business Ad',
+    availableNow: 'Available Subong',
+    busy: 'Masako / Busy',
+    bookService: 'Mag-book',
+    smsCall: 'SMS / Tawag',
+    navJobs: 'Micro-Jobs',
+    navHiring: 'Hiring Posts',
+    navBookings: 'Bookings',
+    navJoin: 'Upod (Pro)'
+  },
+  maranao: {
+    subtitle: 'Micro-Jobs sa Bukidnon',
+    langLabel: 'BASA / LANGUAGE:',
+    allLgus: 'Tibuok Bukidnon (All LGUs)',
+    searchPlaceholder: 'Pangilay sa ngaran, aircon, tubo, Butong...',
+    verifiedId: 'Verified ID',
+    postBusinessAd: '+ Post Business Ad',
+    availableNow: 'Available Imanto',
+    busy: 'Masibok / Busy',
+    bookService: 'Mag-book',
+    smsCall: 'SMS / Tawag',
+    navJobs: 'Micro-Jobs',
+    navHiring: 'Hiring Posts',
+    navBookings: 'Bookings',
+    navJoin: 'Sama (Pro)'
+  },
+  tagalog: {
+    subtitle: 'Micro-Jobs sa Bukidnon',
+    langLabel: 'WIKA / LANGUAGE:',
+    allLgus: 'Buong Bukidnon (All LGUs)',
+    searchPlaceholder: 'Maghanap ng pangalan, aircon, tubero, Butong...',
+    verifiedId: 'Verified ID',
+    postBusinessAd: '+ Mag-post ng Ad',
+    availableNow: 'Available Ngayon',
+    busy: 'Abala / Busy',
+    bookService: 'Mag-book',
+    smsCall: 'SMS / Tawag',
+    navJobs: 'Micro-Jobs',
+    navHiring: 'Mga Trabaho',
+    navBookings: 'Bookings',
+    navJoin: 'Sumali (Pro)'
+  },
+  english: {
+    subtitle: 'Micro-Jobs in Bukidnon',
+    langLabel: 'LANGUAGE:',
+    allLgus: 'All Bukidnon (All LGUs)',
+    searchPlaceholder: 'Search name, aircon, plumber, Butong...',
+    verifiedId: 'Verified ID',
+    postBusinessAd: '+ Post Business Ad',
+    availableNow: 'Available Today',
+    busy: 'Busy',
+    bookService: 'Book Service',
+    smsCall: 'SMS / Call',
+    navJobs: 'Micro-Jobs',
+    navHiring: 'Hiring Posts',
+    navBookings: 'Bookings',
+    navJoin: 'Join (Pro)'
+  }
+};
 
 // Profanity & Bad-Word Filter (English, Bisaya/Cebuano & Tagalog)
 const BANNED_WORDS = [
@@ -290,8 +375,10 @@ const INITIAL_HIRING_POSTS = [
 // ============================================================================
 
 export default function App() {
-  // Navigation State
+  // Navigation & Language State
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'jobs' | 'bookings' | 'join'
+  const [language, setLanguage] = useState('bisaya'); // 'bisaya' | 'tagalog' | 'english'
+  const t = TRANSLATIONS[language] || TRANSLATIONS.bisaya;
 
   // Core Marketplace State
   const [technicians, setTechnicians] = useState(INITIAL_TECHNICIANS);
@@ -714,9 +801,9 @@ export default function App() {
       <div className="w-full max-w-md bg-stone-50 min-h-screen shadow-2xl border-x border-stone-200 flex flex-col relative pb-24">
 
         {/* ====================================================================
-            1. CLEAN COMPACT HEADER (NO LANGUAGE BAR, NO EXTRA BADGES)
+            1. COMPACT HEADER WITH 3-LANGUAGE SELECTOR (BISAYA, TAGALOG, ENGLISH)
            ==================================================================== */}
-        <header className="bg-emerald-950 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md">
+        <header className="bg-emerald-950 text-white px-4 py-3.5 sticky top-0 z-30 shadow-md space-y-2.5">
           <div className="flex items-center justify-between gap-2">
             {/* Brand Logo */}
             <div className="flex items-center gap-2.5">
@@ -728,7 +815,7 @@ export default function App() {
                   Trabaho<span className="text-amber-400">Now</span>
                 </h1>
                 <p className="text-[11px] text-emerald-200 mt-0.5">
-                  Micro-Jobs sa Bukidnon
+                  {t.subtitle}
                 </p>
               </div>
             </div>
@@ -749,6 +836,26 @@ export default function App() {
                 <QrCode className="w-4 h-4" />
               </button>
             </div>
+          </div>
+
+          {/* Language Selector Bar (Bisaya, Ilonggo, Maranaw, Tagalog, English) */}
+          <div className="bg-emerald-900/70 border border-emerald-800/90 rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-emerald-100 uppercase">
+              <Globe className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              {t.langLabel}
+            </span>
+            <select
+              aria-label="Select Language"
+              value={language}
+              onChange={(e) => setLanguage(e.target.value)}
+              className="bg-amber-400 text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full focus:outline-none cursor-pointer"
+            >
+              <option value="bisaya">Bisaya (Cebuano)</option>
+              <option value="ilonggo">Ilonggo (Hiligaynon)</option>
+              <option value="maranao">Maranaw (Maranao)</option>
+              <option value="tagalog">Tagalog</option>
+              <option value="english">English</option>
+            </select>
           </div>
         </header>
 
@@ -790,7 +897,7 @@ export default function App() {
                     >
                       {BUKIDNON_MUNICIPALITIES.map((town) => (
                         <option key={town} value={town}>
-                          {town === 'All Bukidnon' ? 'Tibuok Bukidnon (All LGUs)' : `${town}, Bukidnon`}
+                          {town === 'All Bukidnon' ? t.allLgus : `${town}, Bukidnon`}
                         </option>
                       ))}
                     </select>
@@ -807,7 +914,7 @@ export default function App() {
                     }`}
                   >
                     <ShieldCheck className="w-4 h-4" />
-                    <span>Verified ID</span>
+                    <span>{t.verifiedId}</span>
                   </button>
                 </div>
 
@@ -818,7 +925,7 @@ export default function App() {
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Pangita og ngalan, aircon, tubo, Butong..."
+                    placeholder={t.searchPlaceholder}
                     className="w-full pl-9 pr-8 py-2 bg-stone-100 border border-stone-200 rounded-xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-emerald-600"
                   />
                   {searchQuery && (
@@ -869,7 +976,7 @@ export default function App() {
                         onClick={() => setShowAdModal(true)}
                         className="text-[11px] font-extrabold text-emerald-800 hover:underline"
                       >
-                        + Post Business Ad
+                        {t.postBusinessAd}
                       </button>
                     </div>
                     <div>
@@ -913,7 +1020,7 @@ export default function App() {
                       onClick={() => setShowAdModal(true)}
                       className="bg-emerald-800 text-white text-[11px] font-extrabold px-3 py-2 rounded-xl shrink-0"
                     >
-                      + Post Business Ad
+                      {t.postBusinessAd}
                     </button>
                   </div>
                 )}
@@ -1021,7 +1128,7 @@ export default function App() {
                                 tech.availableToday ? 'bg-emerald-500 animate-pulse' : 'bg-rose-500'
                               }`}
                             />
-                            {tech.availableToday ? 'Available Karon' : 'Busy'}
+                            {tech.availableToday ? t.availableNow : t.busy}
                           </span>
                         </div>
 
@@ -1099,7 +1206,7 @@ export default function App() {
                           className="flex-1 py-2.5 px-3 rounded-xl border border-stone-300 bg-white text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-stone-100 active:scale-[0.99] transition-all"
                         >
                           <Phone className="w-3.5 h-3.5 text-emerald-700" />
-                          <span>SMS / Call</span>
+                          <span>{t.smsCall}</span>
                         </button>
                         <button
                           type="button"
@@ -1107,7 +1214,7 @@ export default function App() {
                           className="flex-[1.4] py-2.5 px-3 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-xs hover:bg-emerald-800 active:scale-[0.99] transition-all"
                         >
                           <Calendar className="w-3.5 h-3.5" />
-                          <span>Book Service</span>
+                          <span>{t.bookService}</span>
                         </button>
                       </div>
                     </article>
@@ -2284,10 +2391,10 @@ export default function App() {
            ==================================================================== */}
         <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 z-30 flex items-center justify-around">
           {[
-            { id: 'directory', label: 'Micro-Jobs', icon: Home },
-            { id: 'jobs', label: 'Hiring Posts', icon: Briefcase },
-            { id: 'bookings', label: 'Bookings', icon: ClipboardList, badge: bookings.length },
-            { id: 'join', label: 'Apil (Pro)', icon: UserPlus }
+            { id: 'directory', label: t.navJobs, icon: Home },
+            { id: 'jobs', label: t.navHiring, icon: Briefcase },
+            { id: 'bookings', label: t.navBookings, icon: ClipboardList, badge: bookings.length },
+            { id: 'join', label: t.navJoin, icon: UserPlus }
           ].map((item) => {
             const IconComp = item.icon;
             const active = activeTab === item.id;
