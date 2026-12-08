@@ -313,35 +313,25 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA Electronics NC II',
     rating: 4.9,
-    jobsCompleted: 163,
+    jobsCompleted: 131,
     availableToday: true,
-    phone: '0918-552-9012',
-    bio: 'Automatic & twin-tub washing machine repair, inverter refrigerators, microwave ovens, and LED TV power board fixes.',
-    reviews: []
+    phone: '0916-558-9023',
+    bio: 'Automatic washing machine, LED TV, inverter refrigerator, and microwave home repair across Malaybalay and nearby towns.',
+    reviews: [
+      { id: 'r6', author: 'Liza M. (Casisang)', rating: 5, text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!' }
+    ]
   }
 ];
 
 const INITIAL_LOCAL_ADS = [
   {
     id: 'ad-1',
-    businessName: 'Bukidnon Builders & Hardware Supply',
+    businessName: 'Bukidnon Builders & Hardware',
     categoryLabel: 'Hardware & Construction',
-    tagline: '10% OFF sa PVC pipes, breakers, ug solar floodlights para sa TrabahoNow users.',
-    towns: 'Valencia & Quezon',
-    promoCode: 'TRABAHO10',
-    contact: '0918-220-4410',
-    planTier: '₱399 / Month',
-    paymentRef: 'VERIFIED-PARTNER',
-    approved: true
-  },
-  {
-    id: 'ad-2',
-    businessName: 'Quezon Agri-Vet & General Merchandise',
-    categoryLabel: 'Agri-Vet & Farm Supply',
-    tagline: 'Quality feeds, fertilizers, ug farm tools — free local delivery for bulk orders.',
+    tagline: '10% OFF sa plumbing pipes, electrical wires, ug paint supplies para sa mga TrabahoNow users!',
     towns: 'Quezon & Maramag',
-    promoCode: 'FARM50',
-    contact: '0917-555-0192',
+    promoCode: 'TRABAHO10',
+    contact: '0917-550-2411',
     planTier: '₱399 / Month',
     paymentRef: 'VERIFIED-PARTNER',
     approved: true
@@ -351,25 +341,148 @@ const INITIAL_LOCAL_ADS = [
 const INITIAL_HIRING_POSTS = [
   {
     id: 'job-1',
-    companyName: 'Bukidnon Agri-Vet & Farm Supply',
-    title: 'Delivery Driver (Multicab / Elf)',
-    municipality: 'Quezon',
-    barangay: 'Poblacion',
-    payRate: '₱550 / adlaw + Meal Allowance',
     jobType: 'Full-Time',
-    contactPhone: '0917-300-8812'
+    title: 'Sales Clerk / Cashier',
+    companyName: 'Quezon Agri-Vet & Farm Supply',
+    payRate: '₱450 / adlaw',
+    barangay: 'Poblacion',
+    municipality: 'Quezon',
+    contactPhone: '0917-624-8890'
   },
   {
     id: 'job-2',
-    companyName: 'Valencia Cold Storage & Ice Plant',
-    title: 'Assistant Aircon / Ref Technician',
+    jobType: 'Part-Time / On-Call',
+    title: 'Delivery & Pabili Rider (With Own Motor)',
+    companyName: 'Maramag Express Padala',
+    payRate: '₱500–₱800 / adlaw',
+    barangay: 'South Poblacion',
+    municipality: 'Maramag',
+    contactPhone: '0936-811-4022'
+  },
+  {
+    id: 'job-3',
+    jobType: 'Full-Time',
+    title: 'Hardware Helper / Stockman',
+    companyName: 'Valencia Central Lumber & Hardware',
+    payRate: '₱460 / adlaw',
+    barangay: 'Poblacion',
     municipality: 'Valencia City',
-    barangay: 'Brgy. Lumbo',
-    payRate: '₱600 / adlaw',
-    jobType: 'Contract / On-Call',
-    contactPhone: '0935-412-9901'
+    contactPhone: '0927-409-3315'
   }
 ];
+
+// Custom TrabahoNow Brand Logo (Handshake + Bukidnon Mountains + Sunrise + Wrench & Gear Emblem)
+function TrabahoNowLogo({ className = 'w-10 h-10' }) {
+  return (
+    <svg
+      viewBox="0 0 100 100"
+      fill="none"
+      xmlns="http://www.w3.org/2000/svg"
+      className={className}
+      aria-label="TrabahoNow Logo"
+    >
+      {/* Clean Warm-White Circular Sticker Backdrop for High Contrast */}
+      <circle cx="50" cy="50" r="48" fill="#FFFDF7" stroke="#0B3D24" strokeWidth="2.5" />
+
+      {/* Golden Sun Rays (Top Center) */}
+      <g fill="#E5A224">
+        <path d="M47 8H53L52 17H48L47 8Z" />
+        <path d="M36 10.5L41.5 9L44 17.5L40 19L36 10.5Z" />
+        <path d="M64 10.5L58.5 9L56 17.5L60 19L64 10.5Z" />
+        <path d="M27 16.5L32 13L37 20.5L33.5 23L27 16.5Z" />
+        <path d="M73 16.5L68 13L63 20.5L66.5 23L73 16.5Z" />
+      </g>
+
+      {/* Golden Rising Sun Dome */}
+      <path d="M35 35C35 26.7 41.7 20 50 20C58.3 20 65 26.7 65 35H35Z" fill="#F6C33B" />
+      <path d="M40 35C40 29.5 44.5 25 50 25C55.5 25 60 29.5 60 35H40Z" fill="#FDE047" />
+
+      {/* Bottom-Right Golden Gear Accent */}
+      <g transform="translate(69, 71)" fill="#D99B2B">
+        <circle cx="0" cy="0" r="10" />
+        <rect x="-2.5" y="-14" width="5" height="5" rx="1" />
+        <rect x="-2.5" y="9" width="5" height="5" rx="1" />
+        <rect x="-14" y="-2.5" width="5" height="5" rx="1" />
+        <rect x="9" y="-2.5" width="5" height="5" rx="1" />
+        <rect x="-2.5" y="-14" width="5" height="5" rx="1" transform="rotate(45)" />
+        <rect x="-2.5" y="9" width="5" height="5" rx="1" transform="rotate(45)" />
+        <rect x="-14" y="-2.5" width="5" height="5" rx="1" transform="rotate(45)" />
+        <rect x="9" y="-2.5" width="5" height="5" rx="1" transform="rotate(45)" />
+        <circle cx="0" cy="0" r="4.5" fill="#FFFDF7" />
+      </g>
+
+      {/* Right-Side Dark Emerald Wrench */}
+      <g>
+        <path
+          d="M55 47L70 30L76 35L61 52L55 47Z"
+          fill="#0B3D24"
+        />
+        <path
+          d="M68 23C71.5 19.5 77.2 19.3 81 22.3L75.8 27.5C74.8 28.5 74.8 30.1 75.8 31.1C76.8 32.1 78.4 32.1 79.4 31.1L84.6 25.9C87.6 29.7 87.4 35.4 83.9 38.9C80.2 42.6 74.3 42.8 70.3 39.4L67.5 36.6C64.1 32.6 64.3 26.7 68 23Z"
+          fill="#0B3D24"
+        />
+      </g>
+
+      {/* Upper-Left Bukidnon Mountain Peaks */}
+      <path
+        d="M14 48L24 31L29 35L39 20L59 44L14 52V48Z"
+        fill="#FFFFFF"
+        stroke="#0B3D24"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M17 48L28 38L35 42L43 34L54 46L17 50V48Z"
+        fill="#C99635"
+      />
+
+      {/* Handshake: Left Hand (Warm Peach) */}
+      <path
+        d="M13 43C18 46 25 49 33 48L46 43C50 42 54 44 57 47L75 63C78 66 77 71 73 72C71 73 69 72 67 71L70 74C72 77 70 81 66 81C64 81 62 80 60 78L62 80C64 83 61 87 57 86C55 86 53 84 51 82L49 84C46 86 42 86 39 83L16 65C12 60 11 50 13 43Z"
+        fill="#F4C49B"
+        stroke="#0B3D24"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+
+      {/* Left Hand Finger Separation Lines */}
+      <path
+        d="M67 71L57 62M60 78L51 69M51 82L44 75"
+        stroke="#0B3D24"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+
+      {/* Handshake: Right Hand & Patterned Bukidnon Cuff (Golden Amber) */}
+      <path
+        d="M87 43C89 51 88 61 83 67L75 70L57 54C53 51 49 51 45 53L39 56C35 58 32 54 34 50L40 43C44 39 50 38 56 41L67 45C74 47 81 45 87 43Z"
+        fill="#F2A418"
+        stroke="#0B3D24"
+        strokeWidth="3.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+
+      {/* Subtle Golden Sleeve Stripes on Right Cuff */}
+      <path
+        d="M77 48L84 55M74 53L83 62"
+        stroke="#FDE047"
+        strokeWidth="2.5"
+        strokeLinecap="round"
+        opacity="0.85"
+      />
+
+      {/* Four Curled Golden Fingers Under Left Palm (Bottom-Left) */}
+      <g fill="#E59A17" stroke="#0B3D24" strokeWidth="3.2" strokeLinejoin="round">
+        <rect x="25" y="65" width="7" height="12" rx="3.5" transform="rotate(35 28.5 71)" />
+        <rect x="31" y="70" width="7" height="12" rx="3.5" transform="rotate(35 34.5 76)" />
+        <rect x="37" y="74" width="7" height="12" rx="3.5" transform="rotate(35 40.5 80)" />
+        <rect x="44" y="77" width="6.5" height="11" rx="3.2" transform="rotate(35 47.2 82.5)" />
+      </g>
+    </svg>
+  );
+}
 
 // ============================================================================
 // MAIN APPLICATION COMPONENT: TRABAHONOW BUKIDNON
@@ -865,9 +978,7 @@ export default function App() {
           <div className="flex items-center justify-between gap-2">
             {/* Brand Logo */}
             <div className="flex items-center gap-2.5">
-              <div className="w-10 h-10 rounded-xl bg-amber-400 text-emerald-950 font-black text-base flex items-center justify-center shadow-xs shrink-0">
-                TN
-              </div>
+              <TrabahoNowLogo className="w-10 h-10 shrink-0 shadow-xs" />
               <div>
                 <h1 className="font-extrabold text-base tracking-tight leading-none">
                   Trabaho<span className="text-amber-400">Now</span>
@@ -936,9 +1047,7 @@ export default function App() {
         {showInstallBanner && (
           <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2 min-w-0">
-              <div className="w-7 h-7 rounded-lg bg-emerald-950 text-amber-400 font-black text-[11px] flex items-center justify-center shrink-0">
-                TN
-              </div>
+              <TrabahoNowLogo className="w-8 h-8 shrink-0" />
               <div className="min-w-0">
                 <p className="text-[11px] font-extrabold text-emerald-950 truncate">
                   Install TrabahoNow App
@@ -2201,6 +2310,7 @@ export default function App() {
                   <div className="space-y-3">
                     <div className="border-2 border-emerald-950 rounded-2xl overflow-hidden bg-white">
                       <div className="bg-emerald-950 text-white p-4 text-center">
+                        <TrabahoNowLogo className="w-12 h-12 mx-auto mb-2 shadow-sm" />
                         <span className="inline-block bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full mb-1.5">
                           PARA SA TAGA-BUKIDNON!
                         </span>
@@ -2474,9 +2584,7 @@ export default function App() {
             <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-xl bg-emerald-950 text-amber-400 font-black text-xs flex items-center justify-center">
-                    TN
-                  </div>
+                  <TrabahoNowLogo className="w-9 h-9 shrink-0" />
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900">
                       Install TrabahoNow App
