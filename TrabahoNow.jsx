@@ -43,6 +43,7 @@ import {
   Bug,
   Layers,
   Globe,
+  ChevronDown,
   QrCode,
   Printer,
   Share2
@@ -64,7 +65,7 @@ const GCASH_INFO = {
 };
 
 // ============================================================================
-// TRANSLATIONS: BISAYA, TAGALOG & ENGLISH DICTIONARY
+// TRANSLATIONS: BISAYA, TAGALOG, ENGLISH, ILONGGO & MARANAW DICTIONARY
 // ============================================================================
 
 const TRANSLATIONS = {
@@ -316,6 +317,172 @@ const TRANSLATIONS = {
     callDirectBtn: 'Call Directly',
     smsBody: (name, cat, town) =>
       `Good day ${name}, I saw your profile on TrabahoNow. I would like to inquire about ${cat} service here in ${town}.`
+  },
+  ilonggo: {
+    subtitle: 'Micro-Jobs sa Bukidnon',
+    shareQrBtn: 'QR Code',
+    modeFind: 'Mangita',
+    modePro: 'Pro Demo',
+    proBannerTitle: 'Pro Demo:',
+    proBannerDesc: 'Tan-awa ang mga micro-job requests sa Bukidnon.',
+    proBannerBtn: '+ Upod',
+    leadsHeader: 'Mga Bag-o nga Micro-Job Requests',
+    acceptJobBtn: 'Batuna ang Ubra',
+    acceptedBadge: 'Nabatunan na',
+    allBukidnonOption: 'Bug-os Bukidnon (All LGUs)',
+    verifiedBtn: 'Verified',
+    searchPlaceholder: 'Pangita: tubero, gripo, gapas, aircon, yaya...',
+    sectorsBtn: '12 Sectors',
+    pickMicroJobLabel: 'Pili sang Specific Micro-Job',
+    clearTask: 'I-clear',
+    showingLabel: 'May',
+    workerSingular: 'manug-ubra',
+    workerPlural: 'ka manug-ubra',
+    inLocation: 'sa',
+    resetBtn: 'I-reset',
+    emptyTitle: 'Wala sang nakita nga tugma',
+    emptyDesc: 'Tilawi pilion ang "Bug-os Bukidnon" ukon kuhaa ang task filter agud makita ang iban pa nga manug-ubra.',
+    showAllBtn: 'Ipakita Tanan sa Bukidnon',
+    jobsDoneLabel: 'ka ubra natapos',
+    availableBadge: 'Bakante Subong',
+    busyBadge: 'Busy Subong',
+    baseLabel: 'Base:',
+    coversLabel: 'Naga-serbisyo sa:',
+    rateLabel: 'Presyo / Starting Rate',
+    travelLabel: 'Plete / Gasolina',
+    smsCallBtn: 'SMS / Tawag',
+    bookNowBtn: 'I-book Subong',
+    navMicroJobs: 'Micro-Jobs',
+    navHiring: 'Hiring Posts',
+    navBookings: 'Bookings',
+    navJoin: 'Upod (Pro)',
+    hiringHeaderBadge: 'Bukidnon Hiring Board',
+    hiringTitle: 'Ubra sa Tindahan, Farm & Kompanya',
+    hiringDesc: 'Mga negosyo, farm, kag contractor sa Bukidnon nga nagapangita sang trabahante.',
+    postHiringBtn: '+ Post Hiring',
+    requirementsLabel: 'Kinahanglan:',
+    slotsSingular: 'bakante',
+    slotsPlural: 'ka bakante',
+    appliedCountLabel: 'nag-apply',
+    appliedStatus: 'Napadala na ang Application',
+    applyNowBtn: 'Apply Subong',
+    myBookingsTitle: 'Akong mga Booking',
+    myBookingsDesc: 'I-track ang imo micro-job request kag magbilin sang review pagkatapos sang ubra.',
+    noBookingsTitle: 'Wala pa sang booking',
+    noBookingsDesc: 'Pangita sang verified manug-ubra sa Bukidnon kag mag-book dayon.',
+    findWorkerBtn: 'Mangita sang Manug-ubra',
+    taskLabel: 'Ubra:',
+    photoAttachedTag: 'May Picture sang Problema',
+    markCompletedBtn: 'Markahi nga Tapos Na',
+    leaveReviewBtn: 'Maghatag 1–5★ Review',
+    reviewedTag: 'Na-review na',
+    joinBadge: 'Libre nga Lista sa Bukidnon',
+    joinTitle: 'Upod sa TrabahoNow Bukidnon',
+    joinDesc: 'Panday, tubero, aircon tech, manug-gapas, yaya, ukon rider? Ilista ang imo serbisyo sa sulod sang 2 minutos. Direkta nga Cash ukon GCash ang bayad sa imo.',
+    publishProBtn: 'I-publish ang Akon Profile Subong',
+    bookModalEyebrow: 'I-book ang Serbisyo',
+    yourNameLabel: 'Imo Pangalan *',
+    phoneLabel: 'Cellphone Number *',
+    townLabel: 'Banwa / Syudad *',
+    barangayLabel: 'Barangay & Purok *',
+    landmarkLabel: 'Pinakamalapit nga Landmark / Tultol *',
+    quickTapLabel: 'Pili sang Micro-Job (Quick Tap):',
+    issueLabel: 'Ano ang Ipa-ayo ukon Ipahimo? *',
+    attachPhotoBtn: 'Butangi sang Picture sang Problema (Optional)',
+    photoAddedBtn: '✓ May Picture sang Problema (I-tap agud kuhaon)',
+    dayLabel: 'Adlaw',
+    timeLabel: 'Oras',
+    sendRequestBtn: 'Ipadala ang Service Request',
+    smsFallbackBadge: 'Mahina ang Signal? Text / Tawag Direkta',
+    smsTemplateTitle: 'Handa nga Ilonggo SMS Template:',
+    copySmsBtn: 'Kopya SMS',
+    copiedSmsBtn: 'Nakopya na!',
+    callDirectBtn: 'Tawag Direkta',
+    smsBody: (name, cat, town) =>
+      `Maayong adlaw ${name}, nakita ko ang imo profile sa TrabahoNow. Mapa-check kuntani ako sang ${cat} diri sa ${town}.`
+  },
+  maranaw: {
+    subtitle: 'Micro-Jobs sa Bukidnon',
+    shareQrBtn: 'QR Code',
+    modeFind: 'Pagilay',
+    modePro: 'Pro Demo',
+    proBannerTitle: 'Pro Demo:',
+    proBannerDesc: 'Payaga so mga micro-job requests sa Bukidnon.',
+    proBannerBtn: '+ Somoled',
+    leadsHeader: 'Mga Bag-o a Micro-Job Requests',
+    acceptJobBtn: 'Tarima-a so Galbk',
+    acceptedBadge: 'Piyakayon',
+    allBukidnonOption: 'Boon a Bukidnon (All LGUs)',
+    verifiedBtn: 'Verified',
+    searchPlaceholder: 'Pagilay: tubero, gripo, gapas, aircon, yaya...',
+    sectorsBtn: '12 Sectors',
+    pickMicroJobLabel: 'Pilii so Specific Micro-Job',
+    clearTask: 'Clear task',
+    showingLabel: 'Aaden so',
+    workerSingular: 'panggagalbk',
+    workerPlural: 'a panggagalbk',
+    inLocation: 'sa',
+    resetBtn: 'I-reset',
+    emptyTitle: 'Da matoon a maparowa',
+    emptyDesc: 'Cubai pilii so "Boon a Bukidnon" odi na kowa-a so task filter ka an makaylay so salakhen a panggagalbk.',
+    showAllBtn: 'Payaga Langon sa Bukidnon',
+    jobsDoneLabel: 'a galbk miyapasad',
+    availableBadge: 'Aaden Imanto',
+    busyBadge: 'Busy Imanto',
+    baseLabel: 'Base:',
+    coversLabel: 'Pagsirbiyan:',
+    rateLabel: 'Presyo / Starting Rate',
+    travelLabel: 'Plete / Gasolina',
+    smsCallBtn: 'SMS / Tawag',
+    bookNowBtn: 'I-book Imanto',
+    navMicroJobs: 'Micro-Jobs',
+    navHiring: 'Hiring Posts',
+    navBookings: 'Bookings',
+    navJoin: 'Somoled (Pro)',
+    hiringHeaderBadge: 'Bukidnon Hiring Board',
+    hiringTitle: 'Galbk sa Tindahan, Farm & Kompanya',
+    hiringDesc: 'Mga negosyo, farm, ago contractor sa Bukidnon a phangilay sa panggagalbk.',
+    postHiringBtn: '+ Post Hiring',
+    requirementsLabel: 'Kailangan:',
+    slotsSingular: 'bakante',
+    slotsPlural: 'a bakante',
+    appliedCountLabel: 'miyag-apply',
+    appliedStatus: 'Miyakayon so Application',
+    applyNowBtn: 'Apply Imanto',
+    myBookingsTitle: 'Akong mga Booking',
+    myBookingsDesc: 'I-track so booking niyo ago magbilin sa review oriyan o galbk.',
+    noBookingsTitle: 'Da pay a booking',
+    noBookingsDesc: 'Pagilay sa verified panggagalbk sa Bukidnon ago mag-book dayon.',
+    findWorkerBtn: 'Pagilay sa Panggagalbk',
+    taskLabel: 'Galbk:',
+    photoAttachedTag: 'Aaden a Picture o Problema',
+    markCompletedBtn: 'Tanda-an a Miyapasad',
+    leaveReviewBtn: 'Bgay sa 1–5★ Review',
+    reviewedTag: 'Miyareview ron',
+    joinBadge: 'Libre a Lista sa Bukidnon',
+    joinTitle: 'Somoled sa TrabahoNow Bukidnon',
+    joinDesc: 'Panday, tubero, aircon tech, taga-gapas, yaya, odi na rider? Ilista so serbisyo niyo sa sold o 2 minutos. Direct Cash odi na GCash so bayad.',
+    publishProBtn: 'I-publish so Profile Ko Imanto',
+    bookModalEyebrow: 'I-book so Serbisyo',
+    yourNameLabel: 'Ingaran Niyo *',
+    phoneLabel: 'Cellphone Number *',
+    townLabel: 'Lungsod / City *',
+    barangayLabel: 'Barangay & Purok *',
+    landmarkLabel: 'Pinakamarani a Landmark *',
+    quickTapLabel: 'Pilii so Micro-Job (Quick Tap):',
+    issueLabel: 'Antonaya so Pakapamili odi na Galbkoon? *',
+    attachPhotoBtn: 'Btan sa Picture o Problema (Optional)',
+    photoAddedBtn: '✓ Aaden a Picture o Problema (I-tap ka an makowa)',
+    dayLabel: 'Along',
+    timeLabel: 'Oras',
+    sendRequestBtn: 'Ipadala so Service Request',
+    smsFallbackBadge: 'Maloya so Signal? Text / Tawag Direct',
+    smsTemplateTitle: 'Ready a Maranaw SMS Template:',
+    copySmsBtn: 'Copy SMS',
+    copiedSmsBtn: 'Miyakopya ron!',
+    callDirectBtn: 'Tawag Direct',
+    smsBody: (name, cat, town) =>
+      `Assalamu alaikum ${name}, miyaylay aken so profile niyo sa TrabahoNow. Phag-check aken so ${cat} sia sa ${town}.`
   }
 };
 
@@ -948,6 +1115,27 @@ export default function App() {
     }, 3600);
   };
 
+  // Helper: Return to Home Directory & Reset Active Filters
+  const handleGoHome = () => {
+    setActiveTab('directory');
+    setViewMode('homeowner');
+    setSelectedMunicipality('All Bukidnon');
+    setSelectedCategory('All');
+    setSelectedMicroTask('');
+    setSearchQuery('');
+    setVerifiedOnly(false);
+    setBookingTech(null);
+    setFallbackTech(null);
+    setReviewBookingId(null);
+    setApplyJob(null);
+    setShowPostJobModal(false);
+    setShowAllSectorsModal(false);
+    setShowQrModal(false);
+    if (typeof window !== 'undefined') {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
   // ==========================================================================
   // SUPABASE REST API HELPER (AUTOMATIC BACKGROUND SYNC)
   // ==========================================================================
@@ -1571,13 +1759,18 @@ export default function App() {
            ==================================================================== */}
         <header className="sticky top-0 z-30 bg-emerald-950 text-white px-4 pt-3 pb-3 shadow-md space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-black text-base shadow-inner tracking-tighter">
+            <button
+              type="button"
+              onClick={handleGoHome}
+              className="flex items-center gap-2.5 text-left group rounded-xl focus:outline-none focus:ring-2 focus:ring-amber-400"
+              title="Back to Home"
+            >
+              <div className="w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center font-black text-base shadow-inner tracking-tighter group-hover:bg-amber-300 transition-colors">
                 TN
               </div>
               <div>
                 <div className="flex items-center gap-1.5">
-                  <h1 className="font-extrabold text-base tracking-tight leading-none">
+                  <h1 className="font-extrabold text-base tracking-tight leading-none group-hover:text-amber-200 transition-colors">
                     Trabaho<span className="text-amber-400">Now</span>
                   </h1>
                   <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-800/90 text-emerald-200 px-1.5 py-0.5 rounded border border-emerald-700">
@@ -1588,7 +1781,7 @@ export default function App() {
                   {t.subtitle}
                 </p>
               </div>
-            </div>
+            </button>
 
             {/* Right Controls: Compact QR Icon + Homeowner/Pro Switcher */}
             <div className="flex items-center gap-1.5 shrink-0">
@@ -1637,31 +1830,31 @@ export default function App() {
             </div>
           </div>
 
-          {/* Language Switcher Pill Bar (Bisaya | Tagalog | English) */}
-          <div className="flex items-center justify-between bg-emerald-900/60 border border-emerald-800/80 rounded-xl px-2.5 py-1">
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-200 uppercase tracking-wider">
-              <Globe className="w-3 h-3 text-amber-400" />
-              Pinulongan / Language:
-            </span>
-            <div className="flex items-center gap-1">
-              {[
-                { id: 'bisaya', label: 'Bisaya' },
-                { id: 'tagalog', label: 'Tagalog' },
-                { id: 'english', label: 'English' }
-              ].map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  onClick={() => setLang(item.id)}
-                  className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-all ${
-                    lang === item.id
-                      ? 'bg-amber-400 text-emerald-950 shadow-xs'
-                      : 'text-emerald-100 hover:bg-emerald-800'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+          {/* Language Selector Dropdown (Bisaya | Tagalog | English | Ilonggo | Maranaw) */}
+          <div className="flex items-center justify-between gap-2 bg-emerald-900/60 border border-emerald-800/80 rounded-xl px-2.5 py-1.5">
+            <label
+              htmlFor="dialect-dropdown"
+              className="inline-flex items-center gap-1.5 text-[10px] font-bold text-emerald-200 uppercase tracking-wider shrink-0"
+            >
+              <Globe className="w-3.5 h-3.5 text-amber-400" />
+              <span>Pinulongan / Language:</span>
+            </label>
+
+            <div className="relative">
+              <select
+                id="dialect-dropdown"
+                aria-label="Select Language or Dialect"
+                value={lang}
+                onChange={(e) => setLang(e.target.value)}
+                className="appearance-none bg-amber-400 text-emerald-950 font-extrabold text-[11px] pl-2.5 pr-7 py-1 rounded-lg shadow-xs focus:outline-none focus:ring-2 focus:ring-white cursor-pointer"
+              >
+                <option value="bisaya">Bisaya (Cebuano)</option>
+                <option value="tagalog">Tagalog</option>
+                <option value="english">English</option>
+                <option value="ilonggo">Ilonggo (Hiligaynon)</option>
+                <option value="maranaw">Maranaw</option>
+              </select>
+              <ChevronDown className="w-3.5 h-3.5 text-emerald-950 pointer-events-none absolute right-2 top-1/2 -translate-y-1/2" />
             </div>
           </div>
 
