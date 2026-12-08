@@ -46,7 +46,9 @@ import {
   ChevronDown,
   QrCode,
   Printer,
-  Share2
+  Share2,
+  Pizza,
+  Megaphone
 } from 'lucide-react';
 
 // ============================================================================
@@ -490,15 +492,30 @@ const TRANSLATIONS = {
 // DATA: BUKIDNON LGUs, TOP 15 MICRO-JOB CATEGORIES & ALL 12 SECTORS
 // ============================================================================
 
-const LOCAL_HARDWARE_SPONSOR = {
-  id: 'sponsor-1',
-  name: 'Bukidnon Builders & Hardware Supply',
-  tagline: 'Tubo, Water Pump, Breaker, Pintura, Kahoy & Solar Parts',
-  towns: 'Branches sa Quezon (Poblacion) ug Valencia City',
-  promoCode: 'TRABAHONOW5',
-  promoNote: '5% OFF sa plumbing, electrical & carpentry materials sa TrabahoNow bookings',
-  contact: '0917-550-2190'
-};
+const INITIAL_LOCAL_ADS = [
+  {
+    id: 'ad-pizza-1',
+    businessName: 'Bukidnon Brick-Oven & Barkada Pizza',
+    categoryLabel: 'Food & Pizza Promo',
+    tagline: 'Buy 1 Take 1 Overload Pizza + Free Delivery via TrabahoNow Pabili Riders!',
+    towns: 'Poblacion, Quezon & Valencia City',
+    promoCode: 'PIZZA50',
+    promoNote: '₱50 OFF + Free Delivery sa tanan TrabahoNow users',
+    contact: '0917-884-2109',
+    featured: true
+  },
+  {
+    id: 'sponsor-1',
+    businessName: 'Bukidnon Builders & Hardware Supply',
+    categoryLabel: 'Hardware & Materials',
+    tagline: 'Tubo, Water Pump, Breaker, Pintura, Kahoy & Solar Parts',
+    towns: 'Branches sa Quezon (Poblacion) ug Valencia City',
+    promoCode: 'TRABAHONOW5',
+    promoNote: '5% OFF sa plumbing, electrical & carpentry materials sa TrabahoNow bookings',
+    contact: '0917-550-2190',
+    featured: true
+  }
+];
 
 const BUKIDNON_MUNICIPALITIES = [
   'All Bukidnon',
@@ -1024,6 +1041,31 @@ export default function App() {
   });
   const [companyJobs, setCompanyJobs] = useState(INITIAL_COMPANY_JOBS);
   const [bookings, setBookings] = useState(INITIAL_BOOKINGS);
+  const [localAds, setLocalAds] = useState(() => {
+    try {
+      const saved = localStorage.getItem('trabahonow_local_ads_v1');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch (err) {
+      // Ignore storage read errors
+    }
+    return INITIAL_LOCAL_ADS;
+  });
+  const [activeAdIndex, setActiveAdIndex] = useState(0);
+  const [showPostAdModal, setShowPostAdModal] = useState(false);
+  const [newAdForm, setNewAdForm] = useState({
+    businessName: '',
+    categoryLabel: 'Pizza & Food Promo',
+    towns: 'Quezon, Bukidnon',
+    tagline: '',
+    promoCode: '',
+    promoNote: '',
+    contact: '',
+    planTier: 'weekly', // 'weekly' (₱150) | 'monthly' (₱399)
+    paymentRef: ''
+  });
   const [appliedJobIds, setAppliedJobIds] = useState([]);
   const [newlyPublishedWorker, setNewlyPublishedWorker] = useState(null);
   const [reviewBookingId, setReviewBookingId] = useState(null);
@@ -1121,10 +1163,20 @@ export default function App() {
     setShowPostJobModal(false);
     setShowAllSectorsModal(false);
     setShowQrModal(false);
+    setShowPostAdModal(false);
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
+
+  // Save Local Ads to browser storage
+  useEffect(() => {
+    try {
+      localStorage.setItem('trabahonow_local_ads_v1', JSON.stringify(localAds));
+    } catch (err) {
+      // Ignore storage write errors
+    }
+  }, [localAds]);
 
   // ==========================================================================
   // SUPABASE REST API HELPER (AUTOMATIC BACKGROUND SYNC)
@@ -1157,11 +1209,27 @@ export default function App() {
     if (!cleanUrl || !cleanUrl.startsWith('http')) return;
 
     try {
-      const [dbWorkers, dbBookings, dbJobs] = await Promise.all([
+      const [dbWorkers, dbBookings, dbJobs, dbAds] = await Promise.all([
         supabaseFetch('workers', { query: 'select=*&order=created_at.desc' }),
         supabaseFetch('bookings', { query: 'select=*&order=created_at.desc' }),
-        supabaseFetch('company_jobs', { query: 'select=*&order=created_at.desc' })
+        supabaseFetch('company_jobs', { query: 'select=*&order=created_at.desc' }),
+        supabaseFetch('local_ads', { query: 'select=*&order=created_at.desc' }).catch(() => null)
       ]);
+
+      if (Array.isArray(dbAds) && dbAds.length > 0) {
+        const mappedAds = dbAds.map((a) => ({
+          id: a.id,
+          businessName: a.business_name,
+          categoryLabel: a.category_label || 'Local Shop Promo',
+          tagline: a.tagline,
+          towns: a.towns,
+          promoCode: a.promo_code,
+          promoNote: a.promo_note,
+          contact: a.contact,
+          featured: true
+        }));
+        setLocalAds(mappedAds);
+      }
 
       if (Array.isArray(dbWorkers) && dbWorkers.length > 0) {
         const mappedWorkers = dbWorkers.map((w) => ({
@@ -1764,6 +1832,88 @@ export default function App() {
     triggerToast(
       `Na-post na ang hiring! (GCash Ref: ${newJobForm.paymentRef.trim()})`
     );
+  };
+
+  // Post New Local Shop / Pizza Promo Ad (GCash Only)
+  const handleCreateLocalAd = async (e) => {
+    e.preventDefault();
+    if (
+      !newAdForm.businessName.trim() ||
+      !newAdForm.tagline.trim() ||
+      !newAdForm.contact.trim()
+    ) {
+      triggerToast('Isulat ang pangalan sa tindahan, promo offer, ug contact number.');
+      return;
+    }
+
+    if (!newAdForm.paymentRef.trim()) {
+      triggerToast('Isulat ang GCash Reference Number para ma-publish ang ad.');
+      return;
+    }
+
+    const promoCodeClean =
+      newAdForm.promoCode.trim().toUpperCase() ||
+      newAdForm.businessName
+        .trim()
+        .replace(/[^A-Za-z0-9]/g, '')
+        .slice(0, 8)
+        .toUpperCase() ||
+      'BUKIDNON10';
+
+    const createdAd = {
+      id: `AD-${Date.now()}`,
+      businessName: newAdForm.businessName.trim(),
+      categoryLabel: newAdForm.categoryLabel.trim() || 'Local Shop Promo',
+      tagline: newAdForm.tagline.trim(),
+      towns: newAdForm.towns.trim() || 'Bukidnon',
+      promoCode: promoCodeClean,
+      promoNote:
+        newAdForm.promoNote.trim() ||
+        `Ipakita ang code "${promoCodeClean}" sa pag-order o Pabili rider!`,
+      contact: newAdForm.contact.trim(),
+      featured: true
+    };
+
+    setLocalAds((prev) => [createdAd, ...prev]);
+    setActiveAdIndex(0);
+    setShowPostAdModal(false);
+
+    if (dbConnected) {
+      try {
+        await supabaseFetch('local_ads', {
+          method: 'POST',
+          body: {
+            id: createdAd.id,
+            business_name: createdAd.businessName,
+            category_label: createdAd.categoryLabel,
+            tagline: createdAd.tagline,
+            towns: createdAd.towns,
+            promo_code: createdAd.promoCode,
+            promo_note: createdAd.promoNote,
+            contact: createdAd.contact,
+            plan_tier: newAdForm.planTier,
+            payment_channel: 'GCash',
+            payment_ref: newAdForm.paymentRef.trim()
+          }
+        });
+      } catch (err) {
+        // Optimistic UI state preserved
+      }
+    }
+
+    setNewAdForm({
+      businessName: '',
+      categoryLabel: 'Pizza & Food Promo',
+      towns: 'Quezon, Bukidnon',
+      tagline: '',
+      promoCode: '',
+      promoNote: '',
+      contact: '',
+      planTier: 'weekly',
+      paymentRef: ''
+    });
+
+    triggerToast(`Live na ang ad sa ${createdAd.businessName}!`);
   };
 
   // Copy SMS Template Helper
@@ -2403,60 +2553,95 @@ export default function App() {
                         </div>
                       </article>
 
-                      {/* Local Hardware Store Sponsor Slot (After 2nd Card) */}
-                      {index === 1 && (
-                        <aside className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-2xl p-4 border border-emerald-700/60 shadow-sm space-y-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider bg-white/10 text-amber-300 px-2 py-0.5 rounded-md border border-white/10">
-                              <Store className="w-3 h-3" />
-                              Local Partner sa Bukidnon
-                            </span>
-                            <span className="text-[10px] text-emerald-200/80 font-semibold">
-                              Hardware & Materials
-                            </span>
-                          </div>
-
-                          <div>
-                            <h4 className="font-extrabold text-sm text-white leading-snug">
-                              {LOCAL_HARDWARE_SPONSOR.name}
-                            </h4>
-                            <p className="text-xs text-emerald-100/90 mt-0.5">
-                              {LOCAL_HARDWARE_SPONSOR.tagline} •{' '}
-                              <span className="text-amber-300 font-semibold">
-                                {LOCAL_HARDWARE_SPONSOR.towns}
+                      {/* Local Shop / Pizza Store Promo Banner Slot (After 2nd Card) */}
+                      {index === 1 && localAds.length > 0 && (() => {
+                        const currentAd = localAds[activeAdIndex % localAds.length];
+                        return (
+                          <aside className="bg-gradient-to-br from-slate-900 via-emerald-950 to-slate-900 text-white rounded-2xl p-4 border border-amber-400/40 shadow-sm space-y-2.5">
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-wider bg-amber-400/20 text-amber-300 px-2 py-0.5 rounded-md border border-amber-400/30">
+                                <Store className="w-3 h-3" />
+                                {currentAd.categoryLabel}
                               </span>
-                            </p>
-                          </div>
-
-                          <div className="bg-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2 border border-white/10">
-                            <div className="text-[11px] text-emerald-50 leading-tight">
-                              <span className="font-bold text-amber-300 block">
-                                {LOCAL_HARDWARE_SPONSOR.promoNote}
-                              </span>
-                              <span className="text-[10px] text-emerald-200/80">
-                                Tawag / Text: {LOCAL_HARDWARE_SPONSOR.contact}
-                              </span>
+                              <div className="flex items-center gap-2">
+                                {localAds.length > 1 && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setActiveAdIndex((prev) => (prev + 1) % localAds.length)
+                                    }
+                                    className="text-[10px] font-bold text-emerald-200 hover:text-amber-300 underline"
+                                  >
+                                    Next Promo ({(activeAdIndex % localAds.length) + 1}/{localAds.length})
+                                  </button>
+                                )}
+                                <button
+                                  type="button"
+                                  onClick={() => setShowPostAdModal(true)}
+                                  className="text-[10px] font-extrabold bg-white/10 hover:bg-white/20 text-amber-300 px-2 py-0.5 rounded-md border border-white/15"
+                                >
+                                  + Post Ad
+                                </button>
+                              </div>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                if (navigator.clipboard && navigator.clipboard.writeText) {
-                                  navigator.clipboard
-                                    .writeText(LOCAL_HARDWARE_SPONSOR.promoCode)
-                                    .catch(() => {});
-                                }
-                                triggerToast(
-                                  `Na-copy ang promo code "${LOCAL_HARDWARE_SPONSOR.promoCode}" (5% OFF sa hardware)!`
-                                );
-                              }}
-                              className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-[11px] px-3 py-2 rounded-xl shrink-0 flex items-center gap-1 shadow-xs transition-all"
-                            >
-                              <Tag className="w-3 h-3" />
-                              <span>{LOCAL_HARDWARE_SPONSOR.promoCode}</span>
-                            </button>
-                          </div>
-                        </aside>
-                      )}
+
+                            <div>
+                              <h4 className="font-extrabold text-sm text-white leading-snug">
+                                {currentAd.businessName}
+                              </h4>
+                              <p className="text-xs text-emerald-100/90 mt-0.5">
+                                {currentAd.tagline} •{' '}
+                                <span className="text-amber-300 font-semibold">
+                                  {currentAd.towns}
+                                </span>
+                              </p>
+                            </div>
+
+                            <div className="bg-white/10 rounded-xl p-2.5 flex items-center justify-between gap-2 border border-white/10">
+                              <div className="text-[11px] text-emerald-50 leading-tight">
+                                <span className="font-bold text-amber-300 block">
+                                  {currentAd.promoNote}
+                                </span>
+                                <span className="text-[10px] text-emerald-200/80">
+                                  Order / Tawag: {currentAd.contact}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  if (navigator.clipboard && navigator.clipboard.writeText) {
+                                    navigator.clipboard
+                                      .writeText(currentAd.promoCode)
+                                      .catch(() => {});
+                                  }
+                                  triggerToast(
+                                    `Na-copy ang promo code "${currentAd.promoCode}" (${currentAd.businessName})!`
+                                  );
+                                }}
+                                className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-black text-[11px] px-3 py-2 rounded-xl shrink-0 flex items-center gap-1 shadow-xs transition-all"
+                              >
+                                <Tag className="w-3 h-3" />
+                                <span>{currentAd.promoCode}</span>
+                              </button>
+                            </div>
+
+                            <div className="flex items-center justify-between pt-0.5 text-[10px] text-emerald-200/90">
+                              <span>Gusto magpa-deliver?</span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setSelectedCategory('Delivery & Pabili');
+                                  setSelectedMicroTask('Motor pabili / grocery errand');
+                                  triggerToast(`Pili og Pabili Rider para sa ${currentAd.businessName}!`);
+                                }}
+                                className="font-extrabold text-amber-300 hover:underline flex items-center gap-1"
+                              >
+                                <span>Book Pabili Rider →</span>
+                              </button>
+                            </div>
+                          </aside>
+                        );
+                      })()}
                     </React.Fragment>
                   ))
                 )}
@@ -2481,13 +2666,23 @@ export default function App() {
                     {t.hiringDesc}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPostJobModal(true)}
-                  className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-[11px] px-3 py-2 rounded-xl shrink-0 shadow-xs"
-                >
-                  {t.postHiringBtn}
-                </button>
+                <div className="flex flex-col gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowPostJobModal(true)}
+                    className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-[11px] px-3 py-2 rounded-xl shadow-xs"
+                  >
+                    {t.postHiringBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowPostAdModal(true)}
+                    className="bg-emerald-800 hover:bg-emerald-700 text-amber-200 border border-emerald-700 font-extrabold text-[10px] px-2.5 py-1.5 rounded-xl flex items-center justify-center gap-1"
+                  >
+                    <Megaphone className="w-3 h-3" />
+                    <span>+ Shop / Pizza Ad</span>
+                  </button>
+                </div>
               </div>
 
               {/* Municipality Filter */}
@@ -4075,6 +4270,238 @@ export default function App() {
                   </div>
                 )}
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL 8: POST LOCAL SHOP / PIZZA PROMO AD (GCASH ONLY)
+           ==================================================================== */}
+        {showPostAdModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl border border-stone-200">
+              <div className="sticky top-0 bg-emerald-950 text-white px-5 py-4 flex items-center justify-between z-10">
+                <div>
+                  <span className="text-[10px] uppercase tracking-wider text-amber-400 font-extrabold flex items-center gap-1">
+                    <Pizza className="w-3 h-3" /> Advertise Your Shop in Bukidnon
+                  </span>
+                  <h3 className="font-extrabold text-base leading-tight">
+                    Post Local Shop / Pizza Promo
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPostAdModal(false)}
+                  className="w-8 h-8 rounded-full bg-emerald-800 text-white flex items-center justify-center hover:bg-emerald-700"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateLocalAd} className="p-5 space-y-3">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Pangalan sa Tindahan / Pizza Store *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newAdForm.businessName}
+                    onChange={(e) =>
+                      setNewAdForm({ ...newAdForm, businessName: e.target.value })
+                    }
+                    placeholder="e.g., Kuya Jay's Brick-Oven Pizza Quezon"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Klase sa Negosyo
+                    </label>
+                    <select
+                      value={newAdForm.categoryLabel}
+                      onChange={(e) =>
+                        setNewAdForm({ ...newAdForm, categoryLabel: e.target.value })
+                      }
+                      className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
+                    >
+                      <option value="Pizza & Food Promo">Pizza & Food Promo</option>
+                      <option value="Milk Tea & Cafe">Milk Tea & Cafe</option>
+                      <option value="Hardware & Construction">Hardware & Construction</option>
+                      <option value="Auto & Motor Parts">Auto & Motor Parts</option>
+                      <option value="Agri-Vet & Farm Supply">Agri-Vet & Farm Supply</option>
+                      <option value="Local Shop Promo">Other Local Shop</option>
+                    </select>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Order / Contact Number *
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={newAdForm.contact}
+                      onChange={(e) =>
+                        setNewAdForm({ ...newAdForm, contact: e.target.value })
+                      }
+                      placeholder="09XX-XXX-XXXX"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Location / Barangay & Lungsod *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={newAdForm.towns}
+                    onChange={(e) => setNewAdForm({ ...newAdForm, towns: e.target.value })}
+                    placeholder="e.g., Poblacion, Quezon, Bukidnon"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Promo Offer / Menu Headline *
+                  </label>
+                  <textarea
+                    rows={2}
+                    required
+                    value={newAdForm.tagline}
+                    onChange={(e) => setNewAdForm({ ...newAdForm, tagline: e.target.value })}
+                    placeholder="e.g., Buy 1 Take 1 Barkada Hawaiian & Pepperoni Pizza — ₱299 lang!"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Promo Code (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={newAdForm.promoCode}
+                      onChange={(e) =>
+                        setNewAdForm({ ...newAdForm, promoCode: e.target.value })
+                      }
+                      placeholder="e.g., PIZZA50"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs uppercase font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-700 mb-1">
+                      Discount / Freebie Note
+                    </label>
+                    <input
+                      type="text"
+                      value={newAdForm.promoNote}
+                      onChange={(e) =>
+                        setNewAdForm({ ...newAdForm, promoNote: e.target.value })
+                      }
+                      placeholder="e.g., Free iced tea or ₱50 OFF"
+                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+
+                {/* Ad Duration Selector */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setNewAdForm({ ...newAdForm, planTier: 'weekly' })}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      newAdForm.planTier === 'weekly'
+                        ? 'bg-emerald-50 border-emerald-600 ring-1 ring-emerald-600'
+                        : 'bg-white border-stone-200'
+                    }`}
+                  >
+                    <span className="text-xs font-black text-emerald-950 block">
+                      7-Day Promo Blast
+                    </span>
+                    <span className="text-[11px] font-extrabold text-emerald-700">
+                      ₱150 / semana
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setNewAdForm({ ...newAdForm, planTier: 'monthly' })}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      newAdForm.planTier === 'monthly'
+                        ? 'bg-amber-50 border-amber-500 ring-1 ring-amber-500'
+                        : 'bg-white border-stone-200'
+                    }`}
+                  >
+                    <span className="text-xs font-black text-amber-950 block">
+                      30-Day Local Partner
+                    </span>
+                    <span className="text-[11px] font-extrabold text-amber-800">
+                      ₱399 / buwan
+                    </span>
+                  </button>
+                </div>
+
+                {/* GCash Payment Box */}
+                <div className="bg-slate-900 text-white rounded-2xl p-3.5 space-y-2.5 border border-slate-700">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">
+                      Pay {newAdForm.planTier === 'monthly' ? '₱399' : '₱150'} via GCash
+                    </span>
+                    <span className="bg-blue-600 text-white px-2.5 py-0.5 rounded-md text-[10px] font-extrabold">
+                      GCash Only
+                    </span>
+                  </div>
+
+                  <div className="text-[11px] text-slate-200 flex items-center justify-between bg-white/10 px-3 py-2 rounded-xl">
+                    <span>
+                      Send to <strong className="text-white">{GCASH_INFO.numberDisplay}</strong>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                          navigator.clipboard.writeText(GCASH_INFO.numberRaw).catch(() => {});
+                        }
+                        triggerToast('Na-copy ang GCash number!');
+                      }}
+                      className="text-amber-300 font-extrabold underline"
+                    >
+                      Copy
+                    </button>
+                  </div>
+
+                  <div>
+                    <label className="block text-[11px] font-bold text-slate-200 mb-1">
+                      GCash Reference Number *
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={newAdForm.paymentRef}
+                      onChange={(e) =>
+                        setNewAdForm({ ...newAdForm, paymentRef: e.target.value })
+                      }
+                      placeholder="Isulat ang GCash Reference Number"
+                      className="w-full px-3 py-2 bg-slate-800 border border-slate-600 rounded-xl text-xs text-white placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-400"
+                    />
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl shadow-md"
+                >
+                  I-publish ang Store / Pizza Promo
+                </button>
+              </form>
             </div>
           </div>
         )}
