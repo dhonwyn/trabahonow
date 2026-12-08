@@ -45,8 +45,7 @@ import {
   Globe,
   QrCode,
   Printer,
-  Share2,
-  Database
+  Share2
 } from 'lucide-react';
 
 // ============================================================================
@@ -849,10 +848,9 @@ export default function App() {
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'jobs' | 'bookings' | 'join'
   const [viewMode, setViewMode] = useState('homeowner'); // 'homeowner' | 'pro'
 
-  // Supabase Live Connection State
-  const [supabaseUrl, setSupabaseUrl] = useState(SUPABASE_CONFIG.projectUrl);
+  // Supabase Live Connection State (Silent Background Sync)
+  const [supabaseUrl] = useState(SUPABASE_CONFIG.projectUrl);
   const [dbConnected, setDbConnected] = useState(false);
-  const [showDbConfigModal, setShowDbConfigModal] = useState(false);
 
   // Core Data States
   const [workers, setWorkers] = useState(INITIAL_WORKERS);
@@ -878,6 +876,7 @@ export default function App() {
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrTab, setQrTab] = useState('scan'); // 'scan' | 'poster'
   const [appUrlInput, setAppUrlInput] = useState('https://trabaho-now.online');
+  const [qrLoadError, setQrLoadError] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
@@ -950,7 +949,7 @@ export default function App() {
   };
 
   // ==========================================================================
-  // SUPABASE REST API HELPER (SYNC LIVE DATA)
+  // SUPABASE REST API HELPER (AUTOMATIC BACKGROUND SYNC)
   // ==========================================================================
   const supabaseFetch = async (table, options = {}) => {
     const cleanUrl = supabaseUrl.trim().replace(/\/$/, '');
@@ -975,8 +974,7 @@ export default function App() {
     return res.json();
   };
 
-  // Load live Supabase data
-  const syncFromSupabase = async (urlToUse = supabaseUrl, silent = false) => {
+  const syncFromSupabase = async (urlToUse = supabaseUrl) => {
     const cleanUrl = urlToUse.trim().replace(/\/$/, '');
     if (!cleanUrl || !cleanUrl.startsWith('http')) return;
 
@@ -1059,20 +1057,14 @@ export default function App() {
       }
 
       setDbConnected(true);
-      if (!silent) {
-        triggerToast('Connected sa Supabase Live Database!');
-      }
     } catch (err) {
       setDbConnected(false);
-      if (!silent) {
-        triggerToast('Check imong Supabase SQL tables.');
-      }
     }
   };
 
   useEffect(() => {
     if (supabaseUrl) {
-      syncFromSupabase(supabaseUrl, true);
+      syncFromSupabase(supabaseUrl);
     }
   }, []);
 
@@ -1575,7 +1567,7 @@ export default function App() {
       <div className="w-full max-w-md bg-stone-50 min-h-screen shadow-2xl border-x border-stone-200 flex flex-col relative pb-24">
         
         {/* ====================================================================
-            HEADER: TRABAHONOW BUKIDNON, DB STATUS, QR ICON & MODE TOGGLE
+            HEADER: TRABAHONOW BUKIDNON, QR ICON & MODE TOGGLE
            ==================================================================== */}
         <header className="sticky top-0 z-30 bg-emerald-950 text-white px-4 pt-3 pb-3 shadow-md space-y-2">
           <div className="flex items-center justify-between gap-2">
@@ -1598,26 +1590,13 @@ export default function App() {
               </div>
             </div>
 
-            {/* Right Controls: Supabase Status + Compact QR Icon + Homeowner/Pro Switcher */}
+            {/* Right Controls: Compact QR Icon + Homeowner/Pro Switcher */}
             <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setShowDbConfigModal(true)}
-                aria-label="Supabase Live Database Status"
-                className={`p-2 rounded-lg border flex items-center justify-center transition-all ${
-                  dbConnected
-                    ? 'bg-emerald-800 border-emerald-500 text-emerald-200'
-                    : 'bg-emerald-900/90 border-emerald-700/80 text-emerald-300/80 hover:text-white'
-                }`}
-                title={dbConnected ? 'Supabase Live Connected' : 'Supabase Database Status'}
-              >
-                <Database className="w-4 h-4" />
-              </button>
-
               <button
                 type="button"
                 onClick={() => {
                   setQrTab('scan');
+                  setQrLoadError(false);
                   setCopiedLink(false);
                   setShowQrModal(true);
                 }}
@@ -3704,7 +3683,10 @@ export default function App() {
                     <input
                       type="text"
                       value={appUrlInput}
-                      onChange={(e) => setAppUrlInput(e.target.value)}
+                      onChange={(e) => {
+                        setQrLoadError(false);
+                        setAppUrlInput(e.target.value);
+                      }}
                       className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                     />
                     <button
@@ -3733,14 +3715,31 @@ export default function App() {
                     </div>
 
                     <div className="w-48 h-48 mx-auto bg-white p-3 rounded-2xl border-2 border-emerald-900 shadow-sm flex items-center justify-center">
-                      <img
-                        src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&color=022c22&data=${encodeURIComponent(
-                          appUrlInput || 'https://trabaho-now.online'
-                        )}`}
-                        alt="TrabahoNow Bukidnon QR Code"
-                        className="w-full h-full object-contain rounded-lg"
-                      />
+                      {!qrLoadError ? (
+                        <img
+                          src={`https://api.qrserver.com/v1/create-qr-code/?size=220x220&color=022c22&data=${encodeURIComponent(
+                            appUrlInput.trim() || 'https://trabaho-now.online'
+                          )}`}
+                          alt="TrabahoNow Bukidnon QR Code"
+                          onError={() => setQrLoadError(true)}
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      ) : (
+                        <img
+                          src={`https://quickchart.io/qr?size=220x220&dark=022c22&text=${encodeURIComponent(
+                            appUrlInput.trim() || 'https://trabaho-now.online'
+                          )}`}
+                          alt="TrabahoNow Bukidnon Backup QR Code"
+                          className="w-full h-full object-contain rounded-lg"
+                        />
+                      )}
                     </div>
+
+                    {qrLoadError && (
+                      <p className="text-[11px] font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg px-3 py-1.5">
+                        Primary QR server had a hiccup—switched to backup QR. If a camera still fails to scan, tap <strong>Copy</strong> and paste the link directly.
+                      </p>
+                    )}
 
                     <div className="space-y-1">
                       <p className="font-extrabold text-sm text-slate-900">
@@ -3748,7 +3747,7 @@ export default function App() {
                       </p>
                       <p className="text-[11px] text-slate-600 leading-relaxed">
                         1. I-open ang camera sa cellphone ug i-scan ang QR code.<br />
-                        2. I-tap ang <strong>"Install App"</strong> o <strong>"Add to Home Screen"</strong>.
+                        2. Kung dili mo-scan ang camera, i-tap ang <strong>Copy</strong> ug i-paste sa browser ang <strong>https://trabaho-now.online</strong>.
                       </p>
                     </div>
                   </div>
@@ -3831,73 +3830,6 @@ export default function App() {
                     </button>
                   </div>
                 )}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL 8: SUPABASE LIVE CONNECTION STATUS MODAL
-           ==================================================================== */}
-        {showDbConfigModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
-              <div className="flex items-start justify-between">
-                <div>
-                  <span
-                    className={`text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded ${
-                      dbConnected
-                        ? 'text-emerald-800 bg-emerald-100'
-                        : 'text-amber-800 bg-amber-100'
-                    }`}
-                  >
-                    {dbConnected ? 'Supabase Live Connected' : 'Supabase Database Setup'}
-                  </span>
-                  <h3 className="font-extrabold text-base text-slate-900 mt-1">
-                    Live Database Sync
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowDbConfigModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="space-y-2">
-                <div>
-                  <label className="block text-[11px] font-bold text-slate-700 mb-1">
-                    Supabase Project URL
-                  </label>
-                  <input
-                    type="url"
-                    value={supabaseUrl}
-                    onChange={(e) => setSupabaseUrl(e.target.value)}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-mono text-emerald-950"
-                  />
-                </div>
-
-                <div className="bg-stone-100 p-2.5 rounded-xl border border-stone-200 text-[11px]">
-                  <span className="font-bold text-slate-700 block">Publishable Key:</span>
-                  <span className="font-mono text-[10px] text-emerald-800 break-all">
-                    {SUPABASE_CONFIG.publishableKey}
-                  </span>
-                </div>
-              </div>
-
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    syncFromSupabase(supabaseUrl, false);
-                    setShowDbConfigModal(false);
-                  }}
-                  className="flex-1 py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
-                >
-                  Sync Database Now
-                </button>
               </div>
             </div>
           </div>
