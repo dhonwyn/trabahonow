@@ -1,0 +1,18 @@
+{
+  "name": "TrabahoNow — Micro-Jobs sa Bukidnon",
+  "short_name": "TrabahoNow",
+  "description": "Trusted Local Pros, Home Services & Micro-Jobs across Bukidnon.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#022c22",
+  "theme_color": "#022c22",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' rx='110' fill='%23022c22'/><rect x='48' y='48' width='416' height='416' rx='84' fill='%23fbbf24'/><text x='256' y='315' font-family='Arial,sans-serif' font-weight='900' font-size='210' text-anchor='middle' fill='%23022c22'>TN</text></svg>",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
