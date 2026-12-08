@@ -1947,14 +1947,9 @@ export default function App() {
                 TN
               </div>
               <div>
-                <div className="flex items-center gap-1.5">
-                  <h1 className="font-extrabold text-base tracking-tight leading-none group-hover:text-amber-200 transition-colors">
-                    Trabaho<span className="text-amber-400">Now</span>
-                  </h1>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-800/90 text-emerald-200 px-1.5 py-0.5 rounded border border-emerald-700">
-                    Bukidnon
-                  </span>
-                </div>
+                <h1 className="font-extrabold text-base tracking-tight leading-none group-hover:text-amber-200 transition-colors">
+                  Trabaho<span className="text-amber-400">Now</span>
+                </h1>
                 <p className="text-[11px] text-emerald-100/90 mt-0.5 leading-tight">
                   {t.subtitle}
                 </p>
