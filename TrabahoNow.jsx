@@ -979,29 +979,7 @@ const INITIAL_COMPANY_JOBS = [
   }
 ];
 
-const INITIAL_BOOKINGS = [
-  {
-    id: 'TN-2026-409',
-    techId: 'tech-1',
-    techName: 'Junry Magbanua',
-    techCategory: 'Aircon & Ref',
-    techPhone: '0917-842-3190',
-    startingRate: 'Sugod ₱500',
-    customerName: 'Clarissa Mae Mendoza',
-    customerPhone: '0917-445-1920',
-    municipality: 'Quezon',
-    barangay: 'Brgy. Butong, Purok 4',
-    landmark: 'Atbang sa Brgy. Hall, green nga gate',
-    issue: 'Window aircon general cleaning — 1HP nagtulo ang tubig sa sulod.',
-    photoAttached: true,
-    date: 'Ugma (Tomorrow)',
-    timeSlot: 'Buntag (8:00 AM - 12:00 PM)',
-    paymentMethod: 'Cash Human sa Trabaho',
-    status: 'Nagpaabot og Kumpirmasyon',
-    reviewed: false,
-    createdAt: '10 mins ago'
-  }
-];
+const INITIAL_BOOKINGS = [];
 
 // ============================================================================
 // MAIN APPLICATION COMPONENT: TRABAHONOW (BUKIDNON MICRO-JOBS MARKETPLACE)
