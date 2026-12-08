@@ -2745,7 +2745,7 @@ export default function App() {
                         Featured Pro
                       </span>
                       <span className="text-[11px] font-extrabold text-amber-800 block mt-0.5">
-                        ₱199 / buwan
+                        ₱150 / buwan
                       </span>
                       <span className="text-[10px] text-slate-600 block mt-1 leading-tight">
                         Pinned sa pinaka-taas + Gold Top Verified badge.
@@ -2758,7 +2758,7 @@ export default function App() {
                     <div className="bg-slate-900 text-white rounded-2xl p-3.5 space-y-3 border border-slate-700">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-extrabold text-amber-300 uppercase tracking-wider">
-                          Pay ₱199 via GCash
+                          Pay ₱150 via GCash
                         </span>
                         <span className="bg-blue-600 text-white px-2.5 py-0.5 rounded-md text-[10px] font-extrabold">
                           GCash Express Send
@@ -2769,7 +2769,7 @@ export default function App() {
                         <div className="w-16 h-16 bg-white p-1 rounded-lg shrink-0">
                           <img
                             src={`https://api.qrserver.com/v1/create-qr-code/?size=140x140&color=0f172a&data=${encodeURIComponent(
-                              `GCash: ${GCASH_INFO.numberDisplay} | ${GCASH_INFO.accountName} | PHP 199`
+                              `GCash: ${GCASH_INFO.numberDisplay} | ${GCASH_INFO.accountName} | PHP 150`
                             )}`}
                             alt="GCash QR"
                             className="w-full h-full object-contain"
