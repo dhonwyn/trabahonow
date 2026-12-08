@@ -2082,27 +2082,12 @@ export default function App() {
                       <Share2 className="w-3 h-3" /> Ipa-scan sa Customer o Technician
                     </span>
 
-                    <div className="w-44 h-44 mx-auto p-3 rounded-2xl border-2 border-emerald-900 bg-white flex items-center justify-center">
-                      <svg viewBox="0 0 100 100" className="w-full h-full text-emerald-950 fill-current">
-                        <path d="M5,5 h28 v28 h-28 z M10,10 v18 h18 v-18 z M14,14 h10 v10 h-10 z" />
-                        <path d="M67,5 h28 v28 h-28 z M72,10 v18 h18 v-18 z M76,14 h10 v10 h-10 z" />
-                        <path d="M5,67 h28 v28 h-28 z M10,72 v18 h18 v-18 z M14,76 h10 v10 h-10 z" />
-                        <rect x="40" y="6" width="6" height="6" />
-                        <rect x="52" y="10" width="8" height="6" />
-                        <rect x="42" y="18" width="12" height="6" />
-                        <rect x="8" y="40" width="10" height="6" />
-                        <rect x="24" y="42" width="8" height="12" />
-                        <rect x="40" y="38" width="14" height="14" />
-                        <rect x="60" y="40" width="8" height="8" />
-                        <rect x="76" y="42" width="16" height="6" />
-                        <rect x="40" y="60" width="6" height="14" />
-                        <rect x="52" y="62" width="12" height="6" />
-                        <rect x="70" y="60" width="10" height="10" />
-                        <rect x="86" y="62" width="8" height="14" />
-                        <rect x="42" y="82" width="14" height="10" />
-                        <rect x="64" y="80" width="12" height="12" />
-                        <rect x="82" y="84" width="12" height="8" />
-                      </svg>
+                    <div className="w-52 h-52 mx-auto p-3 rounded-2xl border-2 border-emerald-900 bg-white flex items-center justify-center shadow-xs">
+                      <img
+                        src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=6&color=022c22&bgcolor=ffffff&data=https%3A%2F%2Ftrabaho-now.online"
+                        alt="TrabahoNow Bukidnon QR Code"
+                        className="w-full h-full object-contain rounded-lg"
+                      />
                     </div>
 
                     <div>
@@ -2153,15 +2138,13 @@ export default function App() {
                           ))}
                         </div>
 
-                        <div className="bg-amber-50/80 border-2 border-dashed border-amber-400 rounded-2xl p-3 space-y-1.5">
-                          <div className="w-28 h-28 mx-auto p-2 rounded-xl bg-white border border-stone-200">
-                            <svg viewBox="0 0 100 100" className="w-full h-full text-emerald-950 fill-current">
-                              <path d="M5,5 h28 v28 h-28 z M10,10 v18 h18 v-18 z M14,14 h10 v10 h-10 z" />
-                              <path d="M67,5 h28 v28 h-28 z M72,10 v18 h18 v-18 z M76,14 h10 v10 h-10 z" />
-                              <path d="M5,67 h28 v28 h-28 z M10,72 v18 h18 v-18 z M14,76 h10 v10 h-10 z" />
-                              <rect x="40" y="38" width="14" height="14" />
-                              <rect x="64" y="64" width="16" height="16" />
-                            </svg>
+                        <div className="bg-amber-50/80 border-2 border-dashed border-amber-400 rounded-2xl p-3.5 space-y-2">
+                          <div className="w-44 h-44 mx-auto p-2.5 rounded-2xl bg-white border border-stone-200 shadow-xs flex items-center justify-center">
+                            <img
+                              src="https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=6&color=022c22&bgcolor=ffffff&data=https%3A%2F%2Ftrabaho-now.online"
+                              alt="TrabahoNow Printable Poster QR Code"
+                              className="w-full h-full object-contain rounded-lg"
+                            />
                           </div>
                           <p className="text-[11px] font-black text-emerald-950 uppercase">
                             SCAN ARON MAG-BOOK O MO-APIL LIBRE!
