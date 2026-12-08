@@ -269,6 +269,7 @@ export default function App() {
   const [copiedSms, setCopiedSms] = useState(false);
   const [reviewBookingId, setReviewBookingId] = useState(null);
   const [showQrModal, setShowQrModal] = useState(false);
+  const [qrTab, setQrTab] = useState('scan'); // 'scan' | 'poster'
   const [copiedLink, setCopiedLink] = useState(false);
   const [showAdModal, setShowAdModal] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
@@ -635,15 +636,15 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
+                  setQrTab('scan');
                   setCopiedLink(false);
                   setShowQrModal(true);
                 }}
-                aria-label="Share App & QR Code"
-                className="bg-emerald-900/90 hover:bg-emerald-800 text-amber-300 border border-emerald-700/80 px-2.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-extrabold transition-all"
-                title="Share App & QR Code"
+                aria-label="TrabahoNow QR Code & Flyer"
+                className="bg-emerald-900/90 hover:bg-emerald-800 text-amber-300 border border-emerald-700/80 p-2.5 rounded-xl flex items-center justify-center transition-all"
+                title="TrabahoNow QR Code & Flyer"
               >
                 <QrCode className="w-4 h-4" />
-                <span>Share</span>
               </button>
             </div>
           </div>
@@ -1703,67 +1704,202 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: LOW-SIGNAL SMS / CALL FALLBACK
+            MODAL: TRABAHONOW QR CODE & PRINTABLE FLYER
            ==================================================================== */}
-        {fallbackTech && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4">
-              <div className="flex items-start justify-between">
+        {showQrModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl max-h-[92vh] overflow-y-auto shadow-2xl border border-stone-200">
+              {/* Modal Header */}
+              <div className="sticky top-0 bg-emerald-950 text-white px-5 py-4 flex items-center justify-between z-10">
                 <div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">
-                    Direct SMS / Call
+                  <span className="text-[10px] uppercase tracking-wider text-amber-400 font-extrabold block">
+                    I-SHARE SA BUKIDNON
                   </span>
-                  <h3 className="font-extrabold text-base text-slate-900 mt-1">
-                    Contact {fallbackTech.displayName}
+                  <h3 className="font-extrabold text-base leading-tight">
+                    TrabahoNow QR Code & Flyer
                   </h3>
-                  <p className="text-xs text-slate-500">
-                    {fallbackTech.category} • {fallbackTech.baseMunicipality}
-                  </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setFallbackTech(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  onClick={() => setShowQrModal(false)}
+                  className="w-8 h-8 rounded-full bg-emerald-800 text-white flex items-center justify-center hover:bg-emerald-700"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="bg-stone-100 rounded-2xl p-4 text-center border border-stone-200">
-                <span className="text-[11px] font-semibold text-slate-500 block">
-                  Direct Mobile Number
-                </span>
-                <span className="text-xl font-black tracking-wide text-emerald-950 block mt-0.5">
-                  {fallbackTech.phone}
-                </span>
-              </div>
+              <div className="p-5 space-y-4">
+                {/* Mode Toggle: Quick Scan QR vs Printable Poster */}
+                <div className="grid grid-cols-2 gap-1.5 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+                  <button
+                    type="button"
+                    onClick={() => setQrTab('scan')}
+                    className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all ${
+                      qrTab === 'scan'
+                        ? 'bg-emerald-800 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <QrCode className="w-3.5 h-3.5" />
+                    <span>Quick Scan QR</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQrTab('poster')}
+                    className={`py-2 px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all ${
+                      qrTab === 'poster'
+                        ? 'bg-emerald-800 text-white shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    <ClipboardList className="w-3.5 h-3.5" />
+                    <span>Printable Poster</span>
+                  </button>
+                </div>
 
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-slate-700 space-y-1">
-                <span className="font-extrabold text-amber-950 block">
-                  1-Tap Bisaya SMS Template:
-                </span>
-                <p className="italic text-slate-700 leading-relaxed">
-                  "Maayong adlaw {fallbackTech.displayName}, nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og {fallbackTech.category} diri sa {fallbackTech.baseMunicipality}."
-                </p>
-              </div>
+                {/* App Web Link Copy Bar */}
+                <div>
+                  <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                    App Web Link:
+                  </label>
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      readOnly
+                      value="https://trabaho-now.online"
+                      className="flex-1 px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold text-slate-800 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (navigator.clipboard && navigator.clipboard.writeText) {
+                          navigator.clipboard.writeText('https://trabaho-now.online').catch(() => {});
+                        }
+                        setCopiedLink(true);
+                        triggerToast('Copied https://trabaho-now.online!');
+                        setTimeout(() => setCopiedLink(false), 2500);
+                      }}
+                      className="bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs px-3.5 py-2.5 rounded-xl flex items-center gap-1.5 shrink-0 transition-all"
+                    >
+                      {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                      <span>{copiedLink ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => handleCopySms(fallbackTech)}
-                  className="py-2.5 px-3 rounded-xl bg-emerald-700 text-white font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-emerald-800"
-                >
-                  {copiedSms ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  <span>{copiedSms ? 'Copied!' : 'Copy SMS'}</span>
-                </button>
-                <a
-                  href={`tel:${fallbackTech.phone.replace(/[^0-9+]/g, '')}`}
-                  onClick={() => setFallbackTech(null)}
-                  className="py-2.5 px-3 rounded-xl border border-stone-300 bg-white text-slate-800 font-extrabold text-xs flex items-center justify-center gap-1.5 hover:bg-stone-50"
-                >
-                  <Phone className="w-4 h-4 text-emerald-700" />
-                  <span>Call Direct</span>
-                </a>
+                {/* TAB A: QUICK SCAN QR */}
+                {qrTab === 'scan' && (
+                  <div className="bg-white rounded-3xl border border-stone-200 p-5 text-center space-y-3 shadow-xs">
+                    <span className="inline-flex items-center gap-1.5 bg-emerald-100 text-emerald-900 text-xs font-extrabold px-3 py-1 rounded-full">
+                      <Share2 className="w-3.5 h-3.5 text-emerald-700" />
+                      Ipa-scan sa Customer o Technician
+                    </span>
+
+                    <div className="w-44 h-44 mx-auto rounded-2xl border-2 border-emerald-900 p-2.5 bg-white flex items-center justify-center">
+                      <img
+                        src="https://api.qrserver.com/v1/create-qr-code/?size=240x240&color=022c22&data=https%3A%2F%2Ftrabaho-now.online"
+                        alt="TrabahoNow QR Code"
+                        className="w-full h-full object-contain"
+                      />
+                    </div>
+
+                    <div>
+                      <h4 className="font-extrabold text-sm text-slate-900">
+                        TrabahoNow — Micro-Jobs sa Bukidnon
+                      </h4>
+                      <p className="text-[11px] text-slate-600 mt-1.5 leading-relaxed">
+                        1. I-open ang camera sa cellphone ug i-scan ang QR code.
+                        <br />
+                        2. Kung dili mo-scan ang camera, i-tap <strong>Copy</strong> ug i-paste sa browser ang <strong>https://trabaho-now.online</strong>.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* TAB B: PRINTABLE FLYER POSTER */}
+                {qrTab === 'poster' && (
+                  <div className="space-y-3">
+                    <div className="rounded-3xl border-2 border-emerald-950 overflow-hidden bg-white shadow-sm">
+                      {/* Poster Top Banner */}
+                      <div className="bg-emerald-950 text-white px-4 py-4 text-center space-y-1">
+                        <span className="inline-block bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider px-3 py-0.5 rounded-full">
+                          PARA SA TAGA-BUKIDNON!
+                        </span>
+                        <h4 className="font-black text-xl tracking-tight">
+                          Trabaho<span className="text-amber-400">Now</span>
+                        </h4>
+                        <p className="text-xs text-emerald-100 font-semibold">
+                          Micro-Jobs & Verified Local Pros sa Bukidnon
+                        </p>
+                      </div>
+
+                      {/* Poster Body */}
+                      <div className="p-4 text-center space-y-3">
+                        <p className="font-extrabold text-xs text-slate-800 leading-snug">
+                          Nangita og kasaligan nga trabahante o gusto ka modawat og sideline?
+                        </p>
+
+                        {/* Trade Checkmarks */}
+                        <div className="flex flex-wrap justify-center gap-1.5 text-[10px] font-extrabold text-emerald-950">
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Tubero / Plumber
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Aircon & Ref
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Electrician & Solar
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Panday & Welder
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Motor & Auto
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Taga-Gapas / Farm
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Yaya & Bantay Tindahan
+                          </span>
+                          <span className="bg-emerald-50 border border-emerald-200 px-2 py-1 rounded-lg">
+                            ✓ Pabili / Delivery
+                          </span>
+                        </div>
+
+                        {/* Dashed QR Box */}
+                        <div className="border-2 border-dashed border-amber-400 bg-amber-50/60 rounded-2xl p-3.5 space-y-2">
+                          <div className="w-32 h-32 mx-auto bg-white p-2 rounded-xl border border-stone-200">
+                            <img
+                              src="https://api.qrserver.com/v1/create-qr-code/?size=220x220&color=022c22&data=https%3A%2F%2Ftrabaho-now.online"
+                              alt="Scan TrabahoNow QR"
+                              className="w-full h-full object-contain"
+                            />
+                          </div>
+                          <p className="font-black text-[11px] text-slate-900 uppercase tracking-wide">
+                            SCAN ARON MAG-BOOK O MO-APIL LIBRE!
+                          </p>
+                          <p className="text-[11px] font-bold text-slate-600">
+                            https://trabaho-now.online
+                          </p>
+                        </div>
+
+                        <p className="text-[10px] font-semibold text-slate-500">
+                          Quezon • Maramag • Valencia • Don Carlos • Malaybalay • Manolo Fortich
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl shadow-sm flex items-center justify-center gap-2 transition-all"
+                    >
+                      <ClipboardList className="w-4 h-4" />
+                      <span>Print / Save Flyer Poster</span>
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>
