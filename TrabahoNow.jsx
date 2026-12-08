@@ -1906,57 +1906,6 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: SHARE APP & QR CODE
-           ==================================================================== */}
-        {showQrModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 text-center">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">Share TrabahoNow</h3>
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <p className="text-xs text-slate-600">
-                I-share sa mga silingan sa Bukidnon o i-add sa Home Screen sa cellphone:
-              </p>
-
-              <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-4 space-y-2">
-                <div className="w-14 h-14 rounded-2xl bg-emerald-950 text-amber-400 font-black text-xl flex items-center justify-center mx-auto">
-                  TN
-                </div>
-                <p className="font-extrabold text-sm text-emerald-950">
-                  https://www.trabaho-now.online/
-                </p>
-                <p className="text-[11px] text-emerald-800">
-                  Android Chrome: Tap <strong>⋮ → Install app / Add to Home screen</strong>
-                </p>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText('https://www.trabaho-now.online/').catch(() => {});
-                  }
-                  setCopiedLink(true);
-                  triggerToast('Copied https://www.trabaho-now.online/!');
-                }}
-                className="w-full py-2.5 bg-emerald-700 hover:bg-emerald-800 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
-              >
-                {copiedLink ? <Check className="w-4 h-4" /> : <Share2 className="w-4 h-4" />}
-                <span>{copiedLink ? 'Link Copied!' : 'Copy Website Link'}</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
             MODAL: POST LOCAL SHOP / PIZZA AD
            ==================================================================== */}
         {showAdModal && (
