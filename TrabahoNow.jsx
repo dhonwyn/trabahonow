@@ -35,7 +35,8 @@ import {
   Tag,
   Lock,
   Trash2,
-  Globe
+  Globe,
+  Download
 } from 'lucide-react';
 
 // ============================================================================
@@ -407,6 +408,12 @@ export default function App() {
   const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
+  // PWA Install Prompt State (Android Chrome & iOS Helper)
+  const [deferredPrompt, setDeferredPrompt] = useState(null);
+  const [showInstallBanner, setShowInstallBanner] = useState(false);
+  const [showInstallGuide, setShowInstallGuide] = useState(false);
+  const [isIosDevice, setIsIosDevice] = useState(false);
+
   // Landmark-Based Booking Form State
   const [bookingForm, setBookingForm] = useState({
     customerName: '',
@@ -481,6 +488,57 @@ export default function App() {
     window.addEventListener('hashchange', checkAdminRoute);
     return () => window.removeEventListener('hashchange', checkAdminRoute);
   }, []);
+
+  // Listen for Android Chrome PWA Install Prompt & Detect iOS / Standalone Mode
+  useEffect(() => {
+    const isStandalone =
+      window.matchMedia?.('(display-mode: standalone)').matches ||
+      window.navigator.standalone === true;
+
+    if (isStandalone) {
+      setShowInstallBanner(false);
+      return;
+    }
+
+    const ua = window.navigator.userAgent || '';
+    const ios = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+    setIsIosDevice(ios);
+    setShowInstallBanner(true);
+
+    const handleBeforeInstallPrompt = (e) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+      setShowInstallBanner(true);
+    };
+
+    const handleAppInstalled = () => {
+      setDeferredPrompt(null);
+      setShowInstallBanner(false);
+      triggerToast('Na-install na ang TrabahoNow sa imong phone!');
+    };
+
+    window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+    window.addEventListener('appinstalled', handleAppInstalled);
+
+    return () => {
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
+      window.removeEventListener('appinstalled', handleAppInstalled);
+    };
+  }, []);
+
+  // Trigger Native Install Dialog on Android Chrome or Open iOS/Fallback Guide
+  const handleInstallApp = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setShowInstallBanner(false);
+      }
+      setDeferredPrompt(null);
+    } else {
+      setShowInstallGuide(true);
+    }
+  };
 
   // Filtered Technicians List
   const filteredTechnicians = useMemo(() => {
@@ -871,6 +929,45 @@ export default function App() {
             >
               <X className="w-4 h-4" />
             </button>
+          </div>
+        )}
+
+        {/* PWA Install App Banner (Android Chrome 1-Tap & iOS Guide) */}
+        {showInstallBanner && (
+          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-7 h-7 rounded-lg bg-emerald-950 text-amber-400 font-black text-[11px] flex items-center justify-center shrink-0">
+                TN
+              </div>
+              <div className="min-w-0">
+                <p className="text-[11px] font-extrabold text-emerald-950 truncate">
+                  Install TrabahoNow App
+                </p>
+                <p className="text-[10px] text-slate-600 truncate">
+                  {isIosDevice
+                    ? 'iPhone/iPad: Add to Home Screen'
+                    : 'Paspas ablihan sa imong phone (libre)'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-1.5 shrink-0">
+              <button
+                type="button"
+                onClick={handleInstallApp}
+                className="bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-xs"
+              >
+                <Download className="w-3 h-3" />
+                <span>Install</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowInstallBanner(false)}
+                aria-label="Close install banner"
+                className="p-1 text-slate-400 hover:text-slate-700"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         )}
 
@@ -2365,6 +2462,72 @@ export default function App() {
                   <span>{copiedSms ? 'Copied!' : 'Copy SMS'}</span>
                 </button>
               </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: INSTALL APP GUIDE (iOS SAFARI & ANDROID CHROME FALLBACK)
+           ==================================================================== */}
+        {showInstallGuide && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-xl bg-emerald-950 text-amber-400 font-black text-xs flex items-center justify-center">
+                    TN
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-sm text-slate-900">
+                      Install TrabahoNow App
+                    </h3>
+                    <p className="text-[11px] text-slate-500">
+                      {isIosDevice ? 'Para sa iPhone / iPad' : 'Para sa Android Chrome'}
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowInstallGuide(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {isIosDevice ? (
+                <ol className="text-xs text-slate-700 space-y-2 bg-stone-50 border border-stone-200 rounded-2xl p-3.5 list-decimal list-inside">
+                  <li>
+                    Ablihi ang <strong>trabaho-now.online</strong> sa <strong>Safari</strong> (o Chrome).
+                  </li>
+                  <li>
+                    I-tap ang <strong>Share</strong> icon (square nga naay arrow pataas) sa ubos/ibabaw.
+                  </li>
+                  <li>
+                    I-scroll ug tap ang <strong>"Add to Home Screen"</strong> → tap <strong>Add</strong>.
+                  </li>
+                </ol>
+              ) : (
+                <ol className="text-xs text-slate-700 space-y-2 bg-stone-50 border border-stone-200 rounded-2xl p-3.5 list-decimal list-inside">
+                  <li>
+                    Sa <strong>Google Chrome</strong>, i-tap ang <strong>three dots (⋮)</strong> sa ibabaw-tuo.
+                  </li>
+                  <li>
+                    I-tap ang <strong>"Install app"</strong> o <strong>"Add to Home screen"</strong>.
+                  </li>
+                  <li>
+                    I-tap ang <strong>Install</strong> — mogawas dayon ang TrabahoNow icon sa imong Home Screen!
+                  </li>
+                </ol>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowInstallGuide(false)}
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl"
+              >
+                Okay, Nasabtan!
+              </button>
             </div>
           </div>
         )}
