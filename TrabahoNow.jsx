@@ -303,6 +303,47 @@ const buildProfileSlug = (displayName, fallbackId = 'pro') => {
   return combined.replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-') || 'pro';
 };
 
+// Generates a realistic sample review list of 5 to 10 items per initial Pro
+const SAMPLE_REVIEW_POOL = [
+  { author: 'Marites D. (Butong)', rating: 5, text: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!' },
+  { author: 'Allan P. (Valencia)', rating: 5, text: 'Very neat wiring and explains the load calculation clearly.' },
+  { author: 'Gina L. (Musuan)', rating: 5, text: 'Naayo dayon among water pump nga walay tubig sukad gahapon.' },
+  { author: 'Liza M. (Casisang)', rating: 5, text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!' },
+  { author: 'Jomar B. (Poblacion, Quezon)', rating: 5, text: 'On time niabot ug klaro kaayo mu-explain sa presyo.' },
+  { author: 'Rowena S. (Maramag)', rating: 4, text: 'Maayo ang agi ug matinahuron kaayo makig-istorya.' },
+  { author: 'Dindo R. (Don Carlos)', rating: 5, text: 'Kasaligan kaayo, dili mag-usik og oras sa trabaho.' },
+  { author: 'Sheila V. (Manolo Fortich)', rating: 5, text: 'Sulit kaayo ang bayad, limpyo human sa serbisyo.' },
+  { author: 'Ramon C. (Kibawe)', rating: 4, text: 'Paspas mu-responde bisan busy ang adlaw.' },
+  { author: 'cherie T. (Lantapan)', rating: 5, text: 'Pulido ang pagkahimo ug klaro ang starting rate.' }
+];
+
+const buildInitialReviews = (seedIndex, featuredReview) => {
+  const count = 5 + ((seedIndex * 3 + 2) % 6); // Deterministic 5..10 reviews per dummy profile
+  const items = [];
+  if (featuredReview) {
+    items.push({
+      id: `rev-init-${seedIndex}-0`,
+      author: featuredReview.author,
+      rating: featuredReview.rating || 5,
+      text: featuredReview.text
+    });
+  }
+  let poolCursor = seedIndex * 2;
+  while (items.length < count) {
+    const tpl = SAMPLE_REVIEW_POOL[poolCursor % SAMPLE_REVIEW_POOL.length];
+    const cleanAuthor =
+      tpl.author.charAt(0).toUpperCase() + tpl.author.slice(1);
+    items.push({
+      id: `rev-init-${seedIndex}-${items.length}`,
+      author: cleanAuthor,
+      rating: tpl.rating,
+      text: tpl.text
+    });
+    poolCursor += 1;
+  }
+  return items;
+};
+
 const BUKIDNON_MUNICIPALITIES = [
   'All Bukidnon',
   'Quezon',
@@ -357,9 +398,11 @@ const INITIAL_TECHNICIANS = [
     availableToday: true,
     phone: '0917-842-3190',
     bio: 'Window & split-type aircon cleaning, freon charging, and sari-sari store chest freezer repair. Fast response along Sayre Highway.',
-    reviews: [
-      { id: 'r1', author: 'Marites D. (Butong)', rating: 5, text: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!' }
-    ]
+    reviews: buildInitialReviews(1, {
+      author: 'Marites D. (Butong)',
+      rating: 5,
+      text: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!'
+    })
   },
   {
     id: 'tech-2',
@@ -381,9 +424,11 @@ const INITIAL_TECHNICIANS = [
     availableToday: true,
     phone: '0935-610-8821',
     bio: 'House rewiring, breaker box troubleshooting, and hybrid off-grid solar inverter installation for homes and farms.',
-    reviews: [
-      { id: 'r2', author: 'Allan P. (Valencia)', rating: 5, text: 'Very neat wiring and explains the load calculation clearly.' }
-    ]
+    reviews: buildInitialReviews(2, {
+      author: 'Allan P. (Valencia)',
+      rating: 5,
+      text: 'Very neat wiring and explains the load calculation clearly.'
+    })
   },
   {
     id: 'tech-3',
@@ -405,9 +450,11 @@ const INITIAL_TECHNICIANS = [
     availableToday: true,
     phone: '0926-491-7704',
     bio: 'Specialist in jetmatic & bladder pressure tank pumps, deep well priming, pipe leaks, and CR fixtures around CMU & Maramag.',
-    reviews: [
-      { id: 'r3', author: 'Gina L. (Musuan)', rating: 5, text: 'Naayo dayon among water pump nga walay tubig sukad gahapon.' }
-    ]
+    reviews: buildInitialReviews(3, {
+      author: 'Gina L. (Musuan)',
+      rating: 5,
+      text: 'Naayo dayon among water pump nga walay tubig sukad gahapon.'
+    })
   },
   {
     id: 'tech-4',
@@ -429,7 +476,7 @@ const INITIAL_TECHNICIANS = [
     availableToday: false,
     phone: '0906-733-5129',
     bio: 'Home-service motorcycle & multicab tune-up, carburetor overhaul, wiring, and roadside battery/tire rescue.',
-    reviews: []
+    reviews: buildInitialReviews(4, null)
   },
   {
     id: 'tech-5',
@@ -451,7 +498,7 @@ const INITIAL_TECHNICIANS = [
     availableToday: true,
     phone: '0955-209-4418',
     bio: 'Steel gates, window grills, roof leak sealant & gutter replacement for rainy season protection, and general carpentry.',
-    reviews: []
+    reviews: buildInitialReviews(5, null)
   },
   {
     id: 'tech-6',
@@ -473,9 +520,11 @@ const INITIAL_TECHNICIANS = [
     availableToday: true,
     phone: '0916-558-9023',
     bio: 'Automatic washing machine, LED TV, inverter refrigerator, and microwave home repair across Malaybalay and nearby towns.',
-    reviews: [
-      { id: 'r6', author: 'Liza M. (Casisang)', rating: 5, text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!' }
-    ]
+    reviews: buildInitialReviews(6, {
+      author: 'Liza M. (Casisang)',
+      rating: 5,
+      text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!'
+    })
   }
 ];
 
@@ -2460,6 +2509,7 @@ export default function App() {
                       {filteredTechnicians.map((tech) => {
                         const latestReview =
                           tech.reviews && tech.reviews.length > 0 ? tech.reviews[0] : null;
+                        const reviewCount = (tech.reviews || []).length;
                         return (
                           <div
                             key={tech.id}
@@ -2488,8 +2538,9 @@ export default function App() {
                                       </span>
                                       <span>•</span>
                                       <span>{tech.jobsCompleted} jobs</span>
+                                      <span>•</span>
                                       <span className="text-emerald-700 underline decoration-emerald-700/40">
-                                        Reviews
+                                        {reviewCount} {reviewCount === 1 ? 'Review' : 'Reviews'}
                                       </span>
                                     </div>
                                   </div>
@@ -3179,7 +3230,9 @@ export default function App() {
                     </h3>
                     <p className="text-xs font-bold text-emerald-800">{profileTech.category}</p>
                     <p className="text-[11px] font-bold text-amber-700">
-                      ★ {profileTech.rating} • {profileTech.jobsCompleted} jobs completed
+                      ★ {profileTech.rating} • {(profileTech.reviews || []).length}{' '}
+                      {(profileTech.reviews || []).length === 1 ? 'review' : 'reviews'} •{' '}
+                      {profileTech.jobsCompleted} jobs completed
                     </p>
                   </div>
                 </div>
