@@ -79,6 +79,7 @@ const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const AUTH_STORAGE_KEY = 'trabahonow_auth_session_v1';
 const ADS_STORAGE_KEY = 'trabahonow_local_ads_v1';
 const PROS_STORAGE_KEY = 'trabahonow_pros_v1';
+const PROS_SEED_V2_KEY = 'trabahonow_pros_seeded_v2';
 const BOOKINGS_STORAGE_KEY = 'trabahonow_bookings_v1';
 const JOBS_STORAGE_KEY = 'trabahonow_hiring_posts_v1';
 const FONT_SCALE_STORAGE_KEY = 'trabahonow_font_scale_v1';
@@ -425,6 +426,54 @@ const SAMPLE_REVIEW_POOL = [
       tagalog: 'Pulido ang pagkakagawa at malinaw ang starting rate.',
       english: 'Neat craftsmanship and transparent starting rate.'
     }
+  },
+  {
+    author: 'Nene P. (Poblacion, Quezon)',
+    rating: 5,
+    text: 'Limpyo kaayo ang balay human niya panglimpyo, abtik ug buotan!',
+    translations: {
+      bisaya: 'Limpyo kaayo ang balay human niya panglimpyo, abtik ug buotan!',
+      ilonggo: 'Tinlo gid ang balay pagkatapos niya paninlo, abtik kag buotan!',
+      maranao: 'Malimpyo a totoo so walay oriyan o kapanglimpyo niyan!',
+      tagalog: 'Napakalinis ng bahay pagkatapos niyang maglinis, masipag at mabait!',
+      english: 'The house was spotless after cleaning—fast, thorough, and very kind!'
+    }
+  },
+  {
+    author: 'Kuya Boyet (Maramag)',
+    rating: 5,
+    text: 'Hapsay ug pantay kaayo ang pagkaputol sa sagbot sa among tugkaran.',
+    translations: {
+      bisaya: 'Hapsay ug pantay kaayo ang pagkaputol sa sagbot sa among tugkaran.',
+      ilonggo: 'Hapsay kag pantay gid ang pagka-tabas sang hilamon sa amon ugsaran.',
+      maranao: 'Mapiya ago pantay so kiyaputol ko sagbot sa lama ami.',
+      tagalog: 'Maayos at pantay ang pagkakatabas ng damo sa bakuran namin.',
+      english: 'Very neat and even grass cutting across our entire yard.'
+    }
+  },
+  {
+    author: 'Engr. Leo (Valencia City)',
+    rating: 5,
+    text: 'Sakto kaayo ang sukod sa sliding window glass, walay tulo kung mag-ulan.',
+    translations: {
+      bisaya: 'Sakto kaayo ang sukod sa sliding window glass, walay tulo kung mag-ulan.',
+      ilonggo: 'Sakto gid ang sukod sang sliding window glass, wala tulo kon mag-ulan.',
+      maranao: 'Sakto so sukod o sliding window glass, da a tulo amay ka mag-oran.',
+      tagalog: 'Eksakto ang sukat ng sliding window glass, walang tulo kapag umuulan.',
+      english: 'Exact measurements on the sliding window glass, zero leaks even in heavy rain.'
+    }
+  },
+  {
+    author: 'Tita Evelyn (Don Carlos)',
+    rating: 5,
+    text: 'Lig-on kaayo ang pagka-ayo sa among atop ug pultahan, maayo nga panday!',
+    translations: {
+      bisaya: 'Lig-on kaayo ang pagka-ayo sa among atop ug pultahan, maayo nga panday!',
+      ilonggo: 'Lig-on gid ang pagka-ayo sang amon atop kag pwertahan, maayo nga panday!',
+      maranao: 'Mabager so kiyaompiya ko atop ago pinto ami, mapiya a panday!',
+      tagalog: 'Matibay ang pagkakaayos ng bubong at pinto namin, magaling na karpintero!',
+      english: 'Very sturdy repair on our roof and door—skilled and trustworthy carpenter!'
+    }
   }
 ];
 
@@ -444,8 +493,9 @@ const getTranslatedReviewText = (review, lang = 'bisaya') => {
   return review.text || '';
 };
 
-const buildInitialReviews = (seedIndex, featuredReview) => {
-  const count = 5 + ((seedIndex * 3 + 2) % 6);
+const buildInitialReviews = (seedIndex, featuredReview, minCount = 5, maxCount = 10) => {
+  const span = Math.max(1, maxCount - minCount + 1);
+  const count = minCount + ((seedIndex * 3 + 2) % span);
   const items = [];
   if (featuredReview) {
     const matchedTpl = SAMPLE_REVIEW_POOL.find((tItem) => tItem.text === featuredReview.text);
@@ -460,14 +510,18 @@ const buildInitialReviews = (seedIndex, featuredReview) => {
   let poolCursor = seedIndex * 2;
   while (items.length < count) {
     const tpl = SAMPLE_REVIEW_POOL[poolCursor % SAMPLE_REVIEW_POOL.length];
-    items.push({
-      id: `rev-init-${seedIndex}-${items.length}`,
-      author: tpl.author,
-      rating: tpl.rating,
-      text: tpl.text,
-      translations: tpl.translations
-    });
+    const alreadyAdded = items.some((existing) => existing.text === tpl.text);
+    if (!alreadyAdded) {
+      items.push({
+        id: `rev-init-${seedIndex}-${items.length}`,
+        author: tpl.author,
+        rating: tpl.rating,
+        text: tpl.text,
+        translations: tpl.translations
+      });
+    }
     poolCursor += 1;
+    if (poolCursor > seedIndex * 2 + SAMPLE_REVIEW_POOL.length * 2) break;
   }
   return items;
 };
@@ -476,8 +530,41 @@ const buildInitialJobsCompleted = (seedIndex) => {
   return 10 + ((seedIndex * 11 + 7) % 41);
 };
 
+const buildSmallRandomJobs = (seedIndex, minReviews = 2) => {
+  const raw = 2 + ((seedIndex * 5 + 3) % 9);
+  return Math.min(10, Math.max(raw, minReviews));
+};
+
 const normalizeDummyProStats = (pro, index) => {
-  const seedNum = Number(String(pro?.id || '').replace(/\D/g, '')) || index + 1;
+  const idStr = String(pro?.id || '');
+  const isInitialTech = /^tech-\d+$/.test(idStr);
+  const seedNum = Number(idStr.replace(/\D/g, '')) || index + 1;
+
+  // Keep the 10 new dummy profiles (tech-7 to tech-16) strictly in the 2-10 range
+  if (isInitialTech && seedNum >= 7 && seedNum <= 16) {
+    const existingReviews = Array.isArray(pro?.reviews) ? pro.reviews : [];
+    const normalizedReviews =
+      existingReviews.length >= 2 && existingReviews.length <= 10
+        ? existingReviews
+        : buildInitialReviews(seedNum, existingReviews[0] || null, 2, 10);
+    const currentJobs = Number(pro?.jobsCompleted);
+    const normalizedJobs =
+      Number.isFinite(currentJobs) && currentJobs >= 2 && currentJobs <= 10
+        ? Math.max(currentJobs, normalizedReviews.length)
+        : buildSmallRandomJobs(seedNum, normalizedReviews.length);
+
+    return {
+      ...pro,
+      jobsCompleted: Math.min(10, normalizedJobs),
+      reviews: normalizedReviews
+    };
+  }
+
+  // Keep user-created profiles untouched
+  if (!isInitialTech) {
+    return pro;
+  }
+
   const fallbackJobs = buildInitialJobsCompleted(seedNum);
   const currentJobs = Number(pro?.jobsCompleted);
   const normalizedJobs =
@@ -492,7 +579,9 @@ const normalizeDummyProStats = (pro, index) => {
   if (existingReviews.length < 5) {
     normalizedReviews = buildInitialReviews(
       seedNum,
-      existingReviews[0] || null
+      existingReviews[0] || null,
+      5,
+      10
     ).slice(0, targetMinReviews);
   }
 
@@ -523,6 +612,9 @@ const SERVICE_CATEGORIES = [
   { id: 'Plumbing & Water', label: 'Plumbing & Water', icon: Droplets },
   { id: 'Auto & Motor', label: 'Auto & Motor', icon: Car },
   { id: 'Welding & Carpentry', label: 'Welding & Carpentry', icon: Hammer },
+  { id: 'Glass & Aluminum', label: 'Glass & Aluminum', icon: Wrench },
+  { id: 'Home Cleaning', label: 'Home Cleaning', icon: Home },
+  { id: 'Lawn & Yard Care', label: 'Lawn & Yard Care', icon: Wrench },
   { id: 'Appliance Repair', label: 'Appliance Repair', icon: Tv }
 ];
 
@@ -684,6 +776,266 @@ const INITIAL_TECHNICIANS = [
       rating: 5,
       text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!'
     })
+  },
+  {
+    id: 'tech-7',
+    displayName: 'Ramil Daguplo',
+    initials: 'RD',
+    photoUrl: '',
+    avatarBg: 'bg-cyan-700',
+    category: 'Plumbing & Water',
+    baseMunicipality: 'Quezon',
+    baseBarangay: 'Poblacion',
+    coveredTowns: ['Quezon', 'Maramag', 'Don Carlos'],
+    startingRate: 'Starts at ₱300',
+    rateDetail: 'leak fix, faucet & clogged sink',
+    travelFee: 'Free within Poblacion & Butong',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.8,
+    jobsCompleted: 7,
+    availableToday: true,
+    phone: '0918-412-6620',
+    bio: 'Plumber for kitchen sink unclogging, CR toilet bowl repair, shower & faucet installation, and water line pipe leaks.',
+    reviews: buildInitialReviews(7, {
+      author: 'Gina L. (Musuan)',
+      rating: 5,
+      text: 'Naayo dayon among water pump nga walay tubig sukad gahapon.'
+    }, 2, 10).slice(0, 5)
+  },
+  {
+    id: 'tech-8',
+    displayName: 'Ernesto "Panday" Lumacad',
+    initials: 'EL',
+    photoUrl: '',
+    avatarBg: 'bg-amber-700',
+    category: 'Welding & Carpentry',
+    baseMunicipality: 'Maramag',
+    baseBarangay: 'South Poblacion',
+    coveredTowns: ['Maramag', 'Quezon', 'Valencia City'],
+    startingRate: 'Starts at ₱550',
+    rateDetail: 'daily panday rate / pakyaw',
+    travelFee: '+₱80 outside Maramag proper',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.9,
+    jobsCompleted: 9,
+    availableToday: true,
+    phone: '0927-718-3349',
+    bio: 'Experienced panday for door & jamb installation, kitchen cabinets, ceiling repair, partition walls, and wooden roof trusses.',
+    reviews: buildInitialReviews(8, {
+      author: 'Tita Evelyn (Don Carlos)',
+      rating: 5,
+      text: 'Lig-on kaayo ang pagka-ayo sa among atop ug pultahan, maayo nga panday!'
+    }, 2, 10).slice(0, 6)
+  },
+  {
+    id: 'tech-9',
+    displayName: 'Jovenal Baculio',
+    initials: 'JB',
+    photoUrl: '',
+    avatarBg: 'bg-sky-700',
+    category: 'Glass & Aluminum',
+    baseMunicipality: 'Valencia City',
+    baseBarangay: 'Brgy. Bagontaas',
+    coveredTowns: ['Valencia City', 'Maramag', 'Quezon', 'Malaybalay City'],
+    startingRate: 'Starts at ₱600',
+    rateDetail: 'window glass check & installation',
+    travelFee: 'Free ocular measurement in Valencia',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.9,
+    jobsCompleted: 8,
+    availableToday: true,
+    phone: '0936-504-2198',
+    bio: 'Window glass installer: sliding windows, jalousie blades, aluminum screen doors, shower enclosures, and broken glass replacement.',
+    reviews: buildInitialReviews(9, {
+      author: 'Engr. Leo (Valencia City)',
+      rating: 5,
+      text: 'Sakto kaayo ang sukod sa sliding window glass, walay tulo kung mag-ulan.'
+    }, 2, 10).slice(0, 4)
+  },
+  {
+    id: 'tech-10',
+    displayName: 'Maricel Patalinghug',
+    initials: 'MP',
+    photoUrl: '',
+    avatarBg: 'bg-rose-700',
+    category: 'Home Cleaning',
+    baseMunicipality: 'Quezon',
+    baseBarangay: 'Brgy. Butong',
+    coveredTowns: ['Quezon', 'Maramag'],
+    startingRate: 'Starts at ₱400',
+    rateDetail: 'half-day general house cleaning',
+    travelFee: 'Free within Butong & Poblacion',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 5.0,
+    jobsCompleted: 6,
+    availableToday: true,
+    phone: '0956-821-7734',
+    bio: 'Reliable home cleaner for general house cleaning, post-renovation clean-up, kitchen & CR deep scrubbing, and laundry folding.',
+    reviews: buildInitialReviews(10, {
+      author: 'Nene P. (Poblacion, Quezon)',
+      rating: 5,
+      text: 'Limpyo kaayo ang balay human niya panglimpyo, abtik ug buotan!'
+    }, 2, 10).slice(0, 5)
+  },
+  {
+    id: 'tech-11',
+    displayName: 'Dodong Magsayo',
+    initials: 'DM',
+    photoUrl: '',
+    avatarBg: 'bg-lime-700',
+    category: 'Lawn & Yard Care',
+    baseMunicipality: 'Maramag',
+    baseBarangay: 'Brgy. Musuan',
+    coveredTowns: ['Maramag', 'Quezon', 'Valencia City', 'Don Carlos'],
+    startingRate: 'Starts at ₱350',
+    rateDetail: 'lawn mowing / grass cutting (own machine)',
+    travelFee: '+₱100 fuel outside Maramag',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.8,
+    jobsCompleted: 10,
+    availableToday: true,
+    phone: '0905-933-4812',
+    bio: 'Brings own brush cutter & lawnmower for residential yards, vacant lot grass clearing, hedge trimming, and garden clean-up.',
+    reviews: buildInitialReviews(11, {
+      author: 'Kuya Boyet (Maramag)',
+      rating: 5,
+      text: 'Hapsay ug pantay kaayo ang pagkaputol sa sagbot sa among tugkaran.'
+    }, 2, 10).slice(0, 7)
+  },
+  {
+    id: 'tech-12',
+    displayName: 'Toto Labadan',
+    initials: 'TL',
+    photoUrl: '',
+    avatarBg: 'bg-stone-700',
+    category: 'Welding & Carpentry',
+    baseMunicipality: 'Don Carlos',
+    baseBarangay: 'Poblacion Norte',
+    coveredTowns: ['Don Carlos', 'Kibawe', 'Maramag', 'Quezon'],
+    startingRate: 'Starts at ₱500',
+    rateDetail: 'panday repairs & roof patching',
+    travelFee: '+₱100 outside Don Carlos proper',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.7,
+    jobsCompleted: 5,
+    availableToday: true,
+    phone: '0926-308-9941',
+    bio: 'Panday for house repair, leaky roof replacement, wooden fences, sari-sari store counters, and door lock / hinge fixes.',
+    reviews: buildInitialReviews(12, {
+      author: 'Tita Evelyn (Don Carlos)',
+      rating: 5,
+      text: 'Lig-on kaayo ang pagka-ayo sa among atop ug pultahan, maayo nga panday!'
+    }, 2, 10).slice(0, 3)
+  },
+  {
+    id: 'tech-13',
+    displayName: 'Jessa Mae Caga-anan',
+    initials: 'JC',
+    photoUrl: '',
+    avatarBg: 'bg-pink-700',
+    category: 'Home Cleaning',
+    baseMunicipality: 'Valencia City',
+    baseBarangay: 'Poblacion',
+    coveredTowns: ['Valencia City', 'Lantapan', 'Maramag'],
+    startingRate: 'Starts at ₱450',
+    rateDetail: 'deep cleaning for homes & boarding houses',
+    travelFee: '+₱80 outside Valencia Poblacion',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.9,
+    jobsCompleted: 8,
+    availableToday: true,
+    phone: '0917-690-1452',
+    bio: 'On-call home & apartment cleaner—bedroom sanitizing, window wiping, bathroom descaling, and move-in / move-out cleaning.',
+    reviews: buildInitialReviews(13, {
+      author: 'Nene P. (Poblacion, Quezon)',
+      rating: 5,
+      text: 'Limpyo kaayo ang balay human niya panglimpyo, abtik ug buotan!'
+    }, 2, 10).slice(0, 6)
+  },
+  {
+    id: 'tech-14',
+    displayName: 'Arnel Quijano',
+    initials: 'AQ',
+    photoUrl: '',
+    avatarBg: 'bg-blue-700',
+    category: 'Plumbing & Water',
+    baseMunicipality: 'Malaybalay City',
+    baseBarangay: 'Brgy. Sumpong',
+    coveredTowns: ['Malaybalay City', 'Lantapan', 'Valencia City'],
+    startingRate: 'Starts at ₱350',
+    rateDetail: 'pipe repair & drainage unclogging',
+    travelFee: '+₱100 outside Malaybalay proper',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.8,
+    jobsCompleted: 4,
+    availableToday: false,
+    phone: '0935-214-8873',
+    bio: 'Local plumber specializing in PPR & PVC water lines, water tank float valves, clogged floor drains, and bathroom repairs.',
+    reviews: buildInitialReviews(14, {
+      author: 'Dindo R. (Don Carlos)',
+      rating: 5,
+      text: 'Kasaligan kaayo, dili mag-usik og oras sa trabaho.'
+    }, 2, 10).slice(0, 2)
+  },
+  {
+    id: 'tech-15',
+    displayName: 'Manny Salcedo',
+    initials: 'MS',
+    photoUrl: '',
+    avatarBg: 'bg-indigo-700',
+    category: 'Glass & Aluminum',
+    baseMunicipality: 'Quezon',
+    baseBarangay: 'Brgy. Salawagan',
+    coveredTowns: ['Quezon', 'Maramag', 'Don Carlos', 'Pangantucan'],
+    startingRate: 'Starts at ₱550',
+    rateDetail: 'glass cutting, screen & window install',
+    travelFee: '+₱100 outside Quezon',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.8,
+    jobsCompleted: 9,
+    availableToday: true,
+    phone: '0915-774-5209',
+    bio: 'Installs aluminum awning & sliding windows, mosquito window screens, glass storefronts, and silicone weatherproofing.',
+    reviews: buildInitialReviews(15, {
+      author: 'Engr. Leo (Valencia City)',
+      rating: 5,
+      text: 'Sakto kaayo ang sukod sa sliding window glass, walay tulo kung mag-ulan.'
+    }, 2, 10).slice(0, 8)
+  },
+  {
+    id: 'tech-16',
+    displayName: 'Benjie Cabanlit',
+    initials: 'BC',
+    photoUrl: '',
+    avatarBg: 'bg-green-700',
+    category: 'Lawn & Yard Care',
+    baseMunicipality: 'Manolo Fortich',
+    baseBarangay: 'Brgy. Tankulan',
+    coveredTowns: ['Manolo Fortich', 'Malaybalay City', 'Lantapan'],
+    startingRate: 'Starts at ₱400',
+    rateDetail: 'grass cutting, lawnmower & yard clearing',
+    travelFee: '+₱100 fuel outside Tankulan',
+    verifiedId: true,
+    tesdaBadge: '',
+    rating: 4.9,
+    jobsCompleted: 10,
+    availableToday: true,
+    phone: '0906-445-6182',
+    bio: 'Lawnmower & grass-cutter service for home lawns, farm edges, overgrown backyards, branch pruning, and yard waste bagging.',
+    reviews: buildInitialReviews(16, {
+      author: 'Kuya Boyet (Maramag)',
+      rating: 5,
+      text: 'Hapsay ug pantay kaayo ang pagkaputol sa sagbot sa among tugkaran.'
+    }, 2, 10).slice(0, 9)
   }
 ];
 
@@ -864,9 +1216,20 @@ export default function App() {
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          return parsed.map((pro, idx) => normalizeDummyProStats(pro, idx));
+          let merged = parsed.map((pro, idx) => normalizeDummyProStats(pro, idx));
+          const alreadySeededV2 = localStorage.getItem(PROS_SEED_V2_KEY) === '1';
+          if (!alreadySeededV2) {
+            const existingIds = new Set(merged.map((p) => p.id));
+            const newSeededPros = INITIAL_TECHNICIANS.filter(
+              (pro) => !existingIds.has(pro.id)
+            ).map((pro, idx) => normalizeDummyProStats(pro, idx));
+            merged = [...merged, ...newSeededPros];
+            localStorage.setItem(PROS_SEED_V2_KEY, '1');
+          }
+          return merged;
         }
       }
+      localStorage.setItem(PROS_SEED_V2_KEY, '1');
     } catch {
       // Ignore storage errors
     }
