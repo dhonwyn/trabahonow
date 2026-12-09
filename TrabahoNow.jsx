@@ -41,7 +41,8 @@ import {
   Mail,
   AlertCircle,
   Upload,
-  Share2
+  Share2,
+  Printer
 } from 'lucide-react';
 
 // ============================================================================
@@ -54,6 +55,8 @@ const OWNER_GCASH_NUMBER = '0995-779-1723';
 const APP_URL = 'https://trabaho-now.online';
 const QR_IMAGE_URL =
   'https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=022c22&bgcolor=ffffff&data=https%3A%2F%2Ftrabaho-now.online';
+
+const REVIEWS_PER_PAGE = 5;
 
 const getEnvVar = (key) => {
   try {
@@ -253,14 +256,11 @@ const containsBadWords = (...fields) => {
   return BAD_WORDS.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(combined));
 };
 
-// Rejects number-only or gibberish/keyboard-mash text on job titles, companies, and barangays
 const hasMeaningfulWords = (value, minLetters = 3) => {
   const cleaned = String(value || '').trim();
   const lettersOnly = cleaned.replace(/[^a-zA-Z]/g, '');
   if (lettersOnly.length < minLetters) return false;
-  // Reject pure number strings like "903890324809"
   if (/^\d+$/.test(cleaned.replace(/[\s-]/g, ''))) return false;
-  // Reject alternating/random mashed tokens like "908e908e9r08" or "asdfqwer"
   const tokens = cleaned.split(/\s+/).filter(Boolean);
   const looksLikeMash = tokens.some((tok) => {
     const alpha = tok.replace(/[^a-zA-Z]/g, '');
@@ -274,7 +274,6 @@ const hasMeaningfulWords = (value, minLetters = 3) => {
   return !looksLikeMash;
 };
 
-// Validates PH mobile numbers (09XXXXXXXXX or +639XXXXXXXXX / 9XXXXXXXXX)
 const isValidPhPhone = (phone) => {
   const digits = String(phone || '').replace(/\D/g, '');
   if (digits.startsWith('63') && digits.length === 12 && digits[2] === '9') return true;
@@ -283,7 +282,6 @@ const isValidPhPhone = (phone) => {
   return false;
 };
 
-// Builds a clean slug from first name + family name, e.g., "Junry Magbanua" -> "junry-magbanua"
 const buildProfileSlug = (displayName, fallbackId = 'pro') => {
   const tokens = String(displayName || '')
     .replace(/[^a-zA-Z0-9\s-]/g, ' ')
@@ -303,7 +301,6 @@ const buildProfileSlug = (displayName, fallbackId = 'pro') => {
   return combined.replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-') || 'pro';
 };
 
-// Generates a realistic sample review list of 5 to 10 items per initial Pro
 const SAMPLE_REVIEW_POOL = [
   { author: 'Marites D. (Butong)', rating: 5, text: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!' },
   { author: 'Allan P. (Valencia)', rating: 5, text: 'Very neat wiring and explains the load calculation clearly.' },
@@ -314,11 +311,11 @@ const SAMPLE_REVIEW_POOL = [
   { author: 'Dindo R. (Don Carlos)', rating: 5, text: 'Kasaligan kaayo, dili mag-usik og oras sa trabaho.' },
   { author: 'Sheila V. (Manolo Fortich)', rating: 5, text: 'Sulit kaayo ang bayad, limpyo human sa serbisyo.' },
   { author: 'Ramon C. (Kibawe)', rating: 4, text: 'Paspas mu-responde bisan busy ang adlaw.' },
-  { author: 'cherie T. (Lantapan)', rating: 5, text: 'Pulido ang pagkahimo ug klaro ang starting rate.' }
+  { author: 'Cherie T. (Lantapan)', rating: 5, text: 'Pulido ang pagkahimo ug klaro ang starting rate.' }
 ];
 
 const buildInitialReviews = (seedIndex, featuredReview) => {
-  const count = 5 + ((seedIndex * 3 + 2) % 6); // Deterministic 5..10 reviews per dummy profile
+  const count = 5 + ((seedIndex * 3 + 2) % 6);
   const items = [];
   if (featuredReview) {
     items.push({
@@ -331,11 +328,9 @@ const buildInitialReviews = (seedIndex, featuredReview) => {
   let poolCursor = seedIndex * 2;
   while (items.length < count) {
     const tpl = SAMPLE_REVIEW_POOL[poolCursor % SAMPLE_REVIEW_POOL.length];
-    const cleanAuthor =
-      tpl.author.charAt(0).toUpperCase() + tpl.author.slice(1);
     items.push({
       id: `rev-init-${seedIndex}-${items.length}`,
-      author: cleanAuthor,
+      author: tpl.author,
       rating: tpl.rating,
       text: tpl.text
     });
@@ -344,12 +339,10 @@ const buildInitialReviews = (seedIndex, featuredReview) => {
   return items;
 };
 
-// Generates a realistic 10..50 completed jobs count for a new platform's initial Pros
 const buildInitialJobsCompleted = (seedIndex) => {
   return 10 + ((seedIndex * 11 + 7) % 41);
 };
 
-// Ensures cached or initial dummy profiles stay within 10..50 jobs and 5..10 reviews
 const normalizeDummyProStats = (pro, index) => {
   const seedNum = Number(String(pro?.id || '').replace(/\D/g, '')) || index + 1;
   const fallbackJobs = buildInitialJobsCompleted(seedNum);
@@ -364,11 +357,10 @@ const normalizeDummyProStats = (pro, index) => {
   let normalizedReviews = existingReviews;
 
   if (existingReviews.length < 5) {
-    const seeded = buildInitialReviews(
+    normalizedReviews = buildInitialReviews(
       seedNum,
       existingReviews[0] || null
     ).slice(0, targetMinReviews);
-    normalizedReviews = seeded;
   }
 
   return {
@@ -791,6 +783,7 @@ export default function App() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
 
   const [profileTechId, setProfileTechId] = useState(null);
+  const [reviewPage, setReviewPage] = useState(1);
   const [showProfileReviewForm, setShowProfileReviewForm] = useState(false);
   const [profileReviewForm, setProfileReviewForm] = useState({
     author: '',
@@ -922,7 +915,6 @@ export default function App() {
     }
   }, [hiringPosts]);
 
-  // Load ads from Supabase if configured
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
@@ -947,7 +939,6 @@ export default function App() {
     };
   }, []);
 
-  // Secret admin route listener (#stfyou2026 or /stfyou2026)
   useEffect(() => {
     const checkSecretRoute = () => {
       const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
@@ -961,7 +952,6 @@ export default function App() {
     return () => window.removeEventListener('hashchange', checkSecretRoute);
   }, []);
 
-  // Open specific profile or job post if visited via a shared link (?pro=... or ?job=...)
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
@@ -976,6 +966,7 @@ export default function App() {
         if (foundTech) {
           setActiveTab('directory');
           setProfileTechId(foundTech.id);
+          setReviewPage(1);
         }
       } else if (sharedJobId) {
         const foundJob = hiringPosts.find((item) => item.id === sharedJobId);
@@ -988,7 +979,6 @@ export default function App() {
     }
   }, [technicians, hiringPosts]);
 
-  // Restore saved auth session & handle OAuth redirect hash
   useEffect(() => {
     try {
       const savedSession = localStorage.getItem(AUTH_STORAGE_KEY);
@@ -1033,7 +1023,6 @@ export default function App() {
     }
   }, []);
 
-  // PWA install prompt & iOS detection
   useEffect(() => {
     const ua = window.navigator.userAgent || '';
     const ios = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
@@ -1052,7 +1041,6 @@ export default function App() {
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall);
   }, []);
 
-  // Load Google Identity Services script if VITE_GOOGLE_CLIENT_ID is set
   useEffect(() => {
     if (!GOOGLE_CLIENT_ID) return;
     if (window.google && window.google.accounts && window.google.accounts.id) {
@@ -1426,7 +1414,6 @@ export default function App() {
     setBookingTech(tech);
   };
 
-  // Approved ads capped at 5, prioritizing ads matching the active town (e.g., Quezon) first
   const carouselAds = useMemo(() => {
     const approved = localAds.filter((ad) => ad.approved);
     if (selectedMunicipality === 'All Bukidnon') {
@@ -1484,8 +1471,27 @@ export default function App() {
     [technicians, profileTechId]
   );
 
+  const allProfileReviews = useMemo(
+    () => (profileTech && Array.isArray(profileTech.reviews) ? profileTech.reviews : []),
+    [profileTech]
+  );
+
+  const totalReviewPages = Math.max(1, Math.ceil(allProfileReviews.length / REVIEWS_PER_PAGE));
+
+  useEffect(() => {
+    if (reviewPage > totalReviewPages) {
+      setReviewPage(totalReviewPages);
+    }
+  }, [reviewPage, totalReviewPages]);
+
+  const paginatedProfileReviews = useMemo(() => {
+    const startIdx = (reviewPage - 1) * REVIEWS_PER_PAGE;
+    return allProfileReviews.slice(startIdx, startIdx + REVIEWS_PER_PAGE);
+  }, [allProfileReviews, reviewPage]);
+
   const openProfileModal = (techId) => {
     setProfileTechId(techId);
+    setReviewPage(1);
     setShowProfileReviewForm(false);
     setProfileReviewForm({
       author: currentUser?.name || '',
@@ -1533,6 +1539,7 @@ export default function App() {
       })
     );
 
+    setReviewPage(1);
     setShowProfileReviewForm(false);
     setProfileReviewForm({ author: currentUser?.name || '', rating: 5, comment: '' });
     triggerToast(`Salamat! Na-post na imong review para kang ${profileTech.displayName}.`);
@@ -2205,7 +2212,6 @@ export default function App() {
               </button>
             </div>
 
-            {/* Desktop Primary Navigation Links */}
             <nav className="hidden lg:flex items-center gap-1.5 bg-emerald-900/70 p-1 rounded-xl border border-emerald-800/80">
               {navItems.map((item) => {
                 const IconComp = item.icon;
@@ -2351,7 +2357,6 @@ export default function App() {
           {/* TAB 1: MICRO-JOBS DIRECTORY */}
           {activeTab === 'directory' && (
             <>
-              {/* Location Selector & Verified ID Filter */}
               <div className="bg-white rounded-2xl p-3 lg:p-4 border border-stone-200/90 shadow-xs space-y-3">
                 <div className="flex flex-col sm:flex-row sm:items-center gap-2">
                   <div className="flex items-center gap-2 flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
@@ -2384,7 +2389,6 @@ export default function App() {
                   </button>
                 </div>
 
-                {/* Search Input */}
                 <div className="relative">
                   <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
@@ -2396,7 +2400,6 @@ export default function App() {
                   />
                 </div>
 
-                {/* Horizontal Category Pills */}
                 <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
                   {SERVICE_CATEGORIES.map((cat) => {
                     const IconComp = cat.icon;
@@ -2420,10 +2423,8 @@ export default function App() {
                 </div>
               </div>
 
-              {/* Desktop Two-Column Layout (Main Pros Grid + Sticky Sidebar Ads) */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
                 <div className="lg:col-span-8 space-y-4">
-                  {/* Mobile 5-Ad Carousel (Max 5 Ads, Selected Town First) */}
                   <div className="lg:hidden">
                     {activeCarouselAd ? (
                       <div
@@ -2504,7 +2505,6 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Results Header */}
                   <div className="flex items-center justify-between">
                     <h2 className="text-xs sm:text-sm font-extrabold text-slate-700">
                       {t.showingProsPrefix}{' '}
@@ -2530,7 +2530,6 @@ export default function App() {
                     )}
                   </div>
 
-                  {/* Technician Cards Grid */}
                   {filteredTechnicians.length === 0 ? (
                     <div className="bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-2">
                       <p className="font-extrabold text-sm text-slate-800">
@@ -2552,7 +2551,6 @@ export default function App() {
                             className="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs hover:border-emerald-300 transition-all flex flex-col justify-between space-y-3"
                           >
                             <div className="space-y-2.5">
-                              {/* Top Row: Photo/Avatar + Clickable Name/Rating + Availability */}
                               <div className="flex items-start justify-between gap-2">
                                 <button
                                   type="button"
@@ -2593,7 +2591,6 @@ export default function App() {
                                 </span>
                               </div>
 
-                              {/* Badges */}
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {tech.verifiedId && (
                                   <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 rounded-md text-[10px] font-extrabold">
@@ -2609,12 +2606,10 @@ export default function App() {
                                 )}
                               </div>
 
-                              {/* Bio */}
                               <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
                                 {tech.bio}
                               </p>
 
-                              {/* Clickable Review Snippet */}
                               {latestReview && (
                                 <button
                                   type="button"
@@ -2628,7 +2623,6 @@ export default function App() {
                                 </button>
                               )}
 
-                              {/* Rate & Location Box */}
                               <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 flex items-center justify-between gap-2">
                                 <div>
                                   <p className="font-extrabold text-xs sm:text-sm text-emerald-900">
@@ -2647,7 +2641,6 @@ export default function App() {
                               </div>
                             </div>
 
-                            {/* Action Buttons */}
                             <div className="grid grid-cols-2 gap-2 pt-1">
                               <button
                                 type="button"
@@ -2673,7 +2666,6 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Desktop Sticky Right Sidebar (5-Ad Carousel + Worker Profile Box) */}
                 <aside className="hidden lg:block lg:col-span-4 space-y-4 sticky top-24">
                   <div className="bg-white rounded-2xl p-3.5 border border-stone-200/90 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
@@ -3007,7 +2999,6 @@ export default function App() {
                 </p>
               </div>
 
-              {/* Profile Photo Upload */}
               <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 flex items-center gap-3.5">
                 {proForm.photoUrl ? (
                   <img
@@ -3252,7 +3243,7 @@ export default function App() {
         </footer>
 
         {/* ====================================================================
-            MODAL: PRO PROFILE & REVIEWS
+            MODAL: PRO PROFILE & PAGINATED REVIEWS (5 PER PAGE)
            ==================================================================== */}
         {profileTech && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
@@ -3266,8 +3257,8 @@ export default function App() {
                     </h3>
                     <p className="text-xs font-bold text-emerald-800">{profileTech.category}</p>
                     <p className="text-[11px] font-bold text-amber-700">
-                      ★ {profileTech.rating} • {(profileTech.reviews || []).length}{' '}
-                      {(profileTech.reviews || []).length === 1 ? 'review' : 'reviews'} •{' '}
+                      ★ {profileTech.rating} • {allProfileReviews.length}{' '}
+                      {allProfileReviews.length === 1 ? 'review' : 'reviews'} •{' '}
                       {profileTech.jobsCompleted} jobs completed
                     </p>
                   </div>
@@ -3361,7 +3352,7 @@ export default function App() {
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <h4 className="text-xs font-extrabold text-slate-800">
-                    Customer Reviews ({(profileTech.reviews || []).length})
+                    Customer Reviews ({allProfileReviews.length})
                   </h4>
                   <button
                     type="button"
@@ -3422,23 +3413,53 @@ export default function App() {
                   </form>
                 )}
 
-                {(profileTech.reviews || []).length === 0 ? (
+                {allProfileReviews.length === 0 ? (
                   <p className="text-xs text-slate-400">No reviews yet.</p>
                 ) : (
-                  <div className="space-y-2">
-                    {profileTech.reviews.map((rev) => (
-                      <div
-                        key={rev.id}
-                        className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 text-xs space-y-1"
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-slate-800">{rev.author}</span>
-                          <span className="font-extrabold text-amber-600">{rev.rating} ★</span>
+                  <>
+                    <div className="space-y-2">
+                      {paginatedProfileReviews.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 text-xs space-y-1"
+                        >
+                          <div className="flex items-center justify-between">
+                            <span className="font-bold text-slate-800">{rev.author}</span>
+                            <span className="font-extrabold text-amber-600">{rev.rating} ★</span>
+                          </div>
+                          <p className="text-slate-600">{rev.text}</p>
                         </div>
-                        <p className="text-slate-600">{rev.text}</p>
+                      ))}
+                    </div>
+
+                    {totalReviewPages > 1 && (
+                      <div className="flex items-center justify-between pt-1 text-[11px] font-bold text-slate-600">
+                        <span>
+                          Page {reviewPage} of {totalReviewPages} (5 per page)
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={reviewPage <= 1}
+                            onClick={() => setReviewPage((prev) => Math.max(1, prev - 1))}
+                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 disabled:opacity-40 text-slate-800 font-extrabold cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            Prev
+                          </button>
+                          <button
+                            type="button"
+                            disabled={reviewPage >= totalReviewPages}
+                            onClick={() =>
+                              setReviewPage((prev) => Math.min(totalReviewPages, prev + 1))
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 disabled:opacity-40 text-slate-800 font-extrabold cursor-pointer disabled:cursor-not-allowed"
+                          >
+                            Next
+                          </button>
+                        </div>
                       </div>
-                    ))}
-                  </div>
+                    )}
+                  </>
                 )}
               </div>
 
