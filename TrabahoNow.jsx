@@ -119,7 +119,7 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Pro Profile'
+    navJoin: 'Worker Profile'
   },
   ilonggo: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -137,7 +137,7 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Pro Profile'
+    navJoin: 'Worker Profile'
   },
   maranao: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -155,7 +155,7 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Pro Profile'
+    navJoin: 'Worker Profile'
   },
   tagalog: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -173,7 +173,7 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Pro Profile'
+    navJoin: 'Worker Profile'
   },
   english: {
     subtitle: 'Micro-Jobs in Bukidnon',
@@ -191,7 +191,7 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Pro Profile'
+    navJoin: 'Worker Profile'
   }
 };
 
@@ -1486,7 +1486,7 @@ export default function App() {
       idSubmitted: true
     });
     setActiveTab('directory');
-    triggerToast(`Welcome Pro ${cleanName}! Live na imong profile sa directory.`);
+    triggerToast(`Na-publish na imong Worker Profile, ${cleanName}!`);
   };
 
   const handlePublishJobPost = (e) => {
@@ -2332,7 +2332,7 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Desktop Sticky Right Sidebar (5-Ad Carousel + Join Pro Box) */}
+                {/* Desktop Sticky Right Sidebar (5-Ad Carousel + Worker Profile Box) */}
                 <aside className="hidden lg:block lg:col-span-4 space-y-4 sticky top-24">
                   <div className="bg-white rounded-2xl p-3.5 border border-stone-200/90 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
@@ -2420,7 +2420,7 @@ export default function App() {
                       onClick={() => setActiveTab('join')}
                       className="w-full py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
                     >
-                      Join as a Pro
+                      {t.navJoin}
                     </button>
                   </div>
                 </aside>
@@ -2492,7 +2492,7 @@ export default function App() {
           {activeTab === 'bookings' && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-extrabold text-base text-slate-900">My Bookings</h2>
+                <h2 className="font-extrabold text-base text-slate-900">{t.navBookings}</h2>
                 <p className="text-xs text-slate-500">
                   Track scheduled visits and leave a review once completed.
                 </p>
@@ -2625,7 +2625,7 @@ export default function App() {
             </div>
           )}
 
-          {/* TAB 4: 2-MINUTE PRO REGISTRATION */}
+          {/* TAB 4: 2-MINUTE WORKER PROFILE */}
           {activeTab === 'join' && (
             <form
               onSubmit={handleRegisterPro}
@@ -2633,7 +2633,7 @@ export default function App() {
             >
               <div>
                 <h2 className="font-extrabold text-base text-slate-900">
-                  Your Worker / Pro Profile (2 Minutes)
+                  {t.navJoin} (2 Minutes)
                 </h2>
                 <p className="text-xs text-slate-500">
                   Build your service profile with your starting rate and covered towns across Bukidnon.
@@ -2807,7 +2807,7 @@ export default function App() {
                 type="submit"
                 className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
               >
-                Publish Pro Profile Now
+                Save {t.navJoin} Now
               </button>
             </form>
           )}
@@ -2840,6 +2840,405 @@ export default function App() {
             </div>
           </div>
         </footer>
+
+        {/* ====================================================================
+            MODAL: PRO PROFILE & REVIEWS
+           ==================================================================== */}
+        {profileTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[88vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex items-center gap-2.5">
+                  <div
+                    className={`w-12 h-12 rounded-xl ${profileTech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0`}
+                  >
+                    {profileTech.initials}
+                  </div>
+                  <div>
+                    <h3 className="font-extrabold text-base text-slate-900">
+                      {profileTech.displayName}
+                    </h3>
+                    <p className="text-xs font-bold text-emerald-800">{profileTech.category}</p>
+                    <p className="text-[11px] font-bold text-amber-700">
+                      ★ {profileTech.rating} • {profileTech.jobsCompleted} jobs completed
+                    </p>
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setProfileTechId(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <p className="text-xs text-slate-700 leading-relaxed">{profileTech.bio}</p>
+
+              <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1 text-xs">
+                <p className="font-extrabold text-emerald-900">
+                  {profileTech.startingRate}{' '}
+                  <span className="font-normal text-slate-500">({profileTech.rateDetail})</span>
+                </p>
+                <p className="text-slate-600">
+                  Base: <strong>{profileTech.baseBarangay}</strong>, {profileTech.baseMunicipality}
+                </p>
+                <p className="text-slate-600">
+                  Covered Towns: <strong>{(profileTech.coveredTowns || []).join(', ')}</strong>
+                </p>
+                <p className="text-slate-500 text-[11px]">{profileTech.travelFee}</p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <h4 className="text-xs font-extrabold text-slate-800">
+                    Customer Reviews ({(profileTech.reviews || []).length})
+                  </h4>
+                  <button
+                    type="button"
+                    onClick={() => setShowProfileReviewForm((prev) => !prev)}
+                    className="text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer"
+                  >
+                    {showProfileReviewForm ? 'Close Form' : '+ Write a Review'}
+                  </button>
+                </div>
+
+                {showProfileReviewForm && (
+                  <form
+                    onSubmit={handleSubmitProfileReview}
+                    className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2"
+                  >
+                    <input
+                      type="text"
+                      required
+                      value={profileReviewForm.author}
+                      onChange={(e) =>
+                        setProfileReviewForm((prev) => ({ ...prev, author: e.target.value }))
+                      }
+                      placeholder="Your name & barangay"
+                      className="w-full px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs"
+                    />
+                    <select
+                      value={profileReviewForm.rating}
+                      onChange={(e) =>
+                        setProfileReviewForm((prev) => ({
+                          ...prev,
+                          rating: Number(e.target.value)
+                        }))
+                      }
+                      className="w-full px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-bold"
+                    >
+                      <option value={5}>5 ★ — Maayo kaayo</option>
+                      <option value={4}>4 ★ — Maayo</option>
+                      <option value={3}>3 ★ — Sakto ra</option>
+                      <option value={2}>2 ★ — Kulang</option>
+                      <option value={1}>1 ★ — Dili maayo</option>
+                    </select>
+                    <textarea
+                      rows={2}
+                      required
+                      value={profileReviewForm.comment}
+                      onChange={(e) =>
+                        setProfileReviewForm((prev) => ({ ...prev, comment: e.target.value }))
+                      }
+                      placeholder="Share your experience with this Pro..."
+                      className="w-full px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs"
+                    />
+                    <button
+                      type="submit"
+                      className="w-full py-1.5 bg-emerald-800 text-white font-extrabold text-xs rounded-lg cursor-pointer"
+                    >
+                      Post Review
+                    </button>
+                  </form>
+                )}
+
+                {(profileTech.reviews || []).length === 0 ? (
+                  <p className="text-xs text-slate-400">No reviews yet.</p>
+                ) : (
+                  <div className="space-y-2">
+                    {profileTech.reviews.map((rev) => (
+                      <div
+                        key={rev.id}
+                        className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between">
+                          <span className="font-bold text-slate-800">{rev.author}</span>
+                          <span className="font-extrabold text-amber-600">{rev.rating} ★</span>
+                        </div>
+                        <p className="text-slate-600">{rev.text}</p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = profileTech;
+                    setProfileTechId(null);
+                    openBookingModal(target);
+                  }}
+                  className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                >
+                  {t.bookService}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const target = profileTech;
+                    setProfileTechId(null);
+                    setFallbackTech(target);
+                  }}
+                  className="py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
+                >
+                  {t.smsCall}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: BOOK SERVICE
+           ==================================================================== */}
+        {bookingTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSubmitBooking}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Book {bookingTech.displayName}
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    {bookingTech.category} • {bookingTech.startingRate}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBookingTech(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={bookingForm.customerName}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, customerName: e.target.value }))
+                    }
+                    placeholder="e.g., Ana Cruz"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Mobile # *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={bookingForm.customerPhone}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, customerPhone: e.target.value }))
+                    }
+                    placeholder="0917-xxx-xxxx"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Municipality
+                  </label>
+                  <select
+                    value={bookingForm.municipality}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, municipality: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
+                      <option key={town} value={town}>
+                        {town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
+                  <input
+                    type="text"
+                    value={bookingForm.barangay}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, barangay: e.target.value }))
+                    }
+                    placeholder="e.g., Brgy. Butong"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Landmark / Sitio
+                </label>
+                <input
+                  type="text"
+                  value={bookingForm.landmark}
+                  onChange={(e) =>
+                    setBookingForm((prev) => ({ ...prev, landmark: e.target.value }))
+                  }
+                  placeholder="Near chapel, school, or highway"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Service / Problem Details
+                </label>
+                <textarea
+                  rows={2}
+                  value={bookingForm.issue}
+                  onChange={(e) =>
+                    setBookingForm((prev) => ({ ...prev, issue: e.target.value }))
+                  }
+                  placeholder="What needs repair or installation?"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Schedule</label>
+                  <select
+                    value={bookingForm.date}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, date: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Karon (Today)">Karon (Today)</option>
+                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
+                    <option value="This Weekend">This Weekend</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Time Slot</label>
+                  <select
+                    value={bookingForm.timeSlot}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Buntag (8:00 AM - 12:00 PM)">Buntag (8am–12pm)</option>
+                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1pm–5pm)</option>
+                    <option value="Anytime Today">Anytime Today</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs">
+                <span className="font-bold text-slate-700">Payment</span>
+                <select
+                  value={bookingForm.paymentMethod}
+                  onChange={(e) =>
+                    setBookingForm((prev) => ({ ...prev, paymentMethod: e.target.value }))
+                  }
+                  className="bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs font-bold"
+                >
+                  <option value="Cash Human sa Trabaho">Cash Human sa Trabaho</option>
+                  <option value="GCash">GCash</option>
+                </select>
+              </div>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setBookingForm((prev) => ({ ...prev, photoAttached: !prev.photoAttached }))
+                }
+                className={`w-full py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
+                  bookingForm.photoAttached
+                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
+                    : 'bg-stone-50 border-stone-200 text-slate-600'
+                }`}
+              >
+                <Camera className="w-3.5 h-3.5" />
+                <span>
+                  {bookingForm.photoAttached ? 'Photo Note Attached ✓' : 'Attach Photo Note (Optional)'}
+                </span>
+              </button>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Confirm Booking
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: DIRECT SMS / CALL FALLBACK
+           ==================================================================== */}
+        {fallbackTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-slate-900">
+                  Contact {fallbackTech.displayName}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setFallbackTech(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <p className="text-xs font-bold text-emerald-900">
+                Mobile: {fallbackTech.phone} • {fallbackTech.baseMunicipality}
+              </p>
+
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={`tel:${fallbackTech.phone}`}
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <Phone className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Call Now</span>
+                </a>
+                <button
+                  type="button"
+                  onClick={() => handleCopySms(fallbackTech)}
+                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  {copiedSms ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                  <span>{copiedSms ? 'SMS Copied' : 'Copy SMS'}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ====================================================================
             MODAL: EMPLOYER POST A JOB
