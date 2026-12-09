@@ -42,7 +42,8 @@ import {
   AlertCircle,
   Upload,
   Share2,
-  Printer
+  Printer,
+  Pencil
 } from 'lucide-react';
 
 // ============================================================================
@@ -802,6 +803,10 @@ export default function App() {
   const [showAdminModal, setShowAdminModal] = useState(false);
   const [adminPinInput, setAdminPinInput] = useState('');
   const [adminUnlocked, setAdminUnlocked] = useState(false);
+  const [adminTab, setAdminTab] = useState('ads');
+  const [editingAdminAd, setEditingAdminAd] = useState(null);
+  const [editingJob, setEditingJob] = useState(null);
+  const [editingPro, setEditingPro] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
 
   const [currentUser, setCurrentUser] = useState(null);
@@ -1741,6 +1746,127 @@ export default function App() {
       }).catch(() => {});
     }
     triggerToast('Na-delete na ang ad.');
+  };
+
+  const handleSaveEditedAd = (e) => {
+    e.preventDefault();
+    if (!editingAdminAd) return;
+    if (!editingAdminAd.businessName.trim() || !editingAdminAd.tagline.trim()) {
+      triggerToast('Business name ug promo details kay required.');
+      return;
+    }
+
+    const updatedAd = {
+      ...editingAdminAd,
+      businessName: editingAdminAd.businessName.trim(),
+      categoryLabel: editingAdminAd.categoryLabel.trim() || 'Others',
+      tagline: editingAdminAd.tagline.trim(),
+      towns: editingAdminAd.towns.trim() || 'Bukidnon',
+      promoCode: editingAdminAd.promoCode.trim().toUpperCase() || 'BUKIDNON',
+      contact: editingAdminAd.contact.trim(),
+      planTier: editingAdminAd.planTier.trim() || '₱150 / Week',
+      paymentRef: editingAdminAd.paymentRef.trim()
+    };
+
+    setLocalAds((prev) => prev.map((ad) => (ad.id === updatedAd.id ? updatedAd : ad)));
+
+    if (isSupabaseConfigured) {
+      fetch(`${SUPABASE_URL}/rest/v1/local_ads?id=eq.${encodeURIComponent(updatedAd.id)}`, {
+        method: 'PATCH',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal'
+        },
+        body: JSON.stringify(mapAdToDbRow(updatedAd))
+      }).catch(() => {});
+    }
+
+    setEditingAdminAd(null);
+    triggerToast('Na-update na ang Business Ad!');
+  };
+
+  const handleDeleteJobPost = (jobId) => {
+    setHiringPosts((prev) => prev.filter((job) => job.id !== jobId));
+    triggerToast('Na-delete na ang job posting.');
+  };
+
+  const handleSaveEditedJob = (e) => {
+    e.preventDefault();
+    if (!editingJob) return;
+    if (
+      !editingJob.title.trim() ||
+      !editingJob.companyName.trim() ||
+      !editingJob.payRate.trim() ||
+      !editingJob.contactPhone.trim()
+    ) {
+      triggerToast('Palihug pun-i ang tanang required fields sa job posting.');
+      return;
+    }
+    if (
+      !hasMeaningfulWords(editingJob.title, 3) ||
+      !hasMeaningfulWords(editingJob.companyName, 3)
+    ) {
+      triggerToast('Palihug isulat ang tinuod nga job title ug employer name.');
+      return;
+    }
+    if (!isValidPhPhone(editingJob.contactPhone)) {
+      triggerToast('Palihug ilagay ang sakto nga 11-digit PH mobile number.');
+      return;
+    }
+
+    const updatedJob = {
+      ...editingJob,
+      title: editingJob.title.trim(),
+      companyName: editingJob.companyName.trim(),
+      payRate: editingJob.payRate.trim(),
+      barangay: editingJob.barangay.trim() || 'Poblacion',
+      contactPhone: editingJob.contactPhone.trim()
+    };
+
+    setHiringPosts((prev) => prev.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
+    setEditingJob(null);
+    triggerToast('Na-update na ang Job Posting!');
+  };
+
+  const handleDeleteTechnician = (techId) => {
+    setTechnicians((prev) => prev.filter((tech) => tech.id !== techId));
+    if (profileTechId === techId) setProfileTechId(null);
+    triggerToast('Na-delete na ang worker profile / user.');
+  };
+
+  const handleSaveEditedPro = (e) => {
+    e.preventDefault();
+    if (!editingPro) return;
+    if (!editingPro.displayName.trim() || !editingPro.phone.trim()) {
+      triggerToast('Name ug mobile number kay required.');
+      return;
+    }
+
+    const cleanName = editingPro.displayName.trim();
+    const parts = cleanName.split(/\s+/);
+    const initials =
+      parts.length >= 2
+        ? `${parts[0][0] || ''}${parts[parts.length - 1][0] || ''}`.toUpperCase()
+        : cleanName.slice(0, 2).toUpperCase();
+
+    const updatedPro = {
+      ...editingPro,
+      displayName: cleanName,
+      initials: initials || 'TN',
+      baseBarangay: editingPro.baseBarangay.trim() || 'Poblacion',
+      startingRate: editingPro.startingRate.trim().toLowerCase().startsWith('starts')
+        ? editingPro.startingRate.trim()
+        : `Starts at ${editingPro.startingRate.trim()}`,
+      phone: editingPro.phone.trim(),
+      tesdaBadge: editingPro.tesdaBadge.trim(),
+      bio: editingPro.bio.trim()
+    };
+
+    setTechnicians((prev) => prev.map((tech) => (tech.id === updatedPro.id ? updatedPro : tech)));
+    setEditingPro(null);
+    triggerToast(`Na-update na ang profile ni ${cleanName}!`);
   };
 
   const toggleCoveredTown = (town) => {
@@ -2809,31 +2935,42 @@ export default function App() {
                         <span className="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
                           {job.jobType}
                         </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleShareItem({
-                              shareKey: `job-${job.id}`,
-                              title: `${job.title} — ${job.companyName} | TrabahoNow`,
-                              text: `${job.title} at ${job.companyName} (${job.payRate}) in ${job.barangay}, ${job.municipality}. Apply on TrabahoNow:`,
-                              url: getJobShareUrl(job.id)
-                            })
-                          }
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
-                          title="Copy or share job link"
-                        >
-                          {copiedShareKey === `job-${job.id}` ? (
-                            <>
-                              <Check className="w-3 h-3 text-emerald-700" />
-                              <span>Link Copied</span>
-                            </>
-                          ) : (
-                            <>
-                              <Share2 className="w-3 h-3 text-emerald-800" />
-                              <span>Share Job</span>
-                            </>
-                          )}
-                        </button>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setEditingJob({ ...job })}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
+                            title="Edit job posting"
+                          >
+                            <Pencil className="w-3 h-3 text-amber-600" />
+                            <span>Edit</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleShareItem({
+                                shareKey: `job-${job.id}`,
+                                title: `${job.title} — ${job.companyName} | TrabahoNow`,
+                                text: `${job.title} at ${job.companyName} (${job.payRate}) in ${job.barangay}, ${job.municipality}. Apply on TrabahoNow:`,
+                                url: getJobShareUrl(job.id)
+                              })
+                            }
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
+                            title="Copy or share job link"
+                          >
+                            {copiedShareKey === `job-${job.id}` ? (
+                              <>
+                                <Check className="w-3 h-3 text-emerald-700" />
+                                <span>Link Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Share2 className="w-3 h-3 text-emerald-800" />
+                                <span>Share Job</span>
+                              </>
+                            )}
+                          </button>
+                        </div>
                       </div>
                       <h3 className="font-extrabold text-sm text-slate-900">{job.title}</h3>
                       <p className="text-xs font-semibold text-slate-600">{job.companyName}</p>
@@ -3222,6 +3359,42 @@ export default function App() {
               >
                 Save {t.navJoin} Now
               </button>
+
+              {technicians.length > 0 && (
+                <div className="pt-3 border-t border-stone-200 space-y-2">
+                  <p className="text-xs font-extrabold text-slate-800">
+                    Existing Worker Profiles ({technicians.length}) — Tap Edit to Update
+                  </p>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {technicians.map((tech) => (
+                      <div
+                        key={tech.id}
+                        className="bg-stone-50 border border-stone-200 rounded-xl p-2.5 flex items-center justify-between gap-2"
+                      >
+                        <div className="flex items-center gap-2 min-w-0">
+                          <TechAvatar tech={tech} sizeClass="w-8 h-8 text-[11px]" />
+                          <div className="min-w-0">
+                            <p className="text-xs font-extrabold text-slate-900 truncate">
+                              {tech.displayName}
+                            </p>
+                            <p className="text-[10px] text-slate-500 truncate">
+                              {tech.category} • {tech.baseMunicipality}
+                            </p>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPro({ ...tech })}
+                          className="shrink-0 px-2.5 py-1 bg-white hover:bg-amber-50 text-slate-800 border border-stone-300 rounded-lg text-[11px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3 text-amber-600" />
+                          <span>Edit</span>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </form>
           )}
         </main>
@@ -3276,6 +3449,18 @@ export default function App() {
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const target = { ...profileTech };
+                      setProfileTechId(null);
+                      setEditingPro(target);
+                    }}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
+                  >
+                    <Pencil className="w-3.5 h-3.5 text-emerald-800" />
+                    <span>Edit</span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -3504,996 +3689,16 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: BOOK SERVICE
-           ==================================================================== */}
-        {bookingTech && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmitBooking}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Book {bookingTech.displayName}
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    {bookingTech.category} • {bookingTech.startingRate}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setBookingTech(null)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Your Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={bookingForm.customerName}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, customerName: e.target.value }))
-                    }
-                    placeholder="e.g., Ana Cruz"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Mobile # *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={bookingForm.customerPhone}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, customerPhone: e.target.value }))
-                    }
-                    placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Municipality
-                  </label>
-                  <select
-                    value={bookingForm.municipality}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, municipality: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
-                  <input
-                    type="text"
-                    value={bookingForm.barangay}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, barangay: e.target.value }))
-                    }
-                    placeholder="e.g., Brgy. Butong"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Landmark / Sitio
-                </label>
-                <input
-                  type="text"
-                  value={bookingForm.landmark}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, landmark: e.target.value }))
-                  }
-                  placeholder="Near chapel, school, or highway"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Service / Problem Details
-                </label>
-                <textarea
-                  rows={2}
-                  value={bookingForm.issue}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, issue: e.target.value }))
-                  }
-                  placeholder="What needs repair or installation?"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Schedule</label>
-                  <select
-                    value={bookingForm.date}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, date: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Karon (Today)">Karon (Today)</option>
-                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
-                    <option value="This Weekend">This Weekend</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Time Slot</label>
-                  <select
-                    value={bookingForm.timeSlot}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Buntag (8:00 AM - 12:00 PM)">Buntag (8am–12pm)</option>
-                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1pm–5pm)</option>
-                    <option value="Anytime Today">Anytime Today</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2.5 text-xs">
-                <span className="font-bold text-slate-700">Payment</span>
-                <select
-                  value={bookingForm.paymentMethod}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, paymentMethod: e.target.value }))
-                  }
-                  className="bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs font-bold"
-                >
-                  <option value="Cash Human sa Trabaho">Cash Human sa Trabaho</option>
-                  <option value="GCash">GCash</option>
-                </select>
-              </div>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setBookingForm((prev) => ({ ...prev, photoAttached: !prev.photoAttached }))
-                }
-                className={`w-full py-2 px-3 rounded-xl border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                  bookingForm.photoAttached
-                    ? 'bg-emerald-50 border-emerald-400 text-emerald-900'
-                    : 'bg-stone-50 border-stone-200 text-slate-600'
-                }`}
-              >
-                <Camera className="w-3.5 h-3.5" />
-                <span>
-                  {bookingForm.photoAttached ? 'Photo Note Attached ✓' : 'Attach Photo Note (Optional)'}
-                </span>
-              </button>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Confirm Booking
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: DIRECT SMS / CALL FALLBACK
-           ==================================================================== */}
-        {fallbackTech && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">
-                  Contact {fallbackTech.displayName}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setFallbackTech(null)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <p className="text-xs font-bold text-emerald-900">
-                Mobile: {fallbackTech.phone} • {fallbackTech.baseMunicipality}
-              </p>
-
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={`tel:${fallbackTech.phone}`}
-                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
-                >
-                  <Phone className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Call Now</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => handleCopySms(fallbackTech)}
-                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {copiedSms ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedSms ? 'SMS Copied' : 'Copy SMS'}</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: EMPLOYER POST A JOB
-           ==================================================================== */}
-        {showPostJobModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handlePublishJobPost}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Post a Job Opening</h3>
-                  <p className="text-[11px] text-slate-500">
-                    For employers, shops &amp; farms hiring in Bukidnon
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPostJobModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Job Type</label>
-                  <select
-                    value={jobForm.jobType}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, jobType: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Full-Time">Full-Time</option>
-                    <option value="Part-Time / On-Call">Part-Time / On-Call</option>
-                    <option value="Pakyaw / Daily">Pakyaw / Daily</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Municipality
-                  </label>
-                  <select
-                    value={jobForm.municipality}
-                    onChange={(e) =>
-                      setJobForm((prev) => ({ ...prev, municipality: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Role / Job Title *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.title}
-                  onChange={(e) => setJobForm((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="e.g., Cashier, Farm Helper, Delivery Rider"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Shop / Business / Employer Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.companyName}
-                  onChange={(e) => setJobForm((prev) => ({ ...prev, companyName: e.target.value }))}
-                  placeholder="e.g., Quezon Central Store"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Pay / Rate *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={jobForm.payRate}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, payRate: e.target.value }))}
-                    placeholder="e.g., ₱450 / adlaw"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
-                  <input
-                    type="text"
-                    value={jobForm.barangay}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, barangay: e.target.value }))}
-                    placeholder="e.g., Poblacion"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Contact Number *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={jobForm.contactPhone}
-                  onChange={(e) =>
-                    setJobForm((prev) => ({ ...prev, contactPhone: e.target.value }))
-                  }
-                  placeholder="0917-xxx-xxxx"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Publish Job Listing
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: POST BUSINESS AD (WITH CUSTOM "OTHERS" INPUT FIELD)
-           ==================================================================== */}
-        {showAdModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmitLocalAd}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">
-                  Post Local Business Ad
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowAdModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-xs text-amber-950">
-                <p className="font-extrabold">GCash Payment: {OWNER_GCASH_NUMBER}</p>
-                <p className="text-[11px] mt-0.5">
-                  Send payment via GCash, then enter your GCash Reference # below.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Business / Shop Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.businessName}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, businessName: e.target.value }))}
-                  placeholder="e.g., Bukidnon Builders & Hardware"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Business Category *
-                  </label>
-                  <select
-                    value={adForm.categoryLabel}
-                    onChange={(e) =>
-                      setAdForm((prev) => ({
-                        ...prev,
-                        categoryLabel: e.target.value,
-                        customCategory:
-                          e.target.value === 'Others' ? prev.customCategory : ''
-                      }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUSINESS_AD_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Ad Plan</label>
-                  <select
-                    value={adForm.planTier}
-                    onChange={(e) => setAdForm((prev) => ({ ...prev, planTier: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="₱150 / Week">₱150 / Week</option>
-                    <option value="₱399 / Month">₱399 / Month</option>
-                  </select>
-                </div>
-              </div>
-
-              {adForm.categoryLabel === 'Others' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Specify Business Type *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={adForm.customCategory}
-                    onChange={(e) =>
-                      setAdForm((prev) => ({ ...prev, customCategory: e.target.value }))
-                    }
-                    placeholder="e.g., Bakery, Laundry, Pet Shop, Rice Mill..."
-                    className="w-full px-3 py-2 bg-stone-50 border border-emerald-500 rounded-xl text-xs"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Town / Address *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.towns}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, towns: e.target.value }))}
-                  placeholder="e.g., Quezon & Maramag"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Promo / Offer Details *
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={adForm.tagline}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, tagline: e.target.value }))}
-                  placeholder="e.g., 10% OFF sa tanang hardware supplies karong semana!"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Contact # *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={adForm.contact}
-                    onChange={(e) => setAdForm((prev) => ({ ...prev, contact: e.target.value }))}
-                    placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Promo Code
-                  </label>
-                  <input
-                    type="text"
-                    value={adForm.promoCode}
-                    onChange={(e) => setAdForm((prev) => ({ ...prev, promoCode: e.target.value }))}
-                    placeholder="TRABAHO10"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  GCash Reference # *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.paymentRef}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, paymentRef: e.target.value }))}
-                  placeholder="e.g., 901234567890"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Submit Ad for Approval
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: USER LOGIN / SIGNUP (GOOGLE, FACEBOOK & EMAIL)
-           ==================================================================== */}
-        {showAuthModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">
-                  {authMode === 'login' ? 'Login to TrabahoNow' : 'Create TrabahoNow Account'}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowAuthModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {authError && (
-                <div className="bg-rose-50 border border-rose-200 text-rose-800 text-xs p-2.5 rounded-xl flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 shrink-0" />
-                  <span>{authError}</span>
-                </div>
-              )}
-
-              {authStep === 'choose' ? (
-                <div className="space-y-2.5">
-                  {GOOGLE_CLIENT_ID && googleGsiReady ? (
-                    <div className="flex justify-center">
-                      <div ref={googleBtnRef} />
-                    </div>
-                  ) : (
-                    <button
-                      type="button"
-                      disabled={authLoading}
-                      onClick={() => handleOAuthLogin('google')}
-                      className="w-full py-2.5 px-3 bg-white hover:bg-stone-50 text-slate-800 border border-stone-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer"
-                    >
-                      <Mail className="w-4 h-4 text-rose-600" />
-                      <span>Continue with Google</span>
-                    </button>
-                  )}
-
-                  <button
-                    type="button"
-                    disabled={authLoading}
-                    onClick={() => handleOAuthLogin('facebook')}
-                    className="w-full py-2.5 px-3 bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer"
-                  >
-                    <User className="w-4 h-4" />
-                    <span>Continue with Facebook</span>
-                  </button>
-
-                  <button
-                    type="button"
-                    onClick={() => setAuthStep('email')}
-                    className="w-full py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
-                  >
-                    Continue with Email &amp; Password
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleEmailAuthSubmit} className="space-y-2.5">
-                  {authMode === 'signup' && (
-                    <input
-                      type="text"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      placeholder="Full Name"
-                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                    />
-                  )}
-                  <input
-                    type="email"
-                    required
-                    value={authEmail}
-                    onChange={(e) => setAuthEmail(e.target.value)}
-                    placeholder="Email address"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                  <input
-                    type="password"
-                    required
-                    value={authPassword}
-                    onChange={(e) => setAuthPassword(e.target.value)}
-                    placeholder="Password"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                  {authMode === 'signup' && (
-                    <input
-                      type="tel"
-                      value={authPhone}
-                      onChange={(e) => setAuthPhone(e.target.value)}
-                      placeholder="Mobile Number (optional)"
-                      className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                    />
-                  )}
-                  <button
-                    type="submit"
-                    disabled={authLoading}
-                    className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-                  >
-                    {authLoading
-                      ? 'Please wait...'
-                      : authMode === 'login'
-                      ? 'Sign In'
-                      : 'Sign Up'}
-                  </button>
-                  <div className="flex items-center justify-between text-[11px] pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setAuthStep('choose')}
-                      className="font-bold text-slate-500 hover:underline cursor-pointer"
-                    >
-                      ← Back to options
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setAuthMode((prev) => (prev === 'login' ? 'signup' : 'login'))
-                      }
-                      className="font-extrabold text-emerald-800 hover:underline cursor-pointer"
-                    >
-                      {authMode === 'login' ? 'Need an account?' : 'Already have an account?'}
-                    </button>
-                  </div>
-                </form>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: QR CODE SHARE & PRINTABLE SHORT BOND FLYER (8.5" x 11")
-           ==================================================================== */}
-        {showQrModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-3 sm:p-4">
-            <style>{`
-              @media print {
-                @page {
-                  size: letter portrait;
-                  margin: 0.35in;
-                }
-                body * {
-                  visibility: hidden !important;
-                }
-                #trabahonow-short-bond-flyer,
-                #trabahonow-short-bond-flyer * {
-                  visibility: visible !important;
-                }
-                #trabahonow-short-bond-flyer {
-                  position: fixed !important;
-                  left: 0 !important;
-                  top: 0 !important;
-                  width: 100% !important;
-                  max-width: 100% !important;
-                  margin: 0 !important;
-                  box-shadow: none !important;
-                  border-radius: 12px !important;
-                }
-              }
-            `}</style>
-            <div className="bg-white w-full max-w-sm sm:max-w-2xl rounded-3xl p-4 sm:p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[92vh] overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <QrCode className="w-5 h-5 text-emerald-800" />
-                  <div>
-                    <h3 className="font-extrabold text-base text-slate-900 leading-tight">
-                      Share &amp; Print TrabahoNow
-                    </h3>
-                    <p className="text-[11px] text-slate-500">
-                      Formatted for Short Bond Paper (8.5&quot; × 11&quot;)
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 bg-stone-100 p-1 rounded-2xl border border-stone-200">
-                <button
-                  type="button"
-                  onClick={() => setQrTab('scan')}
-                  className={`py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-                    qrTab === 'scan' ? 'bg-emerald-800 text-white' : 'text-slate-600'
-                  }`}
-                >
-                  Scan QR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQrTab('poster')}
-                  className={`py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-                    qrTab === 'poster' ? 'bg-emerald-800 text-white' : 'text-slate-600'
-                  }`}
-                >
-                  Short Bond Flyer (8.5&quot;×11&quot;)
-                </button>
-              </div>
-
-              {qrTab === 'scan' ? (
-                <div className="space-y-4">
-                  <div className="bg-emerald-950 text-white rounded-2xl p-4 text-center space-y-3">
-                    <p className="text-xs font-black tracking-wide text-amber-400 uppercase">
-                      TrabahoNow Bukidnon
-                    </p>
-                    <div className="bg-white p-3 rounded-2xl inline-block shadow-md">
-                      <img
-                        src={QR_IMAGE_URL}
-                        alt="TrabahoNow QR Code"
-                        className="w-40 h-40 object-contain"
-                      />
-                    </div>
-                    <p className="text-[11px] text-emerald-100">
-                      I-scan gamit ang phone camera aron maablihan ang TrabahoNow.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleCopyAppLink}
-                      className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setQrTab('poster')}
-                      className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Printer className="w-4 h-4" />
-                      <span>Open Short Bond Flyer</span>
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                <div className="space-y-3.5">
-                  <div
-                    id="trabahonow-short-bond-flyer"
-                    className="bg-[#FFFDF7] border-4 border-emerald-900 rounded-2xl overflow-hidden shadow-inner"
-                  >
-                    <div className="bg-emerald-950 text-white px-5 py-4 border-b-4 border-amber-400 flex items-center justify-between gap-3">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <TrabahoNowLogo className="w-12 h-12 shrink-0" />
-                        <div className="min-w-0">
-                          <span className="inline-block text-[10px] font-black uppercase tracking-widest text-amber-400">
-                            Bukidnon Micro-Jobs &amp; Local Pros
-                          </span>
-                          <h4 className="font-black text-xl sm:text-2xl tracking-tight leading-none mt-0.5">
-                            Trabaho<span className="text-amber-400">Now</span>
-                          </h4>
-                          <p className="text-[11px] text-emerald-100 mt-0.5">
-                            Paspas • Kasaligan • Duol sa Imong Barangay
-                          </p>
-                        </div>
-                      </div>
-                      <span className="hidden sm:inline-block bg-amber-400 text-emerald-950 text-[10px] font-black uppercase px-2.5 py-1 rounded-full shrink-0">
-                        Short Bond (8.5&quot;×11&quot;)
-                      </span>
-                    </div>
-
-                    <div className="p-4 sm:p-5 space-y-4">
-                      <div className="text-center space-y-1">
-                        <h5 className="font-black text-sm sm:text-base text-emerald-950 uppercase tracking-tight">
-                          Nangita og Trabaho o Kasaligan nga Trabahante?
-                        </h5>
-                        <p className="text-[11px] text-slate-600 font-medium">
-                          Aircon &amp; Ref • Electrical &amp; Solar • Plumbing • Auto &amp; Motor • Welding • Appliances
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3.5 items-stretch">
-                        <div className="sm:col-span-7 space-y-2.5">
-                          <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl p-3 space-y-1">
-                            <p className="text-[11px] font-black text-emerald-950 uppercase">
-                              Para sa mga Kustomer
-                            </p>
-                            <ul className="text-[11px] text-slate-700 space-y-0.5 font-medium">
-                              <li>• Pangita og duol nga Pro sa imong lungsod</li>
-                              <li>• Klaro nga starting rate &amp; Verified ID badges</li>
-                              <li>• Book online o direkta Call / SMS — 100% Libre</li>
-                            </ul>
-                          </div>
-
-                          <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-3 space-y-1">
-                            <p className="text-[11px] font-black text-amber-950 uppercase">
-                              Para sa Skilled Pros &amp; Local Shops
-                            </p>
-                            <ul className="text-[11px] text-slate-700 space-y-0.5 font-medium">
-                              <li>• I-lista imong serbisyo sulod sa 2 minutos</li>
-                              <li>• Quezon, Maramag, Valencia, Malaybalay, Don Carlos &amp; more</li>
-                              <li>• I-promote imong tindahan o local promo</li>
-                            </ul>
-                          </div>
-                        </div>
-
-                        <div className="sm:col-span-5 bg-white border-2 border-emerald-900/20 rounded-xl p-3 flex flex-col items-center justify-center text-center space-y-1.5">
-                          <span className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
-                            I-Scan Diri
-                          </span>
-                          <img
-                            src={QR_IMAGE_URL}
-                            alt="TrabahoNow Flyer QR Code"
-                            className="w-28 h-28 object-contain"
-                          />
-                          <p className="text-[10px] font-extrabold text-slate-800">
-                            Phone Camera o Install App
-                          </p>
-                          <span className="inline-block bg-amber-400 text-emerald-950 font-black text-[10px] px-2.5 py-0.5 rounded-full">
-                            trabaho-now.online
-                          </span>
-                        </div>
-                      </div>
-
-                      <div className="bg-emerald-950 text-emerald-50 rounded-xl px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1 text-[10px]">
-                        <span className="font-extrabold text-amber-300">
-                          I-print ug ipapilit sa tindahan, barangay hall, o terminal!
-                        </span>
-                        <span className="font-semibold text-emerald-200">
-                          Bisaya • Ilonggo • Maranaw • Tagalog • English
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleDownloadShortBondFlyer}
-                      className="py-2.5 px-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Download className="w-4 h-4" />
-                      <span>Download PNG</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Printer className="w-4 h-4" />
-                      <span>Print Short Bond</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyAppLink}
-                      className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                      <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: INSTALL APP GUIDE
-           ==================================================================== */}
-        {showInstallGuide && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">
-                  Install TrabahoNow App
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowInstallGuide(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {isIosDevice ? (
-                <ol className="text-xs text-slate-700 space-y-2 list-decimal pl-4">
-                  <li>
-                    Tap the <strong>Share</strong> button at the bottom of Safari.
-                  </li>
-                  <li>
-                    Scroll down and tap <strong>Add to Home Screen</strong>.
-                  </li>
-                  <li>
-                    Tap <strong>Add</strong> — TrabahoNow will appear on your home screen!
-                  </li>
-                </ol>
-              ) : (
-                <ol className="text-xs text-slate-700 space-y-2 list-decimal pl-4">
-                  <li>
-                    On Phone: Tap the <strong>three dots (⋮)</strong> in Chrome →{' '}
-                    <strong>Install app</strong>.
-                  </li>
-                  <li>
-                    On PC/Laptop: Click the <strong>Install icon</strong> in the right side of the
-                    Chrome/Edge address bar.
-                  </li>
-                  <li>
-                    Click <strong>Install</strong> — paspas na ablihan bisan kanus-a!
-                  </li>
-                </ol>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowInstallGuide(false)}
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Got It
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: ADMIN PANEL
+            MODAL: ADMIN PANEL (MAINTENANCE: ADS, JOB POSTINGS & USERS/WORKERS)
            ==================================================================== */}
         {showAdminModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm sm:max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="bg-white w-full max-w-sm sm:max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[88vh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-emerald-800" />
                   <h3 className="font-extrabold text-base text-slate-900">
-                    TrabahoNow Admin Panel
+                    TrabahoNow Admin Maintenance
                   </h3>
                 </div>
                 <button
@@ -4508,7 +3713,8 @@ export default function App() {
               {!adminUnlocked ? (
                 <div className="space-y-3">
                   <p className="text-xs text-slate-600">
-                    Enter your 4-digit Admin PIN to manage Business Ads ({pendingAdsCount} pending).
+                    Enter your 4-digit Admin PIN to manage Business Ads ({pendingAdsCount} pending),
+                    Job Postings, and Users / Worker Profiles.
                   </p>
                   <input
                     type="password"
@@ -4533,54 +3739,630 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-2.5">
-                  <p className="text-xs font-bold text-slate-600">
-                    Business Ads ({localAds.length} total • {pendingAdsCount} pending)
-                  </p>
-                  {localAds.map((ad) => (
-                    <div
-                      key={ad.id}
-                      className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
+                <div className="space-y-3">
+                  <div className="grid grid-cols-3 bg-stone-100 p-1 rounded-2xl border border-stone-200 text-xs font-extrabold">
+                    <button
+                      type="button"
+                      onClick={() => setAdminTab('ads')}
+                      className={`py-1.5 rounded-xl cursor-pointer ${
+                        adminTab === 'ads' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                      }`}
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-extrabold text-slate-900">{ad.businessName}</p>
-                          <p className="text-[11px] text-slate-600">
-                            {ad.planTier} • Ref: {ad.paymentRef}
-                          </p>
-                        </div>
-                        <span
-                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                            ad.approved
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-900'
-                          }`}
-                        >
-                          {ad.approved ? 'Live' : 'Pending'}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleAdApproval(ad.id)}
-                          className="flex-1 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-lg cursor-pointer"
-                        >
-                          {ad.approved ? 'Unpublish' : 'Approve & Go Live'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAd(ad.id)}
-                          className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer"
-                          aria-label="Delete ad"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+                      Ads ({localAds.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminTab('jobs')}
+                      className={`py-1.5 rounded-xl cursor-pointer ${
+                        adminTab === 'jobs' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      Jobs ({hiringPosts.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setAdminTab('users')}
+                      className={`py-1.5 rounded-xl cursor-pointer ${
+                        adminTab === 'users' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                      }`}
+                    >
+                      Users ({technicians.length})
+                    </button>
+                  </div>
+
+                  {adminTab === 'ads' && (
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-bold text-slate-600">
+                        Business Ads ({localAds.length} total • {pendingAdsCount} pending)
+                      </p>
+                      {localAds.length === 0 ? (
+                        <p className="text-xs text-slate-400">No business ads found.</p>
+                      ) : (
+                        localAds.map((ad) => (
+                          <div
+                            key={ad.id}
+                            className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="font-extrabold text-slate-900">{ad.businessName}</p>
+                                <p className="text-[11px] text-slate-600">
+                                  {ad.categoryLabel} • {ad.towns}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  {ad.planTier} • Ref: {ad.paymentRef || 'N/A'}
+                                </p>
+                              </div>
+                              <span
+                                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                                  ad.approved
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
+                                {ad.approved ? 'Live' : 'Pending'}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleAdApproval(ad.id)}
+                                className="flex-1 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-lg cursor-pointer"
+                              >
+                                {ad.approved ? 'Unpublish' : 'Approve & Go Live'}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => setEditingAdminAd({ ...ad })}
+                                className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Edit</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteAd(ad.id)}
+                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer"
+                                aria-label="Delete ad"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
                     </div>
-                  ))}
+                  )}
+
+                  {adminTab === 'jobs' && (
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-bold text-slate-600">
+                        Job Postings ({hiringPosts.length} active)
+                      </p>
+                      {hiringPosts.length === 0 ? (
+                        <p className="text-xs text-slate-400">No job postings found.</p>
+                      ) : (
+                        hiringPosts.map((job) => (
+                          <div
+                            key={job.id}
+                            className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div>
+                                <p className="font-extrabold text-slate-900">{job.title}</p>
+                                <p className="text-[11px] text-slate-600">
+                                  {job.companyName} • {job.payRate}
+                                </p>
+                                <p className="text-[11px] text-slate-500">
+                                  {job.barangay}, {job.municipality} • {job.contactPhone}
+                                </p>
+                              </div>
+                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
+                                {job.jobType}
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingJob({ ...job })}
+                                className="flex-1 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Edit Job</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteJobPost(job.id)}
+                                className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete</span>
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
+
+                  {adminTab === 'users' && (
+                    <div className="space-y-2.5">
+                      <p className="text-xs font-bold text-slate-600">
+                        Users &amp; Worker Profiles ({technicians.length} listed)
+                      </p>
+                      {technicians.length === 0 ? (
+                        <p className="text-xs text-slate-400">No worker profiles found.</p>
+                      ) : (
+                        technicians.map((tech) => (
+                          <div
+                            key={tech.id}
+                            className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <TechAvatar tech={tech} sizeClass="w-9 h-9 text-xs" />
+                                <div className="min-w-0">
+                                  <p className="font-extrabold text-slate-900 truncate">
+                                    {tech.displayName}
+                                  </p>
+                                  <p className="text-[11px] text-slate-600 truncate">
+                                    {tech.category} • {tech.baseMunicipality} • {tech.phone}
+                                  </p>
+                                </div>
+                              </div>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <button
+                                type="button"
+                                onClick={() => setEditingPro({ ...tech })}
+                                className="flex-1 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                                <span>Edit User</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleDeleteTechnician(tech.id)}
+                                className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                                <span>Delete User</span>
+                              </button>
+                            </div>
+                          </div>
+                        ))
+                      )}
+                    </div>
+                  )}
                 </div>
               )}
             </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: EDIT BUSINESS AD (ADMIN)
+           ==================================================================== */}
+        {editingAdminAd && (
+          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSaveEditedAd}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-slate-900">Edit Business Ad</h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingAdminAd(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Business Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingAdminAd.businessName}
+                  onChange={(e) =>
+                    setEditingAdminAd((prev) => ({ ...prev, businessName: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
+                  <input
+                    type="text"
+                    value={editingAdminAd.categoryLabel}
+                    onChange={(e) =>
+                      setEditingAdminAd((prev) => ({ ...prev, categoryLabel: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Promo Code</label>
+                  <input
+                    type="text"
+                    value={editingAdminAd.promoCode}
+                    onChange={(e) =>
+                      setEditingAdminAd((prev) => ({ ...prev, promoCode: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Town / Address
+                </label>
+                <input
+                  type="text"
+                  value={editingAdminAd.towns}
+                  onChange={(e) =>
+                    setEditingAdminAd((prev) => ({ ...prev, towns: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Promo / Offer Details *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={editingAdminAd.tagline}
+                  onChange={(e) =>
+                    setEditingAdminAd((prev) => ({ ...prev, tagline: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Contact #</label>
+                  <input
+                    type="text"
+                    value={editingAdminAd.contact}
+                    onChange={(e) =>
+                      setEditingAdminAd((prev) => ({ ...prev, contact: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    GCash Ref #
+                  </label>
+                  <input
+                    type="text"
+                    value={editingAdminAd.paymentRef}
+                    onChange={(e) =>
+                      setEditingAdminAd((prev) => ({ ...prev, paymentRef: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Save Ad Changes
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: EDIT JOB POSTING (EMPLOYER OR ADMIN)
+           ==================================================================== */}
+        {editingJob && (
+          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSaveEditedJob}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-slate-900">Edit Job Posting</h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingJob(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Job Type</label>
+                  <select
+                    value={editingJob.jobType}
+                    onChange={(e) =>
+                      setEditingJob((prev) => ({ ...prev, jobType: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Full-Time">Full-Time</option>
+                    <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                    <option value="Pakyaw / Daily">Pakyaw / Daily</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Municipality
+                  </label>
+                  <select
+                    value={editingJob.municipality}
+                    onChange={(e) =>
+                      setEditingJob((prev) => ({ ...prev, municipality: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
+                      <option key={town} value={town}>
+                        {town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Job Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingJob.title}
+                  onChange={(e) => setEditingJob((prev) => ({ ...prev, title: e.target.value }))}
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Business / Employer Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={editingJob.companyName}
+                  onChange={(e) =>
+                    setEditingJob((prev) => ({ ...prev, companyName: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Pay Rate *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingJob.payRate}
+                    onChange={(e) =>
+                      setEditingJob((prev) => ({ ...prev, payRate: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
+                  <input
+                    type="text"
+                    value={editingJob.barangay}
+                    onChange={(e) =>
+                      setEditingJob((prev) => ({ ...prev, barangay: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Contact Number *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={editingJob.contactPhone}
+                  onChange={(e) =>
+                    setEditingJob((prev) => ({ ...prev, contactPhone: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Save Job Changes
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: EDIT WORKER PROFILE / USER (WORKER OR ADMIN)
+           ==================================================================== */}
+        {editingPro && (
+          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSaveEditedPro}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-slate-900">Edit Worker Profile</h3>
+                <button
+                  type="button"
+                  onClick={() => setEditingPro(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={editingPro.displayName}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, displayName: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Trade</label>
+                  <select
+                    value={editingPro.category}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, category: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Municipality
+                  </label>
+                  <select
+                    value={editingPro.baseMunicipality}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, baseMunicipality: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
+                      <option key={town} value={town}>
+                        {town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
+                  <input
+                    type="text"
+                    value={editingPro.baseBarangay}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, baseBarangay: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Starting Rate
+                  </label>
+                  <input
+                    type="text"
+                    value={editingPro.startingRate}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, startingRate: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Mobile # *</label>
+                  <input
+                    type="tel"
+                    required
+                    value={editingPro.phone}
+                    onChange={(e) => setEditingPro((prev) => ({ ...prev, phone: e.target.value }))}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  TESDA / Certificate
+                </label>
+                <input
+                  type="text"
+                  value={editingPro.tesdaBadge || ''}
+                  onChange={(e) =>
+                    setEditingPro((prev) => ({ ...prev, tesdaBadge: e.target.value }))
+                  }
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Bio</label>
+                <textarea
+                  rows={2}
+                  value={editingPro.bio}
+                  onChange={(e) => setEditingPro((prev) => ({ ...prev, bio: e.target.value }))}
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingPro.verifiedId)}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, verifiedId: e.target.checked }))
+                    }
+                    className="accent-emerald-800"
+                  />
+                  <span>Verified ID</span>
+                </label>
+                <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={Boolean(editingPro.availableToday)}
+                    onChange={(e) =>
+                      setEditingPro((prev) => ({ ...prev, availableToday: e.target.checked }))
+                    }
+                    className="accent-emerald-800"
+                  />
+                  <span>Available Now</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Save Profile Changes
+              </button>
+            </form>
           </div>
         )}
 
