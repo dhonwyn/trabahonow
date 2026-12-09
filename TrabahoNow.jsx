@@ -111,6 +111,98 @@ const mapAdToDbRow = (ad) => ({
   approved: Boolean(ad.approved)
 });
 
+const mapDbRowToWorker = (row) => ({
+  id: row.id,
+  displayName: row.display_name || '',
+  initials: row.initials || 'TN',
+  photoUrl: row.photo_url || '',
+  avatarBg: row.avatar_bg || 'bg-emerald-800',
+  category: row.category || 'Aircon & Ref',
+  baseMunicipality: row.base_municipality || 'Quezon',
+  baseBarangay: row.base_barangay || 'Poblacion',
+  coveredTowns: Array.isArray(row.covered_towns) ? row.covered_towns : [row.base_municipality || 'Quezon'],
+  startingRate: row.starting_rate || 'Starts at ₱350',
+  rateDetail: row.rate_detail || 'base service rate',
+  travelFee: row.travel_fee || '+₱100 gawas sa Poblacion',
+  verifiedId: Boolean(row.verified_id),
+  tesdaBadge: row.tesda_badge || '',
+  rating: Number(row.rating) || 5.0,
+  jobsCompleted: Number(row.jobs_completed) || 1,
+  availableToday: row.available_today !== false,
+  phone: row.phone || '',
+  bio: row.bio || '',
+  reviews: Array.isArray(row.reviews) ? row.reviews : [],
+  ownerEmail: row.owner_email || ''
+});
+
+const mapWorkerToDbRow = (worker) => ({
+  id: worker.id,
+  display_name: worker.displayName,
+  initials: worker.initials || 'TN',
+  photo_url: worker.photoUrl || '',
+  avatar_bg: worker.avatarBg || 'bg-emerald-800',
+  category: worker.category,
+  base_municipality: worker.baseMunicipality,
+  base_barangay: worker.baseBarangay || 'Poblacion',
+  covered_towns: Array.isArray(worker.coveredTowns) ? worker.coveredTowns : [worker.baseMunicipality],
+  starting_rate: worker.startingRate,
+  rate_detail: worker.rateDetail || 'base service rate',
+  travel_fee: worker.travelFee || '+₱100 gawas sa Poblacion',
+  verified_id: Boolean(worker.verifiedId),
+  tesda_badge: worker.tesdaBadge || '',
+  rating: Number(worker.rating) || 5.0,
+  jobs_completed: Number(worker.jobsCompleted) || 1,
+  available_today: Boolean(worker.availableToday),
+  phone: worker.phone,
+  bio: worker.bio || '',
+  reviews: Array.isArray(worker.reviews) ? worker.reviews : [],
+  owner_email: worker.ownerEmail || ''
+});
+
+const mapDbRowToJob = (row) => ({
+  id: row.id,
+  jobType: row.job_type || 'Full-Time',
+  title: row.title || '',
+  companyName: row.company_name || '',
+  payRate: row.pay_rate || '',
+  barangay: row.barangay || 'Poblacion',
+  municipality: row.municipality || 'Quezon',
+  contactPhone: row.contact_phone || '',
+  ownerEmail: row.owner_email || ''
+});
+
+const mapJobToDbRow = (job) => ({
+  id: job.id,
+  job_type: job.jobType || 'Full-Time',
+  title: job.title,
+  company_name: job.companyName,
+  pay_rate: job.payRate,
+  barangay: job.barangay || 'Poblacion',
+  municipality: job.municipality,
+  contact_phone: job.contactPhone,
+  owner_email: job.ownerEmail || ''
+});
+
+const mapBookingToDbRow = (booking) => ({
+  id: booking.id,
+  tech_id: booking.techId,
+  tech_name: booking.techName,
+  tech_category: booking.techCategory || '',
+  tech_phone: booking.techPhone || '',
+  customer_name: booking.customerName,
+  customer_phone: booking.customerPhone,
+  municipality: booking.municipality || 'Quezon',
+  barangay: booking.barangay || 'Poblacion',
+  landmark: booking.landmark || '',
+  issue: booking.issue || '',
+  photo_attached: Boolean(booking.photoAttached),
+  schedule_date: booking.date || '',
+  time_slot: booking.timeSlot || '',
+  payment_method: booking.paymentMethod || 'Cash Human sa Trabaho',
+  status: booking.status || 'Confirmed',
+  reviewed: Boolean(booking.reviewed)
+});
+
 const TRANSLATIONS = {
   bisaya: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -1455,17 +1547,140 @@ export default function App() {
     setContentFontScale(1);
   };
 
+  // Permission helpers: only Admin (unlocked) or the signed-in creator can edit/toggle listings
+  const canManagePro = (tech) => {
+    if (adminUnlocked) return true;
+    const userEmail = (currentUser?.email || '').trim().toLowerCase();
+    const ownerEmail = (tech?.ownerEmail || '').trim().toLowerCase();
+    return Boolean(userEmail && ownerEmail && userEmail === ownerEmail);
+  };
+
+  const canManageJob = (job) => {
+    if (adminUnlocked) return true;
+    const userEmail = (currentUser?.email || '').trim().toLowerCase();
+    const ownerEmail = (job?.ownerEmail || '').trim().toLowerCase();
+    return Boolean(userEmail && ownerEmail && userEmail === ownerEmail);
+  };
+
+  // Supabase REST helpers for Workers, Hiring Posts, and Bookings
+  const syncWorkerInsert = (worker) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/workers`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(mapWorkerToDbRow(worker))
+    }).catch(() => {});
+  };
+
+  const syncWorkerPatch = (workerId, patchPayload) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/workers?id=eq.${encodeURIComponent(workerId)}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(patchPayload)
+    }).catch(() => {});
+  };
+
+  const syncWorkerDelete = (workerId) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/workers?id=eq.${encodeURIComponent(workerId)}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    }).catch(() => {});
+  };
+
+  const syncJobInsert = (job) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(mapJobToDbRow(job))
+    }).catch(() => {});
+  };
+
+  const syncJobPatch = (jobId, job) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts?id=eq.${encodeURIComponent(jobId)}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(mapJobToDbRow(job))
+    }).catch(() => {});
+  };
+
+  const syncJobDelete = (jobId) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts?id=eq.${encodeURIComponent(jobId)}`, {
+      method: 'DELETE',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+      }
+    }).catch(() => {});
+  };
+
+  const syncBookingInsert = (booking) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/bookings`, {
+      method: 'POST',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(mapBookingToDbRow(booking))
+    }).catch(() => {});
+  };
+
+  const syncBookingPatch = (bookingId, patchPayload) => {
+    if (!isSupabaseConfigured) return;
+    fetch(`${SUPABASE_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}`, {
+      method: 'PATCH',
+      headers: {
+        apikey: SUPABASE_ANON_KEY,
+        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+        'Content-Type': 'application/json',
+        Prefer: 'return=minimal'
+      },
+      body: JSON.stringify(patchPayload)
+    }).catch(() => {});
+  };
+
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     let active = true;
+    const authHeaders = {
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    };
+
+    // 1. Load live Business Ads
     fetch(
       `${SUPABASE_URL}/rest/v1/local_ads?select=id,business_name,category_label,tagline,towns,promo_code,contact,plan_tier,payment_ref,approved&order=created_at.desc`,
-      {
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-        }
-      }
+      { headers: authHeaders }
     )
       .then((res) => (res.ok ? res.json() : null))
       .then((rows) => {
@@ -1474,6 +1689,31 @@ export default function App() {
         }
       })
       .catch(() => {});
+
+    // 2. Load live Worker Profiles & Reviews
+    fetch(`${SUPABASE_URL}/rest/v1/workers?select=*&order=created_at.desc`, {
+      headers: authHeaders
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          setTechnicians(rows.map(mapDbRowToWorker));
+        }
+      })
+      .catch(() => {});
+
+    // 3. Load live Job Postings
+    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts?select=*&order=created_at.desc`, {
+      headers: authHeaders
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((rows) => {
+        if (active && Array.isArray(rows) && rows.length > 0) {
+          setHiringPosts(rows.map(mapDbRowToJob));
+        }
+      })
+      .catch(() => {});
+
     return () => {
       active = false;
     };
@@ -2067,25 +2307,33 @@ export default function App() {
       text: profileReviewForm.comment.trim()
     };
 
-    setTechnicians((prev) =>
-      prev.map((tech) => {
-        if (tech.id !== profileTech.id) return tech;
-        const updatedReviews = [newReview, ...(tech.reviews || [])];
-        const newCount = (tech.jobsCompleted || 0) + 1;
-        const avgRating = Number(
-          (
-            updatedReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) /
-            updatedReviews.length
-          ).toFixed(1)
-        );
-        return {
-          ...tech,
-          reviews: updatedReviews,
-          jobsCompleted: newCount,
-          rating: avgRating
-        };
-      })
+    const updatedReviews = [newReview, ...(profileTech.reviews || [])];
+    const newCount = (profileTech.jobsCompleted || 0) + 1;
+    const avgRating = Number(
+      (
+        updatedReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) /
+        updatedReviews.length
+      ).toFixed(1)
     );
+
+    setTechnicians((prev) =>
+      prev.map((tech) =>
+        tech.id === profileTech.id
+          ? {
+              ...tech,
+              reviews: updatedReviews,
+              jobsCompleted: newCount,
+              rating: avgRating
+            }
+          : tech
+      )
+    );
+
+    syncWorkerPatch(profileTech.id, {
+      reviews: updatedReviews,
+      jobs_completed: newCount,
+      rating: avgRating
+    });
 
     setReviewPage(1);
     setShowProfileReviewForm(false);
@@ -2126,6 +2374,7 @@ export default function App() {
     };
 
     setBookings((prev) => [newBooking, ...prev]);
+    syncBookingInsert(newBooking);
     setBookingTech(null);
     setActiveTab('bookings');
     triggerToast(`Na-book na si ${bookingTech.displayName}!`);
@@ -2135,6 +2384,7 @@ export default function App() {
     setBookings((prev) =>
       prev.map((b) => (b.id === bookingId ? { ...b, status: 'Completed' } : b))
     );
+    syncBookingPatch(bookingId, { status: 'Completed' });
     triggerToast('Markahan nga Completed — pwede na ka mu-rate!');
   };
 
@@ -2156,28 +2406,41 @@ export default function App() {
       text: reviewForm.comment.trim()
     };
 
-    setTechnicians((prev) =>
-      prev.map((tech) => {
-        if (tech.id !== booking.techId) return tech;
-        const updatedReviews = [revItem, ...(tech.reviews || [])];
-        const avgRating = Number(
-          (
-            updatedReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) /
-            updatedReviews.length
-          ).toFixed(1)
-        );
-        return {
-          ...tech,
-          reviews: updatedReviews,
-          jobsCompleted: (tech.jobsCompleted || 0) + 1,
-          rating: avgRating
-        };
-      })
-    );
+    const targetTech = technicians.find((tItem) => tItem.id === booking.techId);
+    if (targetTech) {
+      const updatedReviews = [revItem, ...(targetTech.reviews || [])];
+      const nextJobs = (targetTech.jobsCompleted || 0) + 1;
+      const avgRating = Number(
+        (
+          updatedReviews.reduce((acc, r) => acc + (Number(r.rating) || 5), 0) /
+          updatedReviews.length
+        ).toFixed(1)
+      );
+
+      setTechnicians((prev) =>
+        prev.map((tech) =>
+          tech.id === booking.techId
+            ? {
+                ...tech,
+                reviews: updatedReviews,
+                jobsCompleted: nextJobs,
+                rating: avgRating
+              }
+            : tech
+        )
+      );
+
+      syncWorkerPatch(booking.techId, {
+        reviews: updatedReviews,
+        jobs_completed: nextJobs,
+        rating: avgRating
+      });
+    }
 
     setBookings((prev) =>
       prev.map((b) => (b.id === booking.id ? { ...b, reviewed: true } : b))
     );
+    syncBookingPatch(booking.id, { reviewed: true });
     setReviewBookingId(null);
     setReviewForm({ rating: 5, comment: '' });
     triggerToast('Salamat sa imong rating ug review!');
@@ -2331,13 +2594,23 @@ export default function App() {
   };
 
   const handleDeleteJobPost = (jobId) => {
+    if (!adminUnlocked) {
+      triggerToast('Admin access required to delete a job posting.');
+      return;
+    }
     setHiringPosts((prev) => prev.filter((job) => job.id !== jobId));
+    syncJobDelete(jobId);
     triggerToast('Na-delete na ang job posting.');
   };
 
   const handleSaveEditedJob = (e) => {
     e.preventDefault();
     if (!editingJob) return;
+    if (!canManageJob(editingJob)) {
+      triggerToast('Only the job poster or Admin can edit this job posting.');
+      setEditingJob(null);
+      return;
+    }
     if (
       !editingJob.title.trim() ||
       !editingJob.companyName.trim() ||
@@ -2369,12 +2642,18 @@ export default function App() {
     };
 
     setHiringPosts((prev) => prev.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
+    syncJobPatch(updatedJob.id, updatedJob);
     setEditingJob(null);
     triggerToast('Na-update na ang Job Posting!');
   };
 
   const handleDeleteTechnician = (techId) => {
+    if (!adminUnlocked) {
+      triggerToast('Admin access required to delete a worker profile.');
+      return;
+    }
     setTechnicians((prev) => prev.filter((tech) => tech.id !== techId));
+    syncWorkerDelete(techId);
     if (profileTechId === techId) setProfileTechId(null);
     triggerToast('Na-delete na ang worker profile / user.');
   };
@@ -2382,6 +2661,11 @@ export default function App() {
   const handleSaveEditedPro = (e) => {
     e.preventDefault();
     if (!editingPro) return;
+    if (!canManagePro(editingPro)) {
+      triggerToast('Only the profile owner or Admin can edit this worker profile.');
+      setEditingPro(null);
+      return;
+    }
     if (!editingPro.displayName.trim() || !editingPro.phone.trim()) {
       triggerToast('Name ug mobile number kay required.');
       return;
@@ -2408,6 +2692,7 @@ export default function App() {
     };
 
     setTechnicians((prev) => prev.map((tech) => (tech.id === updatedPro.id ? updatedPro : tech)));
+    syncWorkerPatch(updatedPro.id, mapWorkerToDbRow(updatedPro));
     setEditingPro(null);
     triggerToast(`Na-update na ang profile ni ${cleanName}!`);
   };
@@ -2472,10 +2757,12 @@ export default function App() {
       bio:
         proForm.bio.trim() ||
         `Kasaligan nga ${proForm.category} service provider sa ${proForm.baseMunicipality}, Bukidnon.`,
-      reviews: []
+      reviews: [],
+      ownerEmail: (currentUser?.email || '').trim().toLowerCase()
     };
 
     setTechnicians((prev) => [newPro, ...prev]);
+    syncWorkerInsert(newPro);
     setProForm({
       displayName: '',
       photoUrl: '',
@@ -2496,11 +2783,18 @@ export default function App() {
   };
 
   const handleToggleProAvailability = (techId) => {
+    const targetTech = technicians.find((tItem) => tItem.id === techId);
+    if (!targetTech || !canManagePro(targetTech)) {
+      triggerToast('Sign in as the profile owner or Admin to update availability.');
+      return;
+    }
+    const nextAvailability = !targetTech.availableToday;
     setTechnicians((prev) =>
       prev.map((tech) =>
-        tech.id === techId ? { ...tech, availableToday: !tech.availableToday } : tech
+        tech.id === techId ? { ...tech, availableToday: nextAvailability } : tech
       )
     );
+    syncWorkerPatch(techId, { available_today: nextAvailability });
     triggerToast('Na-update na ang availability status!');
   };
 
@@ -2551,10 +2845,12 @@ export default function App() {
       payRate: jobForm.payRate.trim(),
       barangay: jobForm.barangay.trim() || 'Poblacion',
       municipality: jobForm.municipality,
-      contactPhone: jobForm.contactPhone.trim()
+      contactPhone: jobForm.contactPhone.trim(),
+      ownerEmail: (currentUser?.email || '').trim().toLowerCase()
     };
 
     setHiringPosts((prev) => [newJob, ...prev]);
+    syncJobInsert(newJob);
     setJobForm({
       jobType: 'Full-Time',
       title: '',
@@ -3617,53 +3913,51 @@ export default function App() {
                               )}
                               <span>{copiedShareKey === shareKey ? 'Copied' : 'Share'}</span>
                             </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingJob({ ...job })}
-                              title="Edit Job Posting"
-                              className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                            </button>
+                            {canManageJob(job) && (
+                              <button
+                                type="button"
+                                onClick={() => setEditingJob({ ...job })}
+                                title="Edit Job Posting"
+                                className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                           </div>
                         </div>
 
                         <div>
                           <h3 className="font-extrabold text-sm text-slate-900">{job.title}</h3>
-                          <p className="text-xs font-semibold text-slate-600">{job.companyName}</p>
+                          <p className="text-xs font-bold text-emerald-800">{job.companyName}</p>
                         </div>
 
-                        <p className="font-black text-sm text-emerald-800">{job.payRate}</p>
-                        <p className="text-xs text-slate-500">
-                          {job.barangay}, {job.municipality}
-                        </p>
+                        <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-xs space-y-1">
+                          <p className="font-black text-emerald-950">{job.payRate}</p>
+                          <p className="text-[11px] text-slate-600 flex items-center gap-1">
+                            <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                            <span>
+                              {job.barangay}, {job.municipality}
+                            </span>
+                          </p>
+                        </div>
                       </div>
 
-                      <div className="space-y-2 pt-1">
-                        <div className="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5">
-                          <span className="text-[10px] text-slate-500 truncate">{jobUrl}</span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              handleShareItem({
-                                shareKey,
-                                title: `${job.title} — ${job.companyName}`,
-                                text: `Hiring: ${job.title} at ${job.companyName} (${job.payRate})`,
-                                url: jobUrl
-                              })
-                            }
-                            className="text-[10px] font-extrabold text-emerald-800 hover:underline shrink-0 cursor-pointer"
-                          >
-                            Copy Link
-                          </button>
-                        </div>
-
+                      <div className="grid grid-cols-2 gap-2 pt-1">
                         <a
                           href={`tel:${job.contactPhone}`}
-                          className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                          className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
                         >
                           <Phone className="w-3.5 h-3.5 text-amber-300" />
-                          <span>Call {job.contactPhone}</span>
+                          <span>Call Employer</span>
+                        </a>
+                        <a
+                          href={`sms:${job.contactPhone}?body=${encodeURIComponent(
+                            `Maayong adlaw! Nakita nako ang job posting para sa ${job.title} (${job.companyName}) sa TrabahoNow. Interesado unta ko mu-apply.`
+                          )}`}
+                          className="py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                        >
+                          <Smartphone className="w-3.5 h-3.5 text-emerald-800" />
+                          <span>SMS Apply</span>
                         </a>
                       </div>
                     </article>
@@ -4107,57 +4401,103 @@ export default function App() {
                 </form>
               </div>
 
-              {/* Manage Existing Worker Profiles (Quick Availability Toggle & Edit) */}
+              {/* Manage Existing Worker Profiles (Owner / Admin Only) */}
               <div className="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3">
-                <div>
-                  <h3 className="font-extrabold text-sm text-slate-900">
-                    Manage Existing Worker Profiles
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Quickly switch between Available Now / Busy or edit profile details.
-                  </p>
-                </div>
-                <div className="space-y-2">
-                  {technicians.map((tech) => (
-                    <div
-                      key={tech.id}
-                      className="flex flex-wrap items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="font-extrabold text-sm text-slate-900">
+                      {adminUnlocked
+                        ? 'Manage All Worker Profiles (Admin)'
+                        : 'Manage Your Worker Profile'}
+                    </h3>
+                    <p className="text-xs text-slate-500">
+                      Only the signed-in profile owner or Admin can change availability or edit
+                      details.
+                    </p>
+                  </div>
+                  {!currentUser && !adminUnlocked && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError('');
+                        setAuthStep('choose');
+                        setAuthMode('login');
+                        setShowAuthModal(true);
+                      }}
+                      className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
-                        <div className="min-w-0">
-                          <p className="font-extrabold text-xs text-slate-900 truncate">
-                            {tech.displayName}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            {tech.category} • {tech.baseMunicipality}
-                          </p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleProAvailability(tech.id)}
-                          className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
-                            tech.availableToday
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-stone-200 text-slate-700 border-stone-300'
-                          }`}
-                        >
-                          {tech.availableToday ? '● Available Now' : 'Busy Now'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setEditingPro({ ...tech })}
-                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-slate-700 cursor-pointer"
-                        >
-                          <Pencil className="w-3 h-3" />
-                          <span>Edit</span>
-                        </button>
-                      </div>
-                    </div>
-                  ))}
+                      Sign In to Manage
+                    </button>
+                  )}
                 </div>
+
+                {(() => {
+                  const managedPros = technicians.filter((tech) => canManagePro(tech));
+                  if (!currentUser && !adminUnlocked) {
+                    return (
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs text-slate-600 flex items-center gap-2">
+                        <Lock className="w-4 h-4 text-emerald-800 shrink-0" />
+                        <span>
+                          Sign in before saving your Worker Profile so only you can edit your
+                          details or switch between <strong>Available Now</strong> and{' '}
+                          <strong>Busy Now</strong>.
+                        </span>
+                      </div>
+                    );
+                  }
+                  if (managedPros.length === 0) {
+                    return (
+                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs text-slate-600">
+                        Signed in as <strong>{currentUser?.email}</strong>. Any Worker Profile you
+                        create with this account will appear here for quick editing and
+                        availability updates.
+                      </div>
+                    );
+                  }
+                  return (
+                    <div className="space-y-2">
+                      {managedPros.map((tech) => (
+                        <div
+                          key={tech.id}
+                          className="flex flex-wrap items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
+                        >
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-xs text-slate-900 truncate">
+                                {tech.displayName}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {tech.category} • {tech.baseMunicipality}
+                              </p>
+                            </div>
+                          </div>
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleProAvailability(tech.id)}
+                              className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
+                                tech.availableToday
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-stone-200 text-slate-700 border-stone-300'
+                              }`}
+                            >
+                              {tech.availableToday ? '● Available Now' : 'Busy Now'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingPro({ ...tech })}
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-slate-700 cursor-pointer"
+                            >
+                              <Pencil className="w-3 h-3" />
+                              <span>Edit</span>
+                            </button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
             </section>
           )}
@@ -4201,14 +4541,16 @@ export default function App() {
                     <Share2 className="w-3.5 h-3.5" />
                     <span>Share</span>
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setEditingPro({ ...profileTech })}
-                    title="Edit Worker Profile"
-                    className="p-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </button>
+                  {canManagePro(profileTech) && (
+                    <button
+                      type="button"
+                      onClick={() => setEditingPro({ ...profileTech })}
+                      title="Edit Worker Profile"
+                      className="p-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => setProfileTechId(null)}
@@ -5244,10 +5586,10 @@ export default function App() {
                           key={tech.id}
                           className="border border-stone-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2"
                         >
-                          <div className="flex items-center gap-2.5">
+                          <div className="flex items-center gap-2.5 min-w-0">
                             <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
-                            <div>
-                              <h4 className="font-extrabold text-sm text-slate-900">
+                            <div className="min-w-0">
+                              <h4 className="font-extrabold text-sm text-slate-900 truncate">
                                 {tech.displayName}
                               </h4>
                               <p className="text-[11px] text-slate-500">
@@ -5256,6 +5598,17 @@ export default function App() {
                             </div>
                           </div>
                           <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleProAvailability(tech.id)}
+                              className={`px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
+                                tech.availableToday
+                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                  : 'bg-stone-200 text-slate-700 border-stone-300'
+                              }`}
+                            >
+                              {tech.availableToday ? '● Available' : 'Busy'}
+                            </button>
                             <button
                               type="button"
                               onClick={() => setEditingPro({ ...tech })}
