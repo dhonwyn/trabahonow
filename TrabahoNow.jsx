@@ -40,8 +40,8 @@ import {
   User,
   Mail,
   AlertCircle,
-  Printer,
-  Upload
+  Upload,
+  Share2
 } from 'lucide-react';
 
 // ============================================================================
@@ -695,6 +695,7 @@ export default function App() {
   const [bookingTech, setBookingTech] = useState(null);
   const [fallbackTech, setFallbackTech] = useState(null);
   const [copiedSms, setCopiedSms] = useState(false);
+  const [copiedShareKey, setCopiedShareKey] = useState('');
   const [reviewBookingId, setReviewBookingId] = useState(null);
   const [showQrModal, setShowQrModal] = useState(false);
   const [qrTab, setQrTab] = useState('scan');
@@ -854,6 +855,29 @@ export default function App() {
     window.addEventListener('hashchange', checkSecretRoute);
     return () => window.removeEventListener('hashchange', checkSecretRoute);
   }, []);
+
+  // Open specific profile or job post if visited via a shared link (?pro=... or ?job=...)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const sharedProId = params.get('pro');
+      const sharedJobId = params.get('job');
+      if (sharedProId) {
+        const foundTech = technicians.find((item) => item.id === sharedProId);
+        if (foundTech) {
+          setActiveTab('directory');
+          setProfileTechId(foundTech.id);
+        }
+      } else if (sharedJobId) {
+        const foundJob = hiringPosts.find((item) => item.id === sharedJobId);
+        if (foundJob) {
+          setActiveTab('jobs');
+        }
+      }
+    } catch {
+      // Ignore URL parsing issues
+    }
+  }, [technicians, hiringPosts]);
 
   // Restore saved auth session & handle OAuth redirect hash
   useEffect(() => {
@@ -1179,6 +1203,65 @@ export default function App() {
     setCopiedLink(true);
     triggerToast('Na-copy na ang TrabahoNow link!');
     setTimeout(() => setCopiedLink(false), 2500);
+  };
+
+  const getProfileShareUrl = (techId) => {
+    try {
+      const url = new URL(window.location.origin + window.location.pathname);
+      url.searchParams.set('pro', techId);
+      return url.toString();
+    } catch {
+      return `${APP_URL}/?pro=${encodeURIComponent(techId)}`;
+    }
+  };
+
+  const getJobShareUrl = (jobId) => {
+    try {
+      const url = new URL(window.location.origin + window.location.pathname);
+      url.searchParams.set('job', jobId);
+      return url.toString();
+    } catch {
+      return `${APP_URL}/?job=${encodeURIComponent(jobId)}`;
+    }
+  };
+
+  const copyTextToClipboard = (text) => {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).catch(() => {});
+      return;
+    }
+    try {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'absolute';
+      helper.style.left = '-9999px';
+      document.body.appendChild(helper);
+      helper.select();
+      document.execCommand('copy');
+      document.body.removeChild(helper);
+    } catch {
+      // Ignore fallback copy errors
+    }
+  };
+
+  const handleShareItem = async ({ shareKey, title, text, url }) => {
+    copyTextToClipboard(url);
+    setCopiedShareKey(shareKey);
+    setTimeout(() => {
+      setCopiedShareKey((prev) => (prev === shareKey ? '' : prev));
+    }, 2500);
+
+    if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title, text, url });
+        triggerToast('Na-share na ang link! (Na-copy pud sa clipboard)');
+        return;
+      } catch (err) {
+        if (err && err.name === 'AbortError') return;
+      }
+    }
+    triggerToast('Na-copy na ang unique link — pwede na i-paste sa Facebook, Messenger o SMS!');
   };
 
   const handlePhotoFileChange = (e) => {
@@ -2601,14 +2684,44 @@ export default function App() {
                     className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-2.5 flex flex-col justify-between"
                   >
                     <div className="space-y-1.5">
-                      <span className="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
-                        {job.jobType}
-                      </span>
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
+                          {job.jobType}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleShareItem({
+                              shareKey: `job-${job.id}`,
+                              title: `${job.title} — ${job.companyName} | TrabahoNow`,
+                              text: `${job.title} at ${job.companyName} (${job.payRate}) in ${job.barangay}, ${job.municipality}. Apply on TrabahoNow:`,
+                              url: getJobShareUrl(job.id)
+                            })
+                          }
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
+                          title="Copy or share job link"
+                        >
+                          {copiedShareKey === `job-${job.id}` ? (
+                            <>
+                              <Check className="w-3 h-3 text-emerald-700" />
+                              <span>Link Copied</span>
+                            </>
+                          ) : (
+                            <>
+                              <Share2 className="w-3 h-3 text-emerald-800" />
+                              <span>Share Job</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                       <h3 className="font-extrabold text-sm text-slate-900">{job.title}</h3>
                       <p className="text-xs font-semibold text-slate-600">{job.companyName}</p>
                       <p className="text-xs font-extrabold text-emerald-800">{job.payRate}</p>
                       <p className="text-[11px] text-slate-500">
                         {job.barangay}, {job.municipality}
+                      </p>
+                      <p className="text-[10px] text-slate-400 truncate">
+                        {getJobShareUrl(job.id)}
                       </p>
                     </div>
                     <a
@@ -3040,12 +3153,73 @@ export default function App() {
                     </p>
                   </div>
                 </div>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleShareItem({
+                        shareKey: `pro-${profileTech.id}`,
+                        title: `${profileTech.displayName} (${profileTech.category}) — TrabahoNow`,
+                        text: `Check out ${profileTech.displayName} (${profileTech.category}, ${profileTech.startingRate}) in ${profileTech.baseMunicipality}, Bukidnon on TrabahoNow:`,
+                        url: getProfileShareUrl(profileTech.id)
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-[11px] font-extrabold transition-colors cursor-pointer"
+                  >
+                    {copiedShareKey === `pro-${profileTech.id}` ? (
+                      <>
+                        <Check className="w-3.5 h-3.5" />
+                        <span>Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Share2 className="w-3.5 h-3.5" />
+                        <span>Share</span>
+                      </>
+                    )}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setProfileTechId(null)}
+                    className="text-slate-400 hover:text-slate-700 cursor-pointer p-1"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                    Unique Profile Link
+                  </p>
+                  <p className="text-[11px] text-emerald-800 truncate">
+                    {getProfileShareUrl(profileTech.id)}
+                  </p>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setProfileTechId(null)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                  onClick={() =>
+                    handleShareItem({
+                      shareKey: `pro-link-${profileTech.id}`,
+                      title: `${profileTech.displayName} — TrabahoNow`,
+                      text: `Book ${profileTech.displayName} on TrabahoNow:`,
+                      url: getProfileShareUrl(profileTech.id)
+                    })
+                  }
+                  className="shrink-0 px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  {copiedShareKey === `pro-link-${profileTech.id}` ? (
+                    <>
+                      <Check className="w-3 h-3" />
+                      <span>Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy Link</span>
+                    </>
+                  )}
                 </button>
               </div>
 
