@@ -51,7 +51,7 @@ import {
 // ============================================================================
 
 const ADMIN_PIN = '2026'; // Change this 4-digit PIN before going live!
-const ADMIN_SECRET_SLUG = 'stfyou2026'; // Secret URL: https://www.trabaho-now.online/stfyou2026
+const ADMIN_SECRET_SLUG = 'stfyou2026'; // Secret URL: https://www.trabaho-now.online/#stfyou2026
 const OWNER_GCASH_NUMBER = '0995-779-1723';
 const APP_URL = 'https://trabaho-now.online';
 const QR_IMAGE_URL =
@@ -451,10 +451,7 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
       className={className}
       aria-label="TrabahoNow Logo"
     >
-      {/* Clean Warm-White Circular Sticker Backdrop for High Contrast */}
       <circle cx="50" cy="50" r="48" fill="#FFFDF7" stroke="#0B3D24" strokeWidth="2.5" />
-
-      {/* Golden Sun Rays (Top Center) */}
       <g fill="#E5A224">
         <path d="M47 8H53L52 17H48L47 8Z" />
         <path d="M36 10.5L41.5 9L44 17.5L40 19L36 10.5Z" />
@@ -462,12 +459,8 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
         <path d="M27 16.5L32 13L37 20.5L33.5 23L27 16.5Z" />
         <path d="M73 16.5L68 13L63 20.5L66.5 23L73 16.5Z" />
       </g>
-
-      {/* Golden Rising Sun Dome */}
       <path d="M35 35C35 26.7 41.7 20 50 20C58.3 20 65 26.7 65 35H35Z" fill="#F6C33B" />
       <path d="M40 35C40 29.5 44.5 25 50 25C55.5 25 60 29.5 60 35H40Z" fill="#FDE047" />
-
-      {/* Bottom-Right Golden Gear Accent */}
       <g transform="translate(69, 71)" fill="#D99B2B">
         <circle cx="0" cy="0" r="10" />
         <rect x="-2.5" y="-14" width="5" height="5" rx="1" />
@@ -480,20 +473,13 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
         <rect x="9" y="-2.5" width="5" height="5" rx="1" transform="rotate(45)" />
         <circle cx="0" cy="0" r="4.5" fill="#FFFDF7" />
       </g>
-
-      {/* Right-Side Dark Emerald Wrench */}
       <g>
-        <path
-          d="M55 47L70 30L76 35L61 52L55 47Z"
-          fill="#0B3D24"
-        />
+        <path d="M55 47L70 30L76 35L61 52L55 47Z" fill="#0B3D24" />
         <path
           d="M68 23C71.5 19.5 77.2 19.3 81 22.3L75.8 27.5C74.8 28.5 74.8 30.1 75.8 31.1C76.8 32.1 78.4 32.1 79.4 31.1L84.6 25.9C87.6 29.7 87.4 35.4 83.9 38.9C80.2 42.6 74.3 42.8 70.3 39.4L67.5 36.6C64.1 32.6 64.3 26.7 68 23Z"
           fill="#0B3D24"
         />
       </g>
-
-      {/* Upper-Left Bukidnon Mountain Peaks */}
       <path
         d="M14 48L24 31L29 35L39 20L59 44L14 52V48Z"
         fill="#FFFFFF"
@@ -501,12 +487,7 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
         strokeWidth="3.5"
         strokeLinejoin="round"
       />
-      <path
-        d="M17 48L28 38L35 42L43 34L54 46L17 50V48Z"
-        fill="#C99635"
-      />
-
-      {/* Handshake: Left Hand (Warm Peach) */}
+      <path d="M17 48L28 38L35 42L43 34L54 46L17 50V48Z" fill="#C99635" />
       <path
         d="M13 43C18 46 25 49 33 48L46 43C50 42 54 44 57 47L75 63C78 66 77 71 73 72C71 73 69 72 67 71L70 74C72 77 70 81 66 81C64 81 62 80 60 78L62 80C64 83 61 87 57 86C55 86 53 84 51 82L49 84C46 86 42 86 39 83L16 65C12 60 11 50 13 43Z"
         fill="#F4C49B"
@@ -515,16 +496,12 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-
-      {/* Left Hand Finger Separation Lines */}
       <path
         d="M67 71L57 62M60 78L51 69M51 82L44 75"
         stroke="#0B3D24"
         strokeWidth="3.2"
         strokeLinecap="round"
       />
-
-      {/* Handshake: Right Hand & Patterned Bukidnon Cuff (Golden Amber) */}
       <path
         d="M87 43C89 51 88 61 83 67L75 70L57 54C53 51 49 51 45 53L39 56C35 58 32 54 34 50L40 43C44 39 50 38 56 41L67 45C74 47 81 45 87 43Z"
         fill="#F2A418"
@@ -533,8 +510,6 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
         strokeLinejoin="round"
         strokeLinecap="round"
       />
-
-      {/* Subtle Golden Sleeve Stripes on Right Cuff */}
       <path
         d="M77 48L84 55M74 53L83 62"
         stroke="#FDE047"
@@ -542,8 +517,6 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
         strokeLinecap="round"
         opacity="0.85"
       />
-
-      {/* Four Curled Golden Fingers Under Left Palm (Bottom-Left) */}
       <g fill="#E59A17" stroke="#0B3D24" strokeWidth="3.2" strokeLinejoin="round">
         <rect x="25" y="65" width="7" height="12" rx="3.5" transform="rotate(35 28.5 71)" />
         <rect x="31" y="70" width="7" height="12" rx="3.5" transform="rotate(35 34.5 76)" />
@@ -555,7 +528,7 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
 }
 
 // ============================================================================
-// MAIN APPLICATION COMPONENT: TRABAHONOW BUKIDNON
+// MAIN APPLICATION COMPONENT: TRABAHONOW BUKIDNON (MOBILE + DESKTOP RESPONSIVE)
 // ============================================================================
 
 export default function App() {
@@ -622,7 +595,7 @@ export default function App() {
   const googleNonceRef = useRef('');
   const adTouchStartX = useRef(null);
 
-  // PWA Install Prompt State (Android Chrome & iOS Helper)
+  // PWA Install Prompt State (Android Chrome, Desktop Chrome/Edge & iOS Helper)
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [showInstallBanner, setShowInstallBanner] = useState(false);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
@@ -675,6 +648,13 @@ export default function App() {
     idSubmitted: true
   });
 
+  const navItems = [
+    { id: 'directory', label: t.navJobs, icon: Home },
+    { id: 'jobs', label: t.navHiring, icon: Briefcase },
+    { id: 'bookings', label: t.navBookings, icon: ClipboardList, badge: bookings.length },
+    { id: 'join', label: t.navJoin, icon: UserPlus }
+  ];
+
   // Helper: Show temporary notification toast
   const triggerToast = (msg) => {
     setToastMessage(msg);
@@ -683,7 +663,7 @@ export default function App() {
     }, 3600);
   };
 
-  // Trigger native PWA install prompt (Android Chrome) or show manual guide (iOS/Desktop)
+  // Trigger native PWA install prompt (Android/Desktop Chrome) or show manual guide
   const handleInstallApp = async () => {
     if (deferredPrompt) {
       try {
@@ -860,9 +840,9 @@ export default function App() {
     };
   };
 
-  // Detect Secret Admin URL (/stfyou2026), PWA Install Prompt & Supabase Auth Session
+  // Detect Secret Admin URL (#stfyou2026), PWA Install Prompt & Supabase Auth Session
   useEffect(() => {
-    // 1. Secret Owner Admin route check
+    // 1. Secret Admin route check
     const checkAdminRoute = () => {
       const path = (window.location.pathname || '').toLowerCase();
       const hash = (window.location.hash || '').toLowerCase();
@@ -1100,7 +1080,7 @@ export default function App() {
         size: 'large',
         shape: 'rectangular',
         text: authMode === 'signup' ? 'signup_with' : 'continue_with',
-        width: Math.min(336, Math.max(260, googleBtnRef.current.offsetWidth || 320))
+        width: Math.min(360, Math.max(260, googleBtnRef.current.offsetWidth || 320))
       });
     })();
 
@@ -1475,7 +1455,7 @@ export default function App() {
     triggerToast(`Welcome sa TrabahoNow, ${newTech.displayName}! Live na imong profile.`);
   };
 
-  // Submit Local Business Ad (Pending Owner Approval until GCash is verified)
+  // Submit Local Business Ad (Pending Verification until GCash is confirmed)
   const handleSubmitLocalAd = (e) => {
     e.preventDefault();
     if (
@@ -1592,108 +1572,162 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen bg-stone-200 flex justify-center font-sans text-slate-900">
-      <div className="w-full max-w-md bg-stone-50 min-h-screen shadow-2xl flex flex-col relative pb-20">
+    <div className="min-h-screen bg-stone-100 font-sans text-slate-900 flex flex-col">
+      <div className="w-full min-h-screen bg-stone-50 flex flex-col relative pb-20 lg:pb-0">
         {/* ====================================================================
-            TOP HEADER: BRAND LOGO, ACCOUNT/LOGIN, QR CODE & LANGUAGE BAR
+            TOP HEADER: RESPONSIVE MOBILE HEADER + FULL DESKTOP NAVBAR
            ==================================================================== */}
-        <header className="sticky top-0 z-30 bg-emerald-950 text-white px-4 pt-3 pb-3 shadow-md space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            {/* Brand Logo & Title */}
-            <div
-              onClick={() => setActiveTab('directory')}
-              className="flex items-center gap-2.5 cursor-pointer min-w-0"
-            >
-              <TrabahoNowLogo className="w-10 h-10 shrink-0 drop-shadow-xs" />
-              <div className="min-w-0">
-                <h1 className="font-black text-lg tracking-tight leading-none">
-                  Trabaho<span className="text-amber-400">Now</span>
-                </h1>
-                <p className="text-[11px] text-emerald-200/90 font-medium truncate mt-0.5">
-                  {t.subtitle}
-                </p>
+        <header className="sticky top-0 z-30 bg-emerald-950 text-white shadow-md">
+          <div className="max-w-6xl mx-auto px-4 lg:px-6 pt-3 pb-3 space-y-2.5 lg:space-y-0">
+            <div className="flex items-center justify-between gap-3">
+              {/* Brand Logo & Title */}
+              <div
+                onClick={() => setActiveTab('directory')}
+                className="flex items-center gap-2.5 cursor-pointer min-w-0 shrink-0"
+              >
+                <TrabahoNowLogo className="w-10 h-10 shrink-0 drop-shadow-xs" />
+                <div className="min-w-0">
+                  <h1 className="font-black text-lg lg:text-xl tracking-tight leading-none">
+                    Trabaho<span className="text-amber-400">Now</span>
+                  </h1>
+                  <p className="text-[11px] text-emerald-200/90 font-medium truncate mt-0.5">
+                    {t.subtitle}
+                  </p>
+                </div>
+              </div>
+
+              {/* Desktop Top Navigation Tabs (Hidden on Mobile, Visible on lg+) */}
+              <nav className="hidden lg:flex items-center gap-1 bg-emerald-900/60 border border-emerald-800/80 p-1 rounded-2xl">
+                {navItems.map((item) => {
+                  const IconComp = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => setActiveTab(item.id)}
+                      className={`relative px-3.5 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                        active
+                          ? 'bg-amber-400 text-emerald-950 shadow-xs'
+                          : 'text-emerald-100 hover:bg-emerald-800/70 hover:text-white'
+                      }`}
+                    >
+                      <IconComp className="w-4 h-4" />
+                      <span>{item.label}</span>
+                      {item.badge > 0 && (
+                        <span
+                          className={`text-[10px] font-black px-1.5 py-0.5 rounded-full leading-none ${
+                            active
+                              ? 'bg-emerald-950 text-amber-400'
+                              : 'bg-amber-400 text-emerald-950'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </nav>
+
+              {/* Right Controls: Desktop Language Selector + Account/Login + QR Code Share */}
+              <div className="flex items-center gap-2 shrink-0">
+                {/* Compact Language Dropdown for Desktop */}
+                <div className="hidden lg:flex items-center gap-1.5 bg-emerald-900/80 border border-emerald-800 rounded-xl px-2.5 py-1.5">
+                  <Globe className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <select
+                    aria-label="Select Language Desktop"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    className="bg-transparent text-emerald-50 text-xs font-bold focus:outline-none cursor-pointer"
+                  >
+                    <option value="bisaya" className="text-slate-900">Bisaya</option>
+                    <option value="ilonggo" className="text-slate-900">Ilonggo</option>
+                    <option value="maranao" className="text-slate-900">Maranaw</option>
+                    <option value="tagalog" className="text-slate-900">Tagalog</option>
+                    <option value="english" className="text-slate-900">English</option>
+                  </select>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAuthError('');
+                    setAuthStep('choose');
+                    setShowAuthModal(true);
+                  }}
+                  aria-label={currentUser ? t.account : t.login}
+                  className="px-2.5 lg:px-3.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-extrabold border bg-amber-400 hover:bg-amber-300 text-emerald-950 border-amber-300 shadow-xs transition-all cursor-pointer"
+                >
+                  {currentUser ? (
+                    <>
+                      {currentUser.avatarUrl ? (
+                        <img
+                          src={currentUser.avatarUrl}
+                          alt={currentUser.name}
+                          className="w-5 h-5 rounded-full object-cover border border-emerald-950/30"
+                        />
+                      ) : (
+                        <span className="w-5 h-5 rounded-full bg-emerald-950 text-amber-400 text-[10px] font-black flex items-center justify-center">
+                          {currentUser.initials}
+                        </span>
+                      )}
+                      <span className="max-w-[78px] lg:max-w-[110px] truncate">
+                        {currentUser.name.split(' ')[0]}
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <LogIn className="w-3.5 h-3.5 text-emerald-950" />
+                      <span>{t.login}</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQrTab('scan');
+                    setCopiedLink(false);
+                    setShowQrModal(true);
+                  }}
+                  aria-label="TrabahoNow QR Code & Flyer"
+                  className="bg-emerald-900/90 hover:bg-emerald-800 text-amber-300 border border-emerald-700/80 p-2.5 rounded-xl flex items-center gap-1.5 justify-center transition-all cursor-pointer"
+                  title="TrabahoNow QR Code & Flyer"
+                >
+                  <QrCode className="w-4 h-4" />
+                  <span className="hidden xl:inline text-xs font-extrabold text-emerald-100">
+                    QR & Share
+                  </span>
+                </button>
               </div>
             </div>
 
-            {/* Right Controls: Account/Login + QR Code Share (Admin hidden via secret URL) */}
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => {
-                  setAuthError('');
-                  setAuthStep('choose');
-                  setShowAuthModal(true);
-                }}
-                aria-label={currentUser ? t.account : t.login}
-                className={`px-2.5 py-2 rounded-xl flex items-center gap-1.5 text-xs font-extrabold border transition-all ${
-                  currentUser
-                    ? 'bg-amber-400 text-emerald-950 border-amber-300 hover:bg-amber-300'
-                    : 'bg-amber-400 hover:bg-amber-300 text-emerald-950 border-amber-300 shadow-xs'
-                }`}
+            {/* Mobile-Only Language Selector Bar (Hidden on lg+) */}
+            <div className="lg:hidden bg-emerald-900/70 border border-emerald-800/90 rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-emerald-100 uppercase">
+                <Globe className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                {t.langLabel}
+              </span>
+              <select
+                aria-label="Select Language"
+                value={language}
+                onChange={(e) => setLanguage(e.target.value)}
+                className="bg-amber-400 text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full focus:outline-none cursor-pointer"
               >
-                {currentUser ? (
-                  <>
-                    {currentUser.avatarUrl ? (
-                      <img
-                        src={currentUser.avatarUrl}
-                        alt={currentUser.name}
-                        className="w-5 h-5 rounded-full object-cover border border-emerald-950/30"
-                      />
-                    ) : (
-                      <span className="w-5 h-5 rounded-full bg-emerald-950 text-amber-400 text-[10px] font-black flex items-center justify-center">
-                        {currentUser.initials}
-                      </span>
-                    )}
-                    <span className="max-w-[72px] truncate">{currentUser.name.split(' ')[0]}</span>
-                  </>
-                ) : (
-                  <>
-                    <LogIn className="w-3.5 h-3.5 text-emerald-950" />
-                    <span>{t.login}</span>
-                  </>
-                )}
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setQrTab('scan');
-                  setCopiedLink(false);
-                  setShowQrModal(true);
-                }}
-                aria-label="TrabahoNow QR Code & Flyer"
-                className="bg-emerald-900/90 hover:bg-emerald-800 text-amber-300 border border-emerald-700/80 p-2.5 rounded-xl flex items-center justify-center transition-all"
-                title="TrabahoNow QR Code & Flyer"
-              >
-                <QrCode className="w-4 h-4" />
-              </button>
+                <option value="bisaya">Bisaya (Cebuano)</option>
+                <option value="ilonggo">Ilonggo (Hiligaynon)</option>
+                <option value="maranao">Maranaw (Maranao)</option>
+                <option value="tagalog">Tagalog</option>
+                <option value="english">English</option>
+              </select>
             </div>
-          </div>
-
-          {/* Language Selector Bar (Bisaya, Ilonggo, Maranaw, Tagalog, English) */}
-          <div className="bg-emerald-900/70 border border-emerald-800/90 rounded-full px-3 py-1.5 flex items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-1.5 text-[10px] font-extrabold tracking-wider text-emerald-100 uppercase">
-              <Globe className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              {t.langLabel}
-            </span>
-            <select
-              aria-label="Select Language"
-              value={language}
-              onChange={(e) => setLanguage(e.target.value)}
-              className="bg-amber-400 text-emerald-950 text-[11px] font-extrabold px-2.5 py-1 rounded-full focus:outline-none cursor-pointer"
-            >
-              <option value="bisaya">Bisaya (Cebuano)</option>
-              <option value="ilonggo">Ilonggo (Hiligaynon)</option>
-              <option value="maranao">Maranaw (Maranao)</option>
-              <option value="tagalog">Tagalog</option>
-              <option value="english">English</option>
-            </select>
           </div>
         </header>
 
         {/* Floating Toast Notification */}
         {toastMessage && (
-          <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-sm bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
+          <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-slate-900 text-white px-4 py-3 rounded-xl shadow-xl border border-slate-700 flex items-center gap-2.5 text-xs font-medium">
             <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0" />
             <span className="flex-1">{toastMessage}</span>
             <button
@@ -1706,448 +1740,537 @@ export default function App() {
           </div>
         )}
 
-        {/* PWA Install App Banner (Android Chrome 1-Tap & iOS Guide) */}
+        {/* PWA Install App Banner (Android Chrome, Desktop Chrome/Edge & iOS Guide) */}
         {showInstallBanner && (
-          <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <TrabahoNowLogo className="w-8 h-8 shrink-0" />
-              <div className="min-w-0">
-                <p className="text-[11px] font-extrabold text-emerald-950 truncate">
-                  Install TrabahoNow App
-                </p>
-                <p className="text-[10px] text-slate-600 truncate">
-                  {isIosDevice
-                    ? 'iPhone/iPad: Add to Home Screen'
-                    : 'Paspas ablihan sa imong phone (libre)'}
-                </p>
+          <div className="bg-amber-50 border-b border-amber-200">
+            <div className="max-w-6xl mx-auto px-4 lg:px-6 py-2 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <TrabahoNowLogo className="w-8 h-8 shrink-0" />
+                <div className="min-w-0">
+                  <p className="text-[11px] lg:text-xs font-extrabold text-emerald-950 truncate">
+                    Install TrabahoNow App
+                  </p>
+                  <p className="text-[10px] lg:text-[11px] text-slate-600 truncate">
+                    {isIosDevice
+                      ? 'iPhone/iPad: Add to Home Screen'
+                      : 'Paspas ablihan sa imong phone o PC (libre)'}
+                  </p>
+                </div>
               </div>
-            </div>
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={handleInstallApp}
-                className="bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-extrabold px-2.5 py-1.5 rounded-lg flex items-center gap-1 shadow-xs"
-              >
-                <Download className="w-3 h-3" />
-                <span>Install</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowInstallBanner(false)}
-                aria-label="Close install banner"
-                className="p-1 text-slate-400 hover:text-slate-700"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
+              <div className="flex items-center gap-1.5 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  className="bg-emerald-800 hover:bg-emerald-900 text-white text-[11px] font-extrabold px-3 py-1.5 rounded-lg flex items-center gap-1 shadow-xs cursor-pointer"
+                >
+                  <Download className="w-3 h-3" />
+                  <span>Install</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowInstallBanner(false)}
+                  aria-label="Close install banner"
+                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
         )}
 
         {/* ====================================================================
-            MAIN CONTENT: 4 TABS (DIRECTORY, HIRING POSTS, BOOKINGS, JOIN PRO)
+            MAIN CONTENT: RESPONSIVE MAX-W-6XL CONTAINER
            ==================================================================== */}
-        <main className="flex-1 px-4 py-4 space-y-4">
+        <main className="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-6 py-4 lg:py-6 space-y-4 lg:space-y-5">
           {/* TAB 1: MICRO-JOBS & VERIFIED PROS DIRECTORY */}
           {activeTab === 'directory' && (
             <>
-              {/* Municipality Filter + Verified ID Toggle */}
-              <div className="flex items-center gap-2">
-                <div className="relative flex-1">
-                  <MapPin className="w-4 h-4 text-emerald-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
-                  <select
-                    aria-label="Select Bukidnon Municipality"
-                    value={selectedMunicipality}
-                    onChange={(e) => setSelectedMunicipality(e.target.value)}
-                    className="w-full pl-9 pr-3 py-2.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-xs font-extrabold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.map((town) => (
-                      <option key={town} value={town}>
-                        {town === 'All Bukidnon' ? t.allLgus : `${town}, Bukidnon`}
-                      </option>
-                    ))}
-                  </select>
-                </div>
+              {/* Responsive Search & Filter Controls Bar */}
+              <div className="bg-transparent lg:bg-white lg:border lg:border-stone-200 lg:rounded-3xl lg:p-4 lg:shadow-xs space-y-3">
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-2.5 items-center">
+                  {/* Municipality Selector + Mobile Verified Toggle */}
+                  <div className="flex items-center gap-2 lg:col-span-4">
+                    <div className="relative flex-1">
+                      <MapPin className="w-4 h-4 text-emerald-700 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                      <select
+                        aria-label="Select Bukidnon Municipality"
+                        value={selectedMunicipality}
+                        onChange={(e) => setSelectedMunicipality(e.target.value)}
+                        className="w-full pl-9 pr-3 py-2.5 bg-emerald-50/70 border border-emerald-200 rounded-2xl text-xs font-extrabold text-emerald-950 focus:outline-none focus:ring-2 focus:ring-emerald-600 cursor-pointer"
+                      >
+                        {BUKIDNON_MUNICIPALITIES.map((town) => (
+                          <option key={town} value={town}>
+                            {town === 'All Bukidnon' ? t.allLgus : `${town}, Bukidnon`}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                <button
-                  type="button"
-                  onClick={() => setVerifiedOnly((v) => !v)}
-                  className={`px-3 py-2.5 rounded-2xl text-xs font-extrabold border flex items-center gap-1.5 shrink-0 transition-all ${
-                    verifiedOnly
-                      ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                      : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
-                  }`}
-                >
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>{t.verifiedId}</span>
-                </button>
-              </div>
-
-              {/* Search Bar */}
-              <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder={t.searchPlaceholder}
-                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
-                />
-              </div>
-
-              {/* Horizontal Trade Category Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1.5">
-                {SERVICE_CATEGORIES.map((cat) => {
-                  const IconComp = cat.icon;
-                  const active = selectedCategory === cat.id;
-                  return (
+                    {/* Mobile Verified ID Button */}
                     <button
-                      key={cat.id}
                       type="button"
-                      onClick={() => setSelectedCategory(cat.id)}
-                      className={`px-3 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1.5 shrink-0 transition-all ${
-                        active
+                      onClick={() => setVerifiedOnly((v) => !v)}
+                      className={`lg:hidden px-3 py-2.5 rounded-2xl text-xs font-extrabold border flex items-center gap-1.5 shrink-0 transition-all ${
+                        verifiedOnly
                           ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
                           : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
                       }`}
                     >
-                      <IconComp className="w-3.5 h-3.5" />
-                      <span>{cat.label}</span>
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{t.verifiedId}</span>
                     </button>
-                  );
-                })}
-              </div>
-
-              {/* Approved Local Business Partner Ad Carousel (Max 5, Local Town First) */}
-              <div
-                onTouchStart={handleAdTouchStart}
-                onTouchEnd={handleAdTouchEnd}
-                className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-2 shadow-xs"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="inline-flex items-center gap-1 bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                      <Store className="w-3 h-3" />
-                      {activeLocalAd ? activeLocalAd.categoryLabel : 'Local Business Partner'}
-                    </span>
-                    {activeLocalAd &&
-                      selectedMunicipality !== 'All Bukidnon' &&
-                      (activeLocalAd.towns || '')
-                        .toLowerCase()
-                        .includes(selectedMunicipality.toLowerCase()) && (
-                        <span className="inline-flex items-center gap-0.5 bg-emerald-800 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">
-                          <MapPin className="w-2.5 h-2.5" />
-                          {selectedMunicipality}
-                        </span>
-                      )}
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowAdModal(true)}
-                    className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 shrink-0"
-                  >
-                    {t.postBusinessAd}
-                  </button>
+
+                  {/* Search Input */}
+                  <div className="relative lg:col-span-6">
+                    <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    <input
+                      type="text"
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      placeholder={t.searchPlaceholder}
+                      className="w-full pl-10 pr-4 py-2.5 bg-white lg:bg-stone-50 border border-stone-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    />
+                  </div>
+
+                  {/* Desktop Verified ID Toggle */}
+                  <div className="hidden lg:flex lg:col-span-2 justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setVerifiedOnly((v) => !v)}
+                      className={`w-full px-3 py-2.5 rounded-2xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                        verifiedOnly
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-stone-50 text-slate-700 border-stone-200 hover:bg-stone-100'
+                      }`}
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>{t.verifiedId}</span>
+                    </button>
+                  </div>
                 </div>
 
-                {activeLocalAd ? (
-                  <>
-                    <div>
-                      <div className="flex items-center justify-between gap-2">
-                        <h3 className="font-extrabold text-sm text-slate-900">
-                          {activeLocalAd.businessName}
-                        </h3>
-                        {activeLocalAd.towns && (
-                          <span className="text-[10px] font-bold text-slate-500 inline-flex items-center gap-0.5 shrink-0">
-                            <MapPin className="w-3 h-3 text-emerald-700" />
-                            {activeLocalAd.towns}
-                          </span>
-                        )}
+                {/* Horizontal Trade Category Pills (Scrollable on mobile, Wrapped on desktop) */}
+                <div className="flex items-center gap-2 overflow-x-auto lg:flex-wrap pb-1.5 lg:pb-0">
+                  {SERVICE_CATEGORIES.map((cat) => {
+                    const IconComp = cat.icon;
+                    const active = selectedCategory === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => setSelectedCategory(cat.id)}
+                        className={`px-3 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1.5 shrink-0 transition-all cursor-pointer ${
+                          active
+                            ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                            : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
+                        }`}
+                      >
+                        <IconComp className="w-3.5 h-3.5" />
+                        <span>{cat.label}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Main 2-Area Grid: Mobile (Ad on top, Pros below) -> Desktop (Pros Left 8 cols, Sticky Ad Sidebar Right 4 cols) */}
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 lg:gap-6 items-start">
+                {/* SIDEBAR COLUMN (Order 1 on Mobile, Sticky Right Sidebar on Desktop) */}
+                <aside className="lg:col-span-4 lg:order-2 lg:sticky lg:top-24 space-y-4">
+                  {/* Approved Local Business Partner Ad Carousel (Max 5, Local Town First) */}
+                  <div
+                    onTouchStart={handleAdTouchStart}
+                    onTouchEnd={handleAdTouchEnd}
+                    className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 lg:p-4 space-y-2 shadow-xs"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        <span className="inline-flex items-center gap-1 bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                          <Store className="w-3 h-3" />
+                          {activeLocalAd ? activeLocalAd.categoryLabel : 'Local Business Partner'}
+                        </span>
+                        {activeLocalAd &&
+                          selectedMunicipality !== 'All Bukidnon' &&
+                          (activeLocalAd.towns || '')
+                            .toLowerCase()
+                            .includes(selectedMunicipality.toLowerCase()) && (
+                            <span className="inline-flex items-center gap-0.5 bg-emerald-800 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">
+                              <MapPin className="w-2.5 h-2.5" />
+                              {selectedMunicipality}
+                            </span>
+                          )}
                       </div>
-                      <p className="text-xs text-slate-700 mt-0.5 leading-snug">
-                        {activeLocalAd.tagline}
-                      </p>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
-                      <span className="inline-flex items-center gap-1 bg-white border border-amber-300 text-emerald-900 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
-                        <Tag className="w-3 h-3 text-amber-600" />
-                        Code: {activeLocalAd.promoCode}
-                      </span>
-                      <span className="text-[11px] font-extrabold text-emerald-900">
-                        Contact: {activeLocalAd.contact}
-                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setShowAdModal(true)}
+                        className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 shrink-0 cursor-pointer"
+                      >
+                        {t.postBusinessAd}
+                      </button>
                     </div>
 
-                    {/* Carousel Controls & Dots (Shown when 2 to 5 ads are live) */}
-                    {carouselAds.length > 1 && (
-                      <div className="flex items-center justify-between pt-2 mt-1 border-t border-amber-200/80">
-                        <button
-                          type="button"
-                          onClick={handlePrevAd}
-                          aria-label="Previous Ad"
-                          className="p-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200 text-emerald-900 transition-colors"
-                        >
-                          <ChevronLeft className="w-3.5 h-3.5" />
-                        </button>
-
-                        <div className="flex items-center gap-1.5">
-                          {carouselAds.map((ad, idx) => (
-                            <button
-                              key={ad.id}
-                              type="button"
-                              onClick={() => setActiveAdIndex(idx)}
-                              aria-label={`View ad ${idx + 1}`}
-                              className={`h-1.5 rounded-full transition-all ${
-                                idx === safeAdIndex
-                                  ? 'w-5 bg-emerald-800'
-                                  : 'w-1.5 bg-amber-300 hover:bg-amber-400'
-                              }`}
-                            />
-                          ))}
-                          <span className="text-[10px] font-extrabold text-slate-500 ml-1">
-                            {safeAdIndex + 1}/{carouselAds.length}
+                    {activeLocalAd ? (
+                      <>
+                        <div>
+                          <div className="flex items-center justify-between gap-2">
+                            <h3 className="font-extrabold text-sm text-slate-900">
+                              {activeLocalAd.businessName}
+                            </h3>
+                            {activeLocalAd.towns && (
+                              <span className="text-[10px] font-bold text-slate-500 inline-flex items-center gap-0.5 shrink-0">
+                                <MapPin className="w-3 h-3 text-emerald-700" />
+                                {activeLocalAd.towns}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-xs text-slate-700 mt-0.5 leading-snug">
+                            {activeLocalAd.tagline}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1 flex-wrap">
+                          <span className="inline-flex items-center gap-1 bg-white border border-amber-300 text-emerald-900 text-[11px] font-extrabold px-2.5 py-1 rounded-xl">
+                            <Tag className="w-3 h-3 text-amber-600" />
+                            Code: {activeLocalAd.promoCode}
+                          </span>
+                          <span className="text-[11px] font-extrabold text-emerald-900">
+                            Contact: {activeLocalAd.contact}
                           </span>
                         </div>
 
-                        <button
-                          type="button"
-                          onClick={handleNextAd}
-                          aria-label="Next Ad"
-                          className="p-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200 text-emerald-900 transition-colors"
-                        >
-                          <ChevronRight className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    )}
-                  </>
-                ) : (
-                  <p className="text-xs text-slate-600">
-                    I-promote imong tindahan, hardware, eatery, o negosyo diri sa Bukidnon!
-                  </p>
-                )}
-              </div>
+                        {/* Carousel Controls & Dots (Shown when 2 to 5 ads are live) */}
+                        {carouselAds.length > 1 && (
+                          <div className="flex items-center justify-between pt-2 mt-1 border-t border-amber-200/80">
+                            <button
+                              type="button"
+                              onClick={handlePrevAd}
+                              aria-label="Previous Ad"
+                              className="p-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200 text-emerald-900 transition-colors cursor-pointer"
+                            >
+                              <ChevronLeft className="w-3.5 h-3.5" />
+                            </button>
 
-              {/* Results Header */}
-              <div className="flex items-center justify-between text-xs">
-                <p className="font-bold text-slate-600">
-                  Showing <span className="text-slate-900 font-extrabold">{filteredTechnicians.length}</span> Pros{' '}
-                  {selectedMunicipality === 'All Bukidnon' ? 'sa Bukidnon' : `sa ${selectedMunicipality}`}
-                </p>
-                {(selectedMunicipality !== 'All Bukidnon' ||
-                  selectedCategory !== 'All Trades' ||
-                  searchQuery ||
-                  verifiedOnly) && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedMunicipality('All Bukidnon');
-                      setSelectedCategory('All Trades');
-                      setSearchQuery('');
-                      setVerifiedOnly(false);
-                    }}
-                    className="font-extrabold text-emerald-800 hover:underline"
-                  >
-                    Reset Filters
-                  </button>
-                )}
-              </div>
-
-              {/* Technician Cards List */}
-              {filteredTechnicians.length === 0 ? (
-                <div className="bg-white border border-stone-200 rounded-2xl p-6 text-center space-y-2">
-                  <SlidersHorizontal className="w-7 h-7 text-slate-400 mx-auto" />
-                  <p className="font-extrabold text-sm text-slate-800">
-                    Walay nakit-ang technician sa imong filter
-                  </p>
-                  <p className="text-xs text-slate-500">
-                    Sulayi og pili ang "Tibuok Bukidnon" o lain nga trade category.
-                  </p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {filteredTechnicians.map((tech) => (
-                    <div
-                      key={tech.id}
-                      className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-3"
-                    >
-                      {/* Top Row: Clickable Profile Header (Avatar, Name, Rating & Reviews) */}
-                      <div className="flex items-start justify-between gap-2">
-                        <button
-                          type="button"
-                          onClick={() => openProfileModal(tech.id)}
-                          className="flex items-center gap-3 min-w-0 text-left group flex-1 cursor-pointer"
-                        >
-                          <div
-                            className={`w-11 h-11 rounded-2xl ${tech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
-                          >
-                            {tech.initials}
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <h3 className="font-extrabold text-sm text-slate-900 truncate group-hover:text-emerald-800 transition-colors">
-                              {tech.displayName}
-                            </h3>
-                            <p className="text-xs font-bold text-emerald-800">{tech.category}</p>
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5 flex-wrap">
-                              <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
-                              <span className="font-extrabold text-slate-800">{tech.rating}</span>
-                              <span>•</span>
-                              <span>{tech.jobsCompleted} jobs</span>
-                              <span className="inline-flex items-center text-[10px] font-extrabold text-emerald-700 group-hover:underline ml-0.5">
-                                Profile & Reviews
-                                <ChevronRight className="w-3 h-3" />
+                            <div className="flex items-center gap-1.5">
+                              {carouselAds.map((ad, idx) => (
+                                <button
+                                  key={ad.id}
+                                  type="button"
+                                  onClick={() => setActiveAdIndex(idx)}
+                                  aria-label={`View ad ${idx + 1}`}
+                                  className={`h-1.5 rounded-full transition-all cursor-pointer ${
+                                    idx === safeAdIndex
+                                      ? 'w-5 bg-emerald-800'
+                                      : 'w-1.5 bg-amber-300 hover:bg-amber-400'
+                                  }`}
+                                />
+                              ))}
+                              <span className="text-[10px] font-extrabold text-slate-500 ml-1">
+                                {safeAdIndex + 1}/{carouselAds.length}
                               </span>
                             </div>
+
+                            <button
+                              type="button"
+                              onClick={handleNextAd}
+                              aria-label="Next Ad"
+                              className="p-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200 text-emerald-900 transition-colors cursor-pointer"
+                            >
+                              <ChevronRight className="w-3.5 h-3.5" />
+                            </button>
                           </div>
-                        </button>
-
-                        <span
-                          className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 border ${
-                            tech.availableToday
-                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                              : 'bg-stone-100 text-slate-500 border-stone-200'
-                          }`}
-                        >
-                          {tech.availableToday ? `● ${t.availableNow}` : t.busy}
-                        </span>
-                      </div>
-
-                      {/* Trust Badges */}
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        {tech.verifiedId && (
-                          <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2 py-0.5 rounded-lg">
-                            <ShieldCheck className="w-3 h-3" />
-                            Verified ID
-                          </span>
                         )}
-                        {tech.tesdaBadge && (
-                          <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold px-2 py-0.5 rounded-lg">
-                            <Award className="w-3 h-3 text-amber-600" />
-                            {tech.tesdaBadge}
-                          </span>
-                        )}
+                      </>
+                    ) : (
+                      <p className="text-xs text-slate-600">
+                        I-promote imong tindahan, hardware, eatery, o negosyo diri sa Bukidnon!
+                      </p>
+                    )}
+                  </div>
+
+                  {/* Desktop-Only Quick Pro Onboarding & Trust Card */}
+                  <div className="hidden lg:block bg-emerald-950 text-white rounded-2xl p-4 space-y-3 shadow-xs border border-emerald-900">
+                    <div className="flex items-center gap-2.5">
+                      <div className="w-9 h-9 rounded-xl bg-amber-400 text-emerald-950 flex items-center justify-center shrink-0">
+                        <UserPlus className="w-5 h-5" />
                       </div>
-
-                      {/* Bio & Location */}
-                      <p className="text-xs text-slate-600 leading-relaxed">{tech.bio}</p>
-
-                      {/* Rate & Location Box */}
-                      <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
-                        <div>
-                          <p className="font-black text-emerald-900">{tech.startingRate}</p>
-                          <p className="text-[10px] text-slate-500">{tech.rateDetail}</p>
-                        </div>
-                        <div className="text-right">
-                          <p className="font-extrabold text-slate-800 inline-flex items-center gap-1">
-                            <MapPin className="w-3 h-3 text-emerald-700" />
-                            {tech.baseBarangay}
-                          </p>
-                          <p className="text-[10px] text-slate-500">{tech.baseMunicipality}</p>
-                        </div>
-                      </div>
-
-                      {/* Latest Verified Review (Clickable to View All Reviews) */}
-                      {tech.reviews && tech.reviews.length > 0 && (
-                        <button
-                          type="button"
-                          onClick={() => openProfileModal(tech.id)}
-                          className="w-full text-left bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 text-[11px] text-slate-700 transition-colors cursor-pointer"
-                        >
-                          <span className="italic">"{tech.reviews[0].text}"</span>{' '}
-                          <span className="font-extrabold text-emerald-950">
-                            — {tech.reviews[0].author}
-                          </span>
-                        </button>
-                      )}
-
-                      {/* Action Buttons */}
-                      <div className="grid grid-cols-2 gap-2 pt-0.5">
-                        <button
-                          type="button"
-                          onClick={() => openBookingModal(tech)}
-                          className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all"
-                        >
-                          <Calendar className="w-3.5 h-3.5" />
-                          <span>{t.bookService}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setCopiedSms(false);
-                            setFallbackTech(tech);
-                          }}
-                          className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 transition-all"
-                        >
-                          <Phone className="w-3.5 h-3.5 text-emerald-800" />
-                          <span>{t.smsCall}</span>
-                        </button>
+                      <div>
+                        <h4 className="font-extrabold text-sm leading-tight">
+                          Skilled Technician sa Bukidnon?
+                        </h4>
+                        <p className="text-[11px] text-emerald-200">
+                          Libre ang pag-lista sa imong serbisyo!
+                        </p>
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+                    <p className="text-xs text-emerald-100/90 leading-relaxed">
+                      Dali ka makit-an sa mga customer sa Quezon, Maramag, Valencia, Malaybalay, ug silingang lungsod.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setActiveTab('join')}
+                      className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl transition-all cursor-pointer"
+                    >
+                      Register as a Pro (2 Mins)
+                    </button>
+                  </div>
+                </aside>
+
+                {/* MAIN PRO DIRECTORY COLUMN (Order 2 on Mobile, Left 8 Cols on Desktop) */}
+                <section className="lg:col-span-8 lg:order-1 space-y-3">
+                  {/* Results Header */}
+                  <div className="flex items-center justify-between text-xs">
+                    <p className="font-bold text-slate-600">
+                      Showing{' '}
+                      <span className="text-slate-900 font-extrabold">
+                        {filteredTechnicians.length}
+                      </span>{' '}
+                      Pros{' '}
+                      {selectedMunicipality === 'All Bukidnon'
+                        ? 'sa Bukidnon'
+                        : `sa ${selectedMunicipality}`}
+                    </p>
+                    {(selectedMunicipality !== 'All Bukidnon' ||
+                      selectedCategory !== 'All Trades' ||
+                      searchQuery ||
+                      verifiedOnly) && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedMunicipality('All Bukidnon');
+                          setSelectedCategory('All Trades');
+                          setSearchQuery('');
+                          setVerifiedOnly(false);
+                        }}
+                        className="font-extrabold text-emerald-800 hover:underline cursor-pointer"
+                      >
+                        Reset Filters
+                      </button>
+                    )}
+                  </div>
+
+                  {/* Technician Cards Grid (1 col on Mobile, 2 cols on Tablet/Desktop) */}
+                  {filteredTechnicians.length === 0 ? (
+                    <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center space-y-2">
+                      <SlidersHorizontal className="w-7 h-7 text-slate-400 mx-auto" />
+                      <p className="font-extrabold text-sm text-slate-800">
+                        Walay nakit-ang technician sa imong filter
+                      </p>
+                      <p className="text-xs text-slate-500">
+                        Sulayi og pili ang "Tibuok Bukidnon" o lain nga trade category.
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      {filteredTechnicians.map((tech) => (
+                        <div
+                          key={tech.id}
+                          className="bg-white border border-stone-200 hover:border-emerald-300 rounded-2xl p-4 shadow-xs hover:shadow-md transition-all flex flex-col justify-between gap-3"
+                        >
+                          <div className="space-y-3">
+                            {/* Top Row: Clickable Profile Header */}
+                            <div className="flex items-start justify-between gap-2">
+                              <button
+                                type="button"
+                                onClick={() => openProfileModal(tech.id)}
+                                className="flex items-center gap-3 min-w-0 text-left group flex-1 cursor-pointer"
+                              >
+                                <div
+                                  className={`w-11 h-11 rounded-2xl ${tech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
+                                >
+                                  {tech.initials}
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <h3 className="font-extrabold text-sm text-slate-900 truncate group-hover:text-emerald-800 transition-colors">
+                                    {tech.displayName}
+                                  </h3>
+                                  <p className="text-xs font-bold text-emerald-800">
+                                    {tech.category}
+                                  </p>
+                                  <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5 flex-wrap">
+                                    <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                                    <span className="font-extrabold text-slate-800">
+                                      {tech.rating}
+                                    </span>
+                                    <span>•</span>
+                                    <span>{tech.jobsCompleted} jobs</span>
+                                    <span className="inline-flex items-center text-[10px] font-extrabold text-emerald-700 group-hover:underline ml-0.5">
+                                      Profile & Reviews
+                                      <ChevronRight className="w-3 h-3" />
+                                    </span>
+                                  </div>
+                                </div>
+                              </button>
+
+                              <span
+                                className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 border ${
+                                  tech.availableToday
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : 'bg-stone-100 text-slate-500 border-stone-200'
+                                }`}
+                              >
+                                {tech.availableToday ? `● ${t.availableNow}` : t.busy}
+                              </span>
+                            </div>
+
+                            {/* Trust Badges */}
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {tech.verifiedId && (
+                                <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2 py-0.5 rounded-lg">
+                                  <ShieldCheck className="w-3 h-3" />
+                                  Verified ID
+                                </span>
+                              )}
+                              {tech.tesdaBadge && (
+                                <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold px-2 py-0.5 rounded-lg">
+                                  <Award className="w-3 h-3 text-amber-600" />
+                                  {tech.tesdaBadge}
+                                </span>
+                              )}
+                            </div>
+
+                            {/* Bio */}
+                            <p className="text-xs text-slate-600 leading-relaxed">{tech.bio}</p>
+                          </div>
+
+                          <div className="space-y-2.5">
+                            {/* Rate & Location Box */}
+                            <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 flex items-center justify-between gap-2 text-xs">
+                              <div>
+                                <p className="font-black text-emerald-900">{tech.startingRate}</p>
+                                <p className="text-[10px] text-slate-500">{tech.rateDetail}</p>
+                              </div>
+                              <div className="text-right">
+                                <p className="font-extrabold text-slate-800 inline-flex items-center gap-1">
+                                  <MapPin className="w-3 h-3 text-emerald-700" />
+                                  {tech.baseBarangay}
+                                </p>
+                                <p className="text-[10px] text-slate-500">
+                                  {tech.baseMunicipality}
+                                </p>
+                              </div>
+                            </div>
+
+                            {/* Latest Verified Review (Clickable to View All Reviews) */}
+                            {tech.reviews && tech.reviews.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => openProfileModal(tech.id)}
+                                className="w-full text-left bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 text-[11px] text-slate-700 transition-colors cursor-pointer"
+                              >
+                                <span className="italic">"{tech.reviews[0].text}"</span>{' '}
+                                <span className="font-extrabold text-emerald-950">
+                                  — {tech.reviews[0].author}
+                                </span>
+                              </button>
+                            )}
+
+                            {/* Action Buttons */}
+                            <div className="grid grid-cols-2 gap-2 pt-0.5">
+                              <button
+                                type="button"
+                                onClick={() => openBookingModal(tech)}
+                                className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 shadow-xs transition-all cursor-pointer"
+                              >
+                                <Calendar className="w-3.5 h-3.5" />
+                                <span>{t.bookService}</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setCopiedSms(false);
+                                  setFallbackTech(tech);
+                                }}
+                                className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
+                              >
+                                <Phone className="w-3.5 h-3.5 text-emerald-800" />
+                                <span>{t.smsCall}</span>
+                              </button>
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
             </>
           )}
 
-          {/* TAB 2: LOCAL HIRING POSTS */}
+          {/* TAB 2: LOCAL HIRING POSTS (2-Column Grid on Desktop) */}
           {activeTab === 'jobs' && (
-            <div className="space-y-3">
-              <div className="bg-emerald-900 text-white rounded-2xl p-4 space-y-1.5">
-                <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
-                  Bukidnon Local Hiring
-                </span>
-                <h2 className="font-extrabold text-base leading-tight">
-                  Bakante nga Trabaho sa mga Tindahan ug Negosyo
-                </h2>
-                <p className="text-xs text-emerald-100/90">
-                  Direkta nga kontaka ang employer via Call o SMS. Libre ang pag-apply!
-                </p>
+            <div className="max-w-5xl mx-auto space-y-4">
+              <div className="bg-emerald-900 text-white rounded-2xl lg:rounded-3xl p-4 lg:p-6 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+                <div className="space-y-1">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-300">
+                    Bukidnon Local Hiring
+                  </span>
+                  <h2 className="font-extrabold text-base lg:text-xl leading-tight">
+                    Bakante nga Trabaho sa mga Tindahan ug Negosyo
+                  </h2>
+                  <p className="text-xs lg:text-sm text-emerald-100/90">
+                    Direkta nga kontaka ang employer via Call o SMS. Libre ang pag-apply!
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdModal(true)}
+                  className="self-start lg:self-auto px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl shrink-0 cursor-pointer"
+                >
+                  + Promote Local Business
+                </button>
               </div>
 
-              {hiringPosts.map((job) => (
-                <div
-                  key={job.id}
-                  className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-2.5"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <span className="inline-block text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
-                        {job.jobType}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                {hiringPosts.map((job) => (
+                  <div
+                    key={job.id}
+                    className="bg-white border border-stone-200 hover:border-emerald-300 rounded-2xl p-4 shadow-xs space-y-2.5 transition-all"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <span className="inline-block text-[10px] font-extrabold uppercase bg-amber-100 text-amber-900 px-2 py-0.5 rounded-full">
+                          {job.jobType}
+                        </span>
+                        <h3 className="font-extrabold text-sm text-slate-900 mt-1">{job.title}</h3>
+                        <p className="text-xs font-bold text-emerald-800">{job.companyName}</p>
+                      </div>
+                      <span className="text-xs font-black text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shrink-0">
+                        {job.payRate}
                       </span>
-                      <h3 className="font-extrabold text-sm text-slate-900 mt-1">{job.title}</h3>
-                      <p className="text-xs font-bold text-emerald-800">{job.companyName}</p>
                     </div>
-                    <span className="text-xs font-black text-emerald-900 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded-xl shrink-0">
-                      {job.payRate}
-                    </span>
-                  </div>
 
-                  <div className="flex items-center justify-between text-xs text-slate-600 pt-1 border-t border-stone-100">
-                    <span className="inline-flex items-center gap-1">
-                      <MapPin className="w-3.5 h-3.5 text-emerald-700" />
-                      {job.barangay}, {job.municipality}
-                    </span>
-                    <a
-                      href={`tel:${job.contactPhone.replace(/[^0-9+]/g, '')}`}
-                      className="inline-flex items-center gap-1 font-extrabold text-emerald-800 hover:underline"
-                    >
-                      <Phone className="w-3.5 h-3.5" />
-                      {job.contactPhone}
-                    </a>
+                    <div className="flex items-center justify-between text-xs text-slate-600 pt-2 border-t border-stone-100">
+                      <span className="inline-flex items-center gap-1">
+                        <MapPin className="w-3.5 h-3.5 text-emerald-700" />
+                        {job.barangay}, {job.municipality}
+                      </span>
+                      <a
+                        href={`tel:${job.contactPhone.replace(/[^0-9+]/g, '')}`}
+                        className="inline-flex items-center gap-1 font-extrabold text-emerald-800 hover:underline"
+                      >
+                        <Phone className="w-3.5 h-3.5" />
+                        {job.contactPhone}
+                      </a>
+                    </div>
                   </div>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           )}
 
-          {/* TAB 3: MY BOOKINGS */}
+          {/* TAB 3: MY BOOKINGS (Centered 2-Column Grid on Desktop) */}
           {activeTab === 'bookings' && (
-            <div className="space-y-3">
+            <div className="max-w-4xl mx-auto space-y-4">
               <div className="flex items-center justify-between">
-                <h2 className="font-extrabold text-base text-slate-900">Imong mga Bookings</h2>
+                <h2 className="font-extrabold text-base lg:text-xl text-slate-900">
+                  Imong mga Bookings
+                </h2>
                 <span className="text-xs font-bold text-slate-500">{bookings.length} total</span>
               </div>
 
               {bookings.length === 0 ? (
-                <div className="bg-white border border-stone-200 rounded-2xl p-6 text-center space-y-3">
+                <div className="bg-white border border-stone-200 rounded-2xl p-8 text-center space-y-3">
                   <ClipboardList className="w-8 h-8 text-emerald-700 mx-auto" />
                   <div>
                     <p className="font-extrabold text-sm text-slate-900">
@@ -2160,90 +2283,94 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setActiveTab('directory')}
-                    className="px-4 py-2 bg-emerald-800 text-white text-xs font-extrabold rounded-xl"
+                    className="px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl cursor-pointer"
                   >
                     Pangita og Technician
                   </button>
                 </div>
               ) : (
-                bookings.map((b) => (
-                  <div
-                    key={b.id}
-                    className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-2.5"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] font-black text-slate-400">{b.id}</span>
-                        <h3 className="font-extrabold text-sm text-slate-900">{b.techName}</h3>
-                        <p className="text-xs font-bold text-emerald-800">{b.techCategory}</p>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  {bookings.map((b) => (
+                    <div
+                      key={b.id}
+                      className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-2.5 flex flex-col justify-between"
+                    >
+                      <div className="space-y-2.5">
+                        <div className="flex items-start justify-between gap-2">
+                          <div>
+                            <span className="text-[10px] font-black text-slate-400">{b.id}</span>
+                            <h3 className="font-extrabold text-sm text-slate-900">{b.techName}</h3>
+                            <p className="text-xs font-bold text-emerald-800">{b.techCategory}</p>
+                          </div>
+                          <span className="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">
+                            {b.status}
+                          </span>
+                        </div>
+
+                        <div className="bg-stone-50 rounded-xl p-2.5 text-xs text-slate-700 space-y-1">
+                          <p>
+                            <span className="font-bold">Address:</span> {b.barangay}, {b.municipality} ({b.landmark})
+                          </p>
+                          <p>
+                            <span className="font-bold">Schedule:</span> {b.date} • {b.timeSlot}
+                          </p>
+                          <p>
+                            <span className="font-bold">Issue:</span> {b.issue}
+                          </p>
+                          <p>
+                            <span className="font-bold">Payment:</span> {b.paymentMethod}
+                          </p>
+                        </div>
                       </div>
-                      <span className="text-[10px] font-extrabold bg-amber-100 text-amber-900 px-2.5 py-1 rounded-full">
-                        {b.status}
-                      </span>
-                    </div>
 
-                    <div className="bg-stone-50 rounded-xl p-2.5 text-xs text-slate-700 space-y-1">
-                      <p>
-                        <span className="font-bold">Address:</span> {b.barangay}, {b.municipality} ({b.landmark})
-                      </p>
-                      <p>
-                        <span className="font-bold">Schedule:</span> {b.date} • {b.timeSlot}
-                      </p>
-                      <p>
-                        <span className="font-bold">Issue:</span> {b.issue}
-                      </p>
-                      <p>
-                        <span className="font-bold">Payment:</span> {b.paymentMethod}
-                      </p>
+                      <div className="flex items-center gap-2 pt-1">
+                        {b.status !== 'Nahuman na (Completed)' ? (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              handleAdvanceBookingStatus(b.id, 'Nahuman na (Completed)')
+                            }
+                            className="flex-1 py-2 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl cursor-pointer"
+                          >
+                            Mark as Completed
+                          </button>
+                        ) : !b.reviewed ? (
+                          <button
+                            type="button"
+                            onClick={() => setReviewBookingId(b.id)}
+                            className="flex-1 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1 cursor-pointer"
+                          >
+                            <Star className="w-3.5 h-3.5" />
+                            <span>Rate & Review</span>
+                          </button>
+                        ) : (
+                          <span className="text-xs font-extrabold text-emerald-700 inline-flex items-center gap-1">
+                            <CheckCircle2 className="w-4 h-4" />
+                            Reviewed
+                          </span>
+                        )}
+                      </div>
                     </div>
-
-                    <div className="flex items-center gap-2 pt-1">
-                      {b.status !== 'Nahuman na (Completed)' ? (
-                        <button
-                          type="button"
-                          onClick={() =>
-                            handleAdvanceBookingStatus(b.id, 'Nahuman na (Completed)')
-                          }
-                          className="flex-1 py-2 bg-emerald-800 text-white text-xs font-extrabold rounded-xl"
-                        >
-                          Mark as Completed
-                        </button>
-                      ) : !b.reviewed ? (
-                        <button
-                          type="button"
-                          onClick={() => setReviewBookingId(b.id)}
-                          className="flex-1 py-2 bg-amber-400 text-emerald-950 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1"
-                        >
-                          <Star className="w-3.5 h-3.5" />
-                          <span>Rate & Review</span>
-                        </button>
-                      ) : (
-                        <span className="text-xs font-extrabold text-emerald-700 inline-flex items-center gap-1">
-                          <CheckCircle2 className="w-4 h-4" />
-                          Reviewed
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))
+                  ))}
+                </div>
               )}
             </div>
           )}
 
-          {/* TAB 4: JOIN AS A PRO (2-MINUTE REGISTRATION) */}
+          {/* TAB 4: JOIN AS A PRO (2-MINUTE REGISTRATION, CENTERED ON DESKTOP) */}
           {activeTab === 'join' && (
             <form
               onSubmit={handleRegisterPro}
-              className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-3.5"
+              className="max-w-2xl mx-auto bg-white border border-stone-200 rounded-2xl lg:rounded-3xl p-4 lg:p-6 shadow-xs space-y-4"
             >
               <div>
                 <span className="text-[10px] font-black uppercase tracking-wider text-emerald-700">
                   Libre nga Registration
                 </span>
-                <h2 className="font-extrabold text-base text-slate-900">
+                <h2 className="font-extrabold text-base lg:text-xl text-slate-900">
                   Apil isip TrabahoNow Pro sa Bukidnon
                 </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
+                <p className="text-xs lg:text-sm text-slate-500 mt-0.5">
                   Ilista imong serbisyo aron dali ka makit-an sa mga silingan nga nangita og trabahante.
                 </p>
               </div>
@@ -2258,17 +2385,17 @@ export default function App() {
                   value={proForm.displayName}
                   onChange={(e) => setProForm({ ...proForm, displayName: e.target.value })}
                   placeholder="e.g., Junry Magbanua"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Trade / Skill *</label>
                   <select
                     value={proForm.category}
                     onChange={(e) => setProForm({ ...proForm, category: e.target.value })}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
                       <option key={c.id} value={c.id}>
@@ -2283,7 +2410,7 @@ export default function App() {
                   <select
                     value={proForm.baseMunicipality}
                     onChange={(e) => setProForm({ ...proForm, baseMunicipality: e.target.value })}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   >
                     {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
                       <option key={m} value={m}>
@@ -2294,7 +2421,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Barangay *</label>
                   <input
@@ -2303,7 +2430,7 @@ export default function App() {
                     value={proForm.baseBarangay}
                     onChange={(e) => setProForm({ ...proForm, baseBarangay: e.target.value })}
                     placeholder="e.g., Brgy. Butong"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <div>
@@ -2314,12 +2441,12 @@ export default function App() {
                     value={proForm.startingRate}
                     onChange={(e) => setProForm({ ...proForm, startingRate: e.target.value })}
                     placeholder="e.g., ₱400"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Mobile Number *</label>
                   <input
@@ -2328,7 +2455,7 @@ export default function App() {
                     value={proForm.phone}
                     onChange={(e) => setProForm({ ...proForm, phone: e.target.value })}
                     placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
                 <div>
@@ -2340,7 +2467,7 @@ export default function App() {
                     value={proForm.tesdaBadge}
                     onChange={(e) => setProForm({ ...proForm, tesdaBadge: e.target.value })}
                     placeholder="e.g., TESDA EIM NC II"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                   />
                 </div>
               </div>
@@ -2357,10 +2484,10 @@ export default function App() {
                         key={town}
                         type="button"
                         onClick={() => handleToggleCoveredTown(town)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                        className={`px-3 py-1.5 rounded-full text-[11px] font-bold border transition-all cursor-pointer ${
                           selected
                             ? 'bg-emerald-800 text-white border-emerald-800'
-                            : 'bg-stone-50 text-slate-600 border-stone-200'
+                            : 'bg-stone-50 text-slate-600 border-stone-200 hover:bg-stone-100'
                         }`}
                       >
                         {town}
@@ -2375,17 +2502,17 @@ export default function App() {
                   Short Description of Your Services
                 </label>
                 <textarea
-                  rows={2}
+                  rows={3}
                   value={proForm.bio}
                   onChange={(e) => setProForm({ ...proForm, bio: e.target.value })}
                   placeholder="Unsa imong mga serbisyo ug experience..."
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
               </div>
 
               <button
                 type="submit"
-                className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl shadow-xs"
+                className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs lg:text-sm rounded-xl shadow-xs cursor-pointer transition-all"
               >
                 I-publish Akong Pro Profile (Libre)
               </button>
@@ -2394,11 +2521,47 @@ export default function App() {
         </main>
 
         {/* ====================================================================
+            DESKTOP FOOTER (HIDDEN ON MOBILE)
+           ==================================================================== */}
+        <footer className="hidden lg:block bg-white border-t border-stone-200 mt-10">
+          <div className="max-w-6xl mx-auto px-6 py-5 flex items-center justify-between text-xs text-slate-500">
+            <div className="flex items-center gap-2.5">
+              <TrabahoNowLogo className="w-7 h-7" />
+              <span className="font-extrabold text-slate-800">
+                Trabaho<span className="text-amber-600">Now</span> Bukidnon
+              </span>
+              <span>•</span>
+              <span>Trusted Local Pros & Micro-Jobs across Bukidnon</span>
+            </div>
+            <div className="flex items-center gap-4 font-bold">
+              <button
+                type="button"
+                onClick={() => setShowAdModal(true)}
+                className="text-emerald-800 hover:underline cursor-pointer"
+              >
+                Post Business Ad
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setQrTab('scan');
+                  setCopiedLink(false);
+                  setShowQrModal(true);
+                }}
+                className="text-emerald-800 hover:underline cursor-pointer"
+              >
+                QR Code & Flyer
+              </button>
+            </div>
+          </div>
+        </footer>
+
+        {/* ====================================================================
             MODAL: PRO PROFILE & CUSTOMER REVIEWS
            ==================================================================== */}
         {profileTech && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col">
+            <div className="bg-white w-full max-w-sm sm:max-w-lg rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col">
               {/* Modal Header */}
               <div className="bg-emerald-950 text-white px-5 py-4 flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3 min-w-0">
@@ -2423,7 +2586,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setProfileTechId(null)}
-                  className="bg-emerald-900 hover:bg-emerald-800 p-1.5 rounded-full text-emerald-100 shrink-0"
+                  className="bg-emerald-900 hover:bg-emerald-800 p-1.5 rounded-full text-emerald-100 shrink-0 cursor-pointer"
                   aria-label="Close profile"
                 >
                   <X className="w-4 h-4" />
@@ -2431,7 +2594,7 @@ export default function App() {
               </div>
 
               {/* Scrollable Profile Body */}
-              <div className="p-4 overflow-y-auto space-y-4">
+              <div className="p-4 sm:p-5 overflow-y-auto space-y-4">
                 {/* Key Stats */}
                 <div className="grid grid-cols-3 gap-2 text-center">
                   <div className="bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
@@ -2517,7 +2680,7 @@ export default function App() {
                       setProfileTechId(null);
                       openBookingModal(techToBook);
                     }}
-                    className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 shadow-xs"
+                    className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 shadow-xs cursor-pointer"
                   >
                     <Calendar className="w-3.5 h-3.5" />
                     <span>{t.bookService}</span>
@@ -2530,7 +2693,7 @@ export default function App() {
                       setCopiedSms(false);
                       setFallbackTech(techToCall);
                     }}
-                    className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5"
+                    className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Phone className="w-3.5 h-3.5 text-emerald-800" />
                     <span>{t.smsCall}</span>
@@ -2546,7 +2709,7 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setShowProfileReviewForm((v) => !v)}
-                      className="text-[11px] font-extrabold text-emerald-800 hover:underline"
+                      className="text-[11px] font-extrabold text-emerald-800 hover:underline cursor-pointer"
                     >
                       {showProfileReviewForm ? 'Cancel' : '+ Write a Review'}
                     </button>
@@ -2568,7 +2731,7 @@ export default function App() {
                               onClick={() =>
                                 setProfileReviewForm((prev) => ({ ...prev, rating: star }))
                               }
-                              className="p-0.5"
+                              className="p-0.5 cursor-pointer"
                             >
                               <Star
                                 className={`w-5 h-5 ${
@@ -2606,7 +2769,7 @@ export default function App() {
 
                       <button
                         type="submit"
-                        className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl"
+                        className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                       >
                         Post Review
                       </button>
@@ -2652,7 +2815,7 @@ export default function App() {
           <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
             <form
               onSubmit={handleSubmitBooking}
-              className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[90vh] overflow-y-auto"
+              className="bg-white w-full max-w-sm sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -2666,7 +2829,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setBookingTech(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2769,7 +2932,7 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
               >
                 Send Booking Request
               </button>
@@ -2793,7 +2956,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setFallbackTech(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2802,7 +2965,7 @@ export default function App() {
               <div className="grid grid-cols-2 gap-2">
                 <a
                   href={`tel:${fallbackTech.phone.replace(/[^0-9+]/g, '')}`}
-                  className="py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
                 >
                   <Phone className="w-4 h-4" />
                   <span>Call Now</span>
@@ -2810,7 +2973,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => handleCopySms(fallbackTech)}
-                  className="py-2.5 bg-amber-400 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {copiedSms ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   <span>{copiedSms ? 'Copied!' : 'Copy SMS'}</span>
@@ -2834,7 +2997,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setReviewBookingId(null)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2846,7 +3009,7 @@ export default function App() {
                     key={star}
                     type="button"
                     onClick={() => setReviewForm({ ...reviewForm, rating: star })}
-                    className="p-1"
+                    className="p-1 cursor-pointer"
                   >
                     <Star
                       className={`w-7 h-7 ${
@@ -2869,7 +3032,7 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
               >
                 Post Verified Review
               </button>
@@ -2882,7 +3045,7 @@ export default function App() {
            ==================================================================== */}
         {showAuthModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4">
+            <div className="bg-white w-full max-w-sm sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2.5">
                   <TrabahoNowLogo className="w-9 h-9 shrink-0" />
@@ -2908,7 +3071,7 @@ export default function App() {
                     setAuthStep('choose');
                     setAuthError('');
                   }}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -2944,7 +3107,7 @@ export default function App() {
                   <button
                     type="button"
                     onClick={handleLogout}
-                    className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all"
+                    className="w-full py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-all cursor-pointer"
                   >
                     <LogOut className="w-4 h-4" />
                     <span>Sign Out / Logout</span>
@@ -2960,7 +3123,7 @@ export default function App() {
                         setAuthMode('login');
                         setAuthError('');
                       }}
-                      className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
+                      className={`py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                         authMode === 'login'
                           ? 'bg-emerald-800 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -2974,7 +3137,7 @@ export default function App() {
                         setAuthMode('signup');
                         setAuthError('');
                       }}
-                      className={`py-2 rounded-xl text-xs font-extrabold transition-all ${
+                      className={`py-2 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
                         authMode === 'signup'
                           ? 'bg-emerald-800 text-white shadow-xs'
                           : 'text-slate-600 hover:text-slate-900'
@@ -3004,7 +3167,7 @@ export default function App() {
                           type="button"
                           disabled={authLoading}
                           onClick={() => handleOAuthLogin('google')}
-                          className="w-full py-2.5 px-4 bg-white hover:bg-stone-50 disabled:opacity-60 text-slate-800 border border-stone-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all"
+                          className="w-full py-2.5 px-4 bg-white hover:bg-stone-50 disabled:opacity-60 text-slate-800 border border-stone-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all cursor-pointer"
                         >
                           <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
                             <path
@@ -3035,7 +3198,7 @@ export default function App() {
                         type="button"
                         disabled={authLoading}
                         onClick={() => handleOAuthLogin('facebook')}
-                        className="w-full py-2.5 px-4 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all"
+                        className="w-full py-2.5 px-4 bg-[#1877F2] hover:bg-[#166FE5] disabled:opacity-60 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all cursor-pointer"
                       >
                         <svg className="w-4 h-4 shrink-0 fill-current" viewBox="0 0 24 24" aria-hidden="true">
                           <path d="M24 12.073c0-6.627-5.373-12-12-12s-12 5.373-12 12c0 5.99 4.388 10.954 10.125 11.854v-8.385H7.078v-3.47h3.047V9.43c0-3.007 1.792-4.669 4.533-4.669 1.312 0 2.686.235 2.686.235v2.953H15.83c-1.491 0-1.956.925-1.956 1.874v2.25h3.328l-.532 3.47h-2.796v8.385C19.612 23.027 24 18.062 24 12.073z" />
@@ -3060,7 +3223,7 @@ export default function App() {
                           setAuthError('');
                           setAuthStep('email');
                         }}
-                        className="w-full py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all"
+                        className="w-full py-2.5 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
                       >
                         <Mail className="w-4 h-4 text-amber-300" />
                         <span>
@@ -3142,14 +3305,14 @@ export default function App() {
                             setAuthStep('choose');
                             setAuthError('');
                           }}
-                          className="px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-xs rounded-xl"
+                          className="px-3.5 py-2.5 bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-xs rounded-xl cursor-pointer"
                         >
                           Back
                         </button>
                         <button
                           type="submit"
                           disabled={authLoading}
-                          className="flex-1 py-2.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl"
+                          className="flex-1 py-2.5 bg-emerald-800 hover:bg-emerald-900 disabled:opacity-60 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                         >
                           {authLoading
                             ? 'Please wait...'
@@ -3173,7 +3336,7 @@ export default function App() {
           <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
             <form
               onSubmit={handleSubmitLocalAd}
-              className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[90vh] overflow-y-auto"
+              className="bg-white w-full max-w-sm sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[90vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between">
                 <div>
@@ -3187,7 +3350,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowAdModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3320,7 +3483,7 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all cursor-pointer"
               >
                 Submit Ad for Approval
               </button>
@@ -3342,7 +3505,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowQrModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3352,7 +3515,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setQrTab('scan')}
-                  className={`py-1.5 rounded-xl text-xs font-extrabold ${
+                  className={`py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
                     qrTab === 'scan' ? 'bg-emerald-800 text-white' : 'text-slate-600'
                   }`}
                 >
@@ -3361,7 +3524,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setQrTab('poster')}
-                  className={`py-1.5 rounded-xl text-xs font-extrabold ${
+                  className={`py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
                     qrTab === 'poster' ? 'bg-emerald-800 text-white' : 'text-slate-600'
                   }`}
                 >
@@ -3391,7 +3554,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={handleCopyAppLink}
-                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
                   <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
@@ -3399,7 +3562,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <Printer className="w-4 h-4" />
                   <span>Print QR</span>
@@ -3410,7 +3573,7 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: INSTALL APP GUIDE (IOS & ANDROID)
+            MODAL: INSTALL APP GUIDE (IOS, ANDROID & DESKTOP)
            ==================================================================== */}
         {showInstallGuide && (
           <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
@@ -3422,7 +3585,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowInstallGuide(false)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3436,16 +3599,16 @@ export default function App() {
                 </ol>
               ) : (
                 <ol className="text-xs text-slate-700 space-y-2 list-decimal pl-4">
-                  <li>Tap the <strong>three dots (⋮)</strong> in the top-right corner of Chrome.</li>
-                  <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
-                  <li>Tap <strong>Install / Add</strong> — paspas na ablihan bisan kanus-a!</li>
+                  <li>On Phone: Tap the <strong>three dots (⋮)</strong> in Chrome → <strong>Install app</strong>.</li>
+                  <li>On PC/Laptop: Click the <strong>Install icon</strong> in the right side of the Chrome/Edge address bar.</li>
+                  <li>Click <strong>Install</strong> — paspas na ablihan bisan kanus-a!</li>
                 </ol>
               )}
 
               <button
                 type="button"
                 onClick={() => setShowInstallGuide(false)}
-                className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
               >
                 Got It
               </button>
@@ -3454,11 +3617,11 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: ADMIN PANEL (SECRET ROUTE /stfyou2026)
+            MODAL: ADMIN PANEL (SECRET ROUTE #stfyou2026)
            ==================================================================== */}
         {showAdminModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[85vh] overflow-y-auto">
+            <div className="bg-white w-full max-w-sm sm:max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[85vh] overflow-y-auto">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Lock className="w-4 h-4 text-emerald-800" />
@@ -3469,7 +3632,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setShowAdminModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -3497,7 +3660,7 @@ export default function App() {
                         triggerToast('Incorrect Admin PIN.');
                       }
                     }}
-                    className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
+                    className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                   >
                     Unlock Admin Panel
                   </button>
@@ -3533,14 +3696,14 @@ export default function App() {
                         <button
                           type="button"
                           onClick={() => handleToggleAdApproval(ad.id)}
-                          className="flex-1 py-1.5 bg-emerald-800 text-white font-extrabold text-[11px] rounded-lg"
+                          className="flex-1 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-lg cursor-pointer"
                         >
                           {ad.approved ? 'Unpublish' : 'Approve & Go Live'}
                         </button>
                         <button
                           type="button"
                           onClick={() => handleDeleteAd(ad.id)}
-                          className="p-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg"
+                          className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer"
                           aria-label="Delete ad"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -3555,15 +3718,10 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            BOTTOM NAVIGATION BAR
+            MOBILE-ONLY BOTTOM NAVIGATION BAR (HIDDEN ON DESKTOP lg+)
            ==================================================================== */}
-        <nav className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 z-30 flex items-center justify-around">
-          {[
-            { id: 'directory', label: t.navJobs, icon: Home },
-            { id: 'jobs', label: t.navHiring, icon: Briefcase },
-            { id: 'bookings', label: t.navBookings, icon: ClipboardList, badge: bookings.length },
-            { id: 'join', label: t.navJoin, icon: UserPlus }
-          ].map((item) => {
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 z-30 flex items-center justify-around">
+          {navItems.map((item) => {
             const IconComp = item.icon;
             const active = activeTab === item.id;
             return (
