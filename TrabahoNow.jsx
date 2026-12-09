@@ -2142,20 +2142,11 @@ export default function App() {
           <Store className="w-3 h-3" />
           {ad.categoryLabel}
         </span>
-        <div className="flex items-center gap-2">
-          {carouselAds.length > 1 && (
-            <span className="text-[10px] font-bold text-slate-500">
-              {(activeAdIndex % carouselAds.length) + 1}/{carouselAds.length}
-            </span>
-          )}
-          <button
-            type="button"
-            onClick={() => setShowAdModal(true)}
-            className="text-[11px] font-extrabold text-emerald-800 hover:underline cursor-pointer"
-          >
-            {t.postBusinessAd}
-          </button>
-        </div>
+        {carouselAds.length > 1 && (
+          <span className="text-[10px] font-bold text-slate-500 shrink-0">
+            {(activeAdIndex % carouselAds.length) + 1}/{carouselAds.length}
+          </span>
+        )}
       </div>
 
       <div>
@@ -2447,47 +2438,59 @@ export default function App() {
                         className="space-y-2"
                       >
                         {renderAdCard(activeCarouselAd)}
-                        {carouselAds.length > 1 && (
-                          <div className="flex items-center justify-center gap-2">
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActiveAdIndex(
-                                  (prev) => (prev - 1 + carouselAds.length) % carouselAds.length
-                                )
-                              }
-                              className="p-1 rounded-full bg-white border border-stone-200 text-slate-600 cursor-pointer"
-                              aria-label="Previous ad"
-                            >
-                              <ChevronLeft className="w-3.5 h-3.5" />
-                            </button>
-                            <div className="flex items-center gap-1.5">
-                              {carouselAds.map((adItem, idx) => (
-                                <button
-                                  key={adItem.id}
-                                  type="button"
-                                  onClick={() => setActiveAdIndex(idx)}
-                                  aria-label={`Ad ${idx + 1}`}
-                                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                                    idx === activeAdIndex % carouselAds.length
-                                      ? 'w-5 bg-emerald-800'
-                                      : 'w-2 bg-stone-300'
-                                  }`}
-                                />
-                              ))}
+                        <div className="flex items-center justify-between gap-2 pt-0.5">
+                          <div className="w-20 hidden sm:block" />
+                          {carouselAds.length > 1 ? (
+                            <div className="flex items-center justify-center gap-2 mx-auto">
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveAdIndex(
+                                    (prev) => (prev - 1 + carouselAds.length) % carouselAds.length
+                                  )
+                                }
+                                className="p-1 rounded-full bg-white border border-stone-200 text-slate-600 cursor-pointer"
+                                aria-label="Previous ad"
+                              >
+                                <ChevronLeft className="w-3.5 h-3.5" />
+                              </button>
+                              <div className="flex items-center gap-1.5">
+                                {carouselAds.map((adItem, idx) => (
+                                  <button
+                                    key={adItem.id}
+                                    type="button"
+                                    onClick={() => setActiveAdIndex(idx)}
+                                    aria-label={`Ad ${idx + 1}`}
+                                    className={`h-2 rounded-full transition-all cursor-pointer ${
+                                      idx === activeAdIndex % carouselAds.length
+                                        ? 'w-5 bg-emerald-800'
+                                        : 'w-2 bg-stone-300'
+                                    }`}
+                                  />
+                                ))}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setActiveAdIndex((prev) => (prev + 1) % carouselAds.length)
+                                }
+                                className="p-1 rounded-full bg-white border border-stone-200 text-slate-600 cursor-pointer"
+                                aria-label="Next ad"
+                              >
+                                <ChevronRight className="w-3.5 h-3.5" />
+                              </button>
                             </div>
-                            <button
-                              type="button"
-                              onClick={() =>
-                                setActiveAdIndex((prev) => (prev + 1) % carouselAds.length)
-                              }
-                              className="p-1 rounded-full bg-white border border-stone-200 text-slate-600 cursor-pointer"
-                              aria-label="Next ad"
-                            >
-                              <ChevronRight className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        )}
+                          ) : (
+                            <div />
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setShowAdModal(true)}
+                            className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 hover:underline cursor-pointer shrink-0 ml-auto"
+                          >
+                            {t.postBusinessAd}
+                          </button>
+                        </div>
                       </div>
                     ) : (
                       <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 flex items-center justify-between text-xs">
@@ -2703,23 +2706,32 @@ export default function App() {
                     {activeCarouselAd ? (
                       <>
                         {renderAdCard(activeCarouselAd)}
-                        {carouselAds.length > 1 && (
-                          <div className="flex items-center justify-center gap-1.5 pt-0.5">
-                            {carouselAds.map((adItem, idx) => (
-                              <button
-                                key={adItem.id}
-                                type="button"
-                                onClick={() => setActiveAdIndex(idx)}
-                                aria-label={`Ad ${idx + 1}`}
-                                className={`h-2 rounded-full transition-all cursor-pointer ${
-                                  idx === activeAdIndex % carouselAds.length
-                                    ? 'w-5 bg-emerald-800'
-                                    : 'w-2 bg-stone-300'
-                                }`}
-                              />
-                            ))}
-                          </div>
-                        )}
+                        <div className="flex flex-col items-center gap-2 pt-0.5">
+                          {carouselAds.length > 1 && (
+                            <div className="flex items-center justify-center gap-1.5">
+                              {carouselAds.map((adItem, idx) => (
+                                <button
+                                  key={adItem.id}
+                                  type="button"
+                                  onClick={() => setActiveAdIndex(idx)}
+                                  aria-label={`Ad ${idx + 1}`}
+                                  className={`h-2 rounded-full transition-all cursor-pointer ${
+                                    idx === activeAdIndex % carouselAds.length
+                                      ? 'w-5 bg-emerald-800'
+                                      : 'w-2 bg-stone-300'
+                                  }`}
+                                />
+                              ))}
+                            </div>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => setShowAdModal(true)}
+                            className="w-full py-1.5 px-3 bg-stone-50 hover:bg-amber-50 text-emerald-800 border border-stone-200 hover:border-amber-300 rounded-xl text-[11px] font-extrabold transition-colors cursor-pointer"
+                          >
+                            {t.postBusinessAd}
+                          </button>
+                        </div>
                       </>
                     ) : (
                       <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-2">
