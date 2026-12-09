@@ -40,7 +40,8 @@ import {
   User,
   Mail,
   AlertCircle,
-  Printer
+  Printer,
+  Upload
 } from 'lucide-react';
 
 // ============================================================================
@@ -119,7 +120,14 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile'
+    navJoin: 'Worker Profile',
+    showingProsPrefix: 'Showing',
+    showingProsSuffix: 'Pros sa Bukidnon',
+    localPartnersTitle: 'Local Partners sa Bukidnon',
+    skilledWorkerTag: 'Skilled Worker?',
+    workerCtaTitle: 'I-lista imong serbisyo sa TrabahoNow sulod sa 2 minutos',
+    workerCtaDesc:
+      'Direkta makontak sa mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & tibuok Bukidnon.'
   },
   ilonggo: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -137,7 +145,14 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile'
+    navJoin: 'Worker Profile',
+    showingProsPrefix: 'Showing',
+    showingProsSuffix: 'Pros sa Bukidnon',
+    localPartnersTitle: 'Local Partners sa Bukidnon',
+    skilledWorkerTag: 'Skilled Worker?',
+    workerCtaTitle: 'I-lista ang imo serbisyo sa TrabahoNow sa sulod sang 2 minutos',
+    workerCtaDesc:
+      'Direkta makontak sang mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & bilog nga Bukidnon.'
   },
   maranao: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -155,7 +170,14 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile'
+    navJoin: 'Worker Profile',
+    showingProsPrefix: 'Showing',
+    showingProsSuffix: 'Pros sa Bukidnon',
+    localPartnersTitle: 'Local Partners sa Bukidnon',
+    skilledWorkerTag: 'Skilled Worker?',
+    workerCtaTitle: 'I-lista so serbisyo ka ko TrabahoNow ko 2 minutos',
+    workerCtaDesc:
+      'Makontak o mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & langon a Bukidnon.'
   },
   tagalog: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -173,7 +195,14 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile'
+    navJoin: 'Worker Profile',
+    showingProsPrefix: 'Showing',
+    showingProsSuffix: 'Pros sa Bukidnon',
+    localPartnersTitle: 'Local Partners sa Bukidnon',
+    skilledWorkerTag: 'Skilled Worker?',
+    workerCtaTitle: 'I-lista ang iyong serbisyo sa TrabahoNow sa loob ng 2 minuto',
+    workerCtaDesc:
+      'Direktang makokontak ng mga customer sa Quezon, Maramag, Valencia, Malaybalay at buong Bukidnon.'
   },
   english: {
     subtitle: 'Micro-Jobs in Bukidnon',
@@ -191,7 +220,14 @@ const TRANSLATIONS = {
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile'
+    navJoin: 'Worker Profile',
+    showingProsPrefix: 'Showing',
+    showingProsSuffix: 'Pros in Bukidnon',
+    localPartnersTitle: 'Local Partners in Bukidnon',
+    skilledWorkerTag: 'Skilled Worker?',
+    workerCtaTitle: 'List your service on TrabahoNow in 2 minutes',
+    workerCtaDesc:
+      'Get contacted directly by customers in Quezon, Maramag, Valencia, Malaybalay & across Bukidnon.'
   }
 };
 
@@ -215,6 +251,36 @@ const BAD_WORDS = [
 const containsBadWords = (...fields) => {
   const combined = fields.filter(Boolean).join(' ').toLowerCase();
   return BAD_WORDS.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(combined));
+};
+
+// Rejects number-only or gibberish/keyboard-mash text on job titles, companies, and barangays
+const hasMeaningfulWords = (value, minLetters = 3) => {
+  const cleaned = String(value || '').trim();
+  const lettersOnly = cleaned.replace(/[^a-zA-Z]/g, '');
+  if (lettersOnly.length < minLetters) return false;
+  // Reject pure number strings like "903890324809"
+  if (/^\d+$/.test(cleaned.replace(/[\s-]/g, ''))) return false;
+  // Reject alternating/random mashed tokens like "908e908e9r08" or "asdfqwer"
+  const tokens = cleaned.split(/\s+/).filter(Boolean);
+  const looksLikeMash = tokens.some((tok) => {
+    const alpha = tok.replace(/[^a-zA-Z]/g, '');
+    if (alpha.length < 4) return false;
+    const vowels = (alpha.match(/[aeiouAEIOU]/g) || []).length;
+    const hasMixedDigitsAndLetters = /\d/.test(tok) && /[a-zA-Z]/.test(tok);
+    const noVowelsLong = alpha.length >= 5 && vowels === 0;
+    const repeatedCharSpam = /(.)\1{3,}/i.test(tok);
+    return hasMixedDigitsAndLetters || noVowelsLong || repeatedCharSpam;
+  });
+  return !looksLikeMash;
+};
+
+// Validates PH mobile numbers (09XXXXXXXXX or +639XXXXXXXXX / 9XXXXXXXXX)
+const isValidPhPhone = (phone) => {
+  const digits = String(phone || '').replace(/\D/g, '');
+  if (digits.startsWith('63') && digits.length === 12 && digits[2] === '9') return true;
+  if (digits.startsWith('09') && digits.length === 11) return true;
+  if (digits.startsWith('9') && digits.length === 10) return true;
+  return false;
 };
 
 const BUKIDNON_MUNICIPALITIES = [
@@ -255,6 +321,7 @@ const INITIAL_TECHNICIANS = [
     id: 'tech-1',
     displayName: 'Junry Magbanua',
     initials: 'JM',
+    photoUrl: '',
     avatarBg: 'bg-emerald-700',
     category: 'Aircon & Ref',
     baseMunicipality: 'Quezon',
@@ -278,6 +345,7 @@ const INITIAL_TECHNICIANS = [
     id: 'tech-2',
     displayName: 'Roldan Caballes',
     initials: 'RC',
+    photoUrl: '',
     avatarBg: 'bg-amber-600',
     category: 'Electrical & Solar',
     baseMunicipality: 'Valencia City',
@@ -301,6 +369,7 @@ const INITIAL_TECHNICIANS = [
     id: 'tech-3',
     displayName: 'Dante "Tubero" Sumalpong',
     initials: 'DS',
+    photoUrl: '',
     avatarBg: 'bg-teal-700',
     category: 'Plumbing & Water',
     baseMunicipality: 'Maramag',
@@ -324,6 +393,7 @@ const INITIAL_TECHNICIANS = [
     id: 'tech-4',
     displayName: 'Bongbong Alcantara',
     initials: 'BA',
+    photoUrl: '',
     avatarBg: 'bg-slate-700',
     category: 'Auto & Motor',
     baseMunicipality: 'Quezon',
@@ -345,6 +415,7 @@ const INITIAL_TECHNICIANS = [
     id: 'tech-5',
     displayName: 'Noli Tampus & Team',
     initials: 'NT',
+    photoUrl: '',
     avatarBg: 'bg-orange-700',
     category: 'Welding & Carpentry',
     baseMunicipality: 'Don Carlos',
@@ -366,6 +437,7 @@ const INITIAL_TECHNICIANS = [
     id: 'tech-6',
     displayName: 'Reynaldo Ocon',
     initials: 'RO',
+    photoUrl: '',
     avatarBg: 'bg-emerald-800',
     category: 'Appliance Repair',
     baseMunicipality: 'Malaybalay City',
@@ -520,6 +592,25 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
   );
 }
 
+function TechAvatar({ tech, sizeClass = 'w-11 h-11 text-sm' }) {
+  if (tech.photoUrl) {
+    return (
+      <img
+        src={tech.photoUrl}
+        alt={tech.displayName}
+        className={`${sizeClass} rounded-xl object-cover shrink-0 shadow-xs border border-stone-200`}
+      />
+    );
+  }
+  return (
+    <div
+      className={`${sizeClass} rounded-xl ${tech.avatarBg || 'bg-emerald-700'} text-white font-black flex items-center justify-center shrink-0 shadow-xs`}
+    >
+      {tech.initials}
+    </div>
+  );
+}
+
 // ============================================================================
 // MAIN APPLICATION COMPONENT: TRABAHONOW BUKIDNON (MOBILE + DESKTOP RESPONSIVE)
 // ============================================================================
@@ -666,6 +757,7 @@ export default function App() {
 
   const [proForm, setProForm] = useState({
     displayName: '',
+    photoUrl: '',
     category: 'Aircon & Ref',
     baseMunicipality: 'Quezon',
     baseBarangay: '',
@@ -1089,6 +1181,43 @@ export default function App() {
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
+  const handlePhotoFileChange = (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      triggerToast('Palihug pag-pili og image file (JPG, PNG, WebP).');
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const maxSide = 360;
+        let { width, height } = img;
+        if (width > height && width > maxSide) {
+          height = Math.round((height * maxSide) / width);
+          width = maxSide;
+        } else if (height >= width && height > maxSide) {
+          width = Math.round((width * maxSide) / height);
+          height = maxSide;
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (ctx) {
+          ctx.drawImage(img, 0, 0, width, height);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.82);
+          setProForm((prev) => ({ ...prev, photoUrl: dataUrl }));
+          triggerToast('Na-upload na imong profile photo!');
+        }
+      };
+      img.src = String(reader.result || '');
+    };
+    reader.readAsDataURL(file);
+  };
+
   const openBookingModal = (tech) => {
     setBookingForm((prev) => ({
       ...prev,
@@ -1446,6 +1575,7 @@ export default function App() {
       id: `tech-${Date.now()}`,
       displayName: cleanName,
       initials: initials || 'TN',
+      photoUrl: proForm.photoUrl || '',
       avatarBg: 'bg-emerald-800',
       category: proForm.category,
       baseMunicipality: proForm.baseMunicipality,
@@ -1474,6 +1604,7 @@ export default function App() {
     setTechnicians((prev) => [newPro, ...prev]);
     setProForm({
       displayName: '',
+      photoUrl: '',
       category: 'Aircon & Ref',
       baseMunicipality: 'Quezon',
       baseBarangay: '',
@@ -1504,6 +1635,27 @@ export default function App() {
       containsBadWords(jobForm.title, jobForm.companyName, jobForm.payRate, jobForm.barangay)
     ) {
       triggerToast('Palihug gamita ang limpyo ug matinahuron nga pulong.');
+      return;
+    }
+    if (
+      !hasMeaningfulWords(jobForm.title, 3) ||
+      !hasMeaningfulWords(jobForm.companyName, 3)
+    ) {
+      triggerToast(
+        'Palihug isulat ang tinuod nga job title ug shop/employer name (dili numero o random text).'
+      );
+      return;
+    }
+    if (jobForm.barangay.trim() && !hasMeaningfulWords(jobForm.barangay, 3)) {
+      triggerToast('Palihug ilagay ang sakto nga barangay o sitio.');
+      return;
+    }
+    if (!/\d/.test(jobForm.payRate)) {
+      triggerToast('Palihug ilagay ang klaro nga rate o sweldo (pananglitan: ₱450 / adlaw).');
+      return;
+    }
+    if (!isValidPhPhone(jobForm.contactPhone)) {
+      triggerToast('Palihug ilagay ang sakto nga 11-digit PH mobile number (e.g., 0917-xxx-xxxx).');
       return;
     }
 
@@ -1564,7 +1716,6 @@ export default function App() {
         return;
       }
 
-      // Outer & inner short-bond (8.5" x 11") border frames
       ctx.fillStyle = '#FFFDF7';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1576,14 +1727,12 @@ export default function App() {
       ctx.lineWidth = 3;
       ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
 
-      // Top dark emerald header banner
       ctx.fillStyle = '#022c22';
       ctx.fillRect(42, 42, canvas.width - 84, 210);
 
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(42, 244, canvas.width - 84, 8);
 
-      // Draw brand badge on left of header
       ctx.save();
       ctx.beginPath();
       ctx.arc(124, 146, 46, 0, Math.PI * 2);
@@ -1626,7 +1775,6 @@ export default function App() {
         208
       );
 
-      // Main headline & trades strip
       ctx.fillStyle = '#064e3b';
       ctx.font = '900 32px sans-serif';
       ctx.fillText('NANGITA OG TRABAHO O TRABAHANTE?', canvas.width / 2, 306);
@@ -1639,7 +1787,6 @@ export default function App() {
         342
       );
 
-      // Left Column Card 1: Para sa mga Kustomer
       ctx.fillStyle = '#ecfdf5';
       ctx.strokeStyle = '#a7f3d0';
       ctx.lineWidth = 2;
@@ -1661,7 +1808,6 @@ export default function App() {
       kY = drawWrappedText(ctx, '✓ Book online o direkta Call / SMS', 88, kY, 362, 23);
       drawWrappedText(ctx, '✓ 100% LIBRE — walay booking fee', 88, kY, 362, 23);
 
-      // Left Column Card 2: Para sa Pros & Negosyo
       ctx.fillStyle = '#fffbeb';
       ctx.strokeStyle = '#fde68a';
       ctx.lineWidth = 2;
@@ -1688,7 +1834,6 @@ export default function App() {
       );
       drawWrappedText(ctx, '✓ I-promote imong tindahan o local promo', 88, pY, 362, 23);
 
-      // Right Column QR Card
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#064e3b';
       ctx.lineWidth = 2.5;
@@ -1737,7 +1882,6 @@ export default function App() {
       ctx.font = '900 17px sans-serif';
       ctx.fillText('trabaho-now.online', qrCenterX, 774);
 
-      // Bottom Footer Banner (fits cleanly inside x: 42..808, width: 766)
       ctx.fillStyle = '#022c22';
       ctx.fillRect(42, 882, canvas.width - 84, 174);
 
@@ -2165,8 +2309,9 @@ export default function App() {
                   {/* Results Header */}
                   <div className="flex items-center justify-between">
                     <h2 className="text-xs sm:text-sm font-extrabold text-slate-700">
-                      Showing <span className="text-emerald-900">{filteredTechnicians.length}</span>{' '}
-                      Pros sa Bukidnon
+                      {t.showingProsPrefix}{' '}
+                      <span className="text-emerald-900">{filteredTechnicians.length}</span>{' '}
+                      {t.showingProsSuffix}
                     </h2>
                     {(selectedMunicipality !== 'All Bukidnon' ||
                       selectedCategory !== 'All Trades' ||
@@ -2208,18 +2353,14 @@ export default function App() {
                             className="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs hover:border-emerald-300 transition-all flex flex-col justify-between space-y-3"
                           >
                             <div className="space-y-2.5">
-                              {/* Top Row: Avatar + Clickable Name/Rating + Availability */}
+                              {/* Top Row: Photo/Avatar + Clickable Name/Rating + Availability */}
                               <div className="flex items-start justify-between gap-2">
                                 <button
                                   type="button"
                                   onClick={() => openProfileModal(tech.id)}
                                   className="flex items-start gap-2.5 text-left group cursor-pointer min-w-0"
                                 >
-                                  <div
-                                    className={`w-11 h-11 rounded-xl ${tech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0 shadow-xs`}
-                                  >
-                                    {tech.initials}
-                                  </div>
+                                  <TechAvatar tech={tech} sizeClass="w-11 h-11 text-sm" />
                                   <div className="min-w-0">
                                     <h3 className="font-extrabold text-sm text-slate-900 group-hover:text-emerald-800 transition-colors truncate">
                                       {tech.displayName}
@@ -2337,7 +2478,7 @@ export default function App() {
                   <div className="bg-white rounded-2xl p-3.5 border border-stone-200/90 shadow-xs space-y-3">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-black uppercase tracking-wider text-emerald-900">
-                        Local Partners sa Bukidnon
+                        {t.localPartnersTitle}
                       </span>
                       {carouselAds.length > 1 && (
                         <div className="flex items-center gap-1">
@@ -2406,15 +2547,10 @@ export default function App() {
 
                   <div className="bg-emerald-950 text-white rounded-2xl p-4 space-y-2.5 shadow-xs">
                     <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">
-                      Skilled Worker?
+                      {t.skilledWorkerTag}
                     </p>
-                    <h3 className="font-extrabold text-sm leading-snug">
-                      I-lista imong serbisyo sa TrabahoNow sulod sa 2 minutos
-                    </h3>
-                    <p className="text-xs text-emerald-200">
-                      Direkta makontak sa mga kustomer sa Quezon, Maramag, Valencia, Malaybalay &amp;
-                      tibuok Bukidnon.
-                    </p>
+                    <h3 className="font-extrabold text-sm leading-snug">{t.workerCtaTitle}</h3>
+                    <p className="text-xs text-emerald-200">{t.workerCtaDesc}</p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('join')}
@@ -2636,8 +2772,52 @@ export default function App() {
                   {t.navJoin} (2 Minutes)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Build your service profile with your starting rate and covered towns across Bukidnon.
+                  Build your service profile with your photo, starting rate, and covered towns across
+                  Bukidnon.
                 </p>
+              </div>
+
+              {/* Profile Photo Upload */}
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 flex items-center gap-3.5">
+                {proForm.photoUrl ? (
+                  <img
+                    src={proForm.photoUrl}
+                    alt="Profile preview"
+                    className="w-16 h-16 rounded-2xl object-cover border border-stone-300 shrink-0"
+                  />
+                ) : (
+                  <div className="w-16 h-16 rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center shrink-0">
+                    <Camera className="w-6 h-6" />
+                  </div>
+                )}
+
+                <div className="flex-1 min-w-0 space-y-1.5">
+                  <p className="text-xs font-extrabold text-slate-800">Profile Photo</p>
+                  <p className="text-[11px] text-slate-500">
+                    Upload a clear photo of yourself or your shop/equipment.
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-xl cursor-pointer">
+                      <Upload className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{proForm.photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePhotoFileChange}
+                        className="hidden"
+                      />
+                    </label>
+                    {proForm.photoUrl && (
+                      <button
+                        type="button"
+                        onClick={() => setProForm((prev) => ({ ...prev, photoUrl: '' }))}
+                        className="px-2.5 py-1.5 bg-stone-200 hover:bg-stone-300 text-slate-700 font-bold text-[11px] rounded-xl cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -2849,11 +3029,7 @@ export default function App() {
             <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[88vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-2">
                 <div className="flex items-center gap-2.5">
-                  <div
-                    className={`w-12 h-12 rounded-xl ${profileTech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0`}
-                  >
-                    {profileTech.initials}
-                  </div>
+                  <TechAvatar tech={profileTech} sizeClass="w-12 h-12 text-sm" />
                   <div>
                     <h3 className="font-extrabold text-base text-slate-900">
                       {profileTech.displayName}
