@@ -349,6 +349,35 @@ const buildInitialJobsCompleted = (seedIndex) => {
   return 10 + ((seedIndex * 11 + 7) % 41);
 };
 
+// Ensures cached or initial dummy profiles stay within 10..50 jobs and 5..10 reviews
+const normalizeDummyProStats = (pro, index) => {
+  const seedNum = Number(String(pro?.id || '').replace(/\D/g, '')) || index + 1;
+  const fallbackJobs = buildInitialJobsCompleted(seedNum);
+  const currentJobs = Number(pro?.jobsCompleted);
+  const normalizedJobs =
+    Number.isFinite(currentJobs) && currentJobs >= 10 && currentJobs <= 50
+      ? currentJobs
+      : fallbackJobs;
+
+  const existingReviews = Array.isArray(pro?.reviews) ? pro.reviews : [];
+  const targetMinReviews = 5 + ((seedNum * 3 + 2) % 6);
+  let normalizedReviews = existingReviews;
+
+  if (existingReviews.length < 5) {
+    const seeded = buildInitialReviews(
+      seedNum,
+      existingReviews[0] || null
+    ).slice(0, targetMinReviews);
+    normalizedReviews = seeded;
+  }
+
+  return {
+    ...pro,
+    jobsCompleted: normalizedJobs,
+    reviews: normalizedReviews
+  };
+};
+
 const BUKIDNON_MUNICIPALITIES = [
   'All Bukidnon',
   'Quezon',
@@ -699,12 +728,14 @@ export default function App() {
       const saved = localStorage.getItem(PROS_STORAGE_KEY);
       if (saved) {
         const parsed = JSON.parse(saved);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((pro, idx) => normalizeDummyProStats(pro, idx));
+        }
       }
     } catch {
       // Ignore storage errors
     }
-    return INITIAL_TECHNICIANS;
+    return INITIAL_TECHNICIANS.map((pro, idx) => normalizeDummyProStats(pro, idx));
   });
 
   const [bookings, setBookings] = useState(() => {
