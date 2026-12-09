@@ -54,6 +54,7 @@ const ADMIN_PIN = '2026';
 const ADMIN_SECRET_SLUG = 'stfyou2026';
 const OWNER_GCASH_NUMBER = '0995-779-1723';
 const APP_URL = 'https://trabaho-now.online';
+const APK_DOWNLOAD_URL = '/TrabahoNow.apk';
 const QR_IMAGE_URL =
   'https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=022c22&bgcolor=ffffff&data=https%3A%2F%2Ftrabaho-now.online';
 
@@ -80,6 +81,8 @@ const ADS_STORAGE_KEY = 'trabahonow_local_ads_v1';
 const PROS_STORAGE_KEY = 'trabahonow_pros_v1';
 const BOOKINGS_STORAGE_KEY = 'trabahonow_bookings_v1';
 const JOBS_STORAGE_KEY = 'trabahonow_hiring_posts_v1';
+const FONT_SCALE_STORAGE_KEY = 'trabahonow_font_scale_v1';
+const FONT_SCALE_STEPS = [0.85, 0.92, 1, 1.12, 1.25, 1.38];
 
 const mapDbRowToAd = (row) => ({
   id: row.id,
@@ -845,6 +848,16 @@ export default function App() {
   const [language, setLanguage] = useState('bisaya');
   const t = TRANSLATIONS[language] || TRANSLATIONS.bisaya;
 
+  const [contentFontScale, setContentFontScale] = useState(() => {
+    try {
+      const saved = parseFloat(localStorage.getItem(FONT_SCALE_STORAGE_KEY) || '');
+      if (FONT_SCALE_STEPS.includes(saved)) return saved;
+    } catch {
+      // Ignore storage errors
+    }
+    return 1;
+  });
+
   const [technicians, setTechnicians] = useState(() => {
     try {
       const saved = localStorage.getItem(PROS_STORAGE_KEY);
@@ -954,7 +967,7 @@ export default function App() {
   const adTouchStartX = useRef(null);
 
   const [deferredPrompt, setDeferredPrompt] = useState(null);
-  const [showInstallBanner, setShowInstallBanner] = useState(false);
+  const [showInstallBanner, setShowInstallBanner] = useState(true);
   const [showInstallGuide, setShowInstallGuide] = useState(false);
   const [isIosDevice, setIsIosDevice] = useState(false);
 
@@ -1046,9 +1059,38 @@ export default function App() {
     try {
       localStorage.setItem(JOBS_STORAGE_KEY, JSON.stringify(hiringPosts));
     } catch {
-      // Ignore storage quota errors
+      // Ignore storage errors
     }
   }, [hiringPosts]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(FONT_SCALE_STORAGE_KEY, String(contentFontScale));
+    } catch {
+      // Ignore storage errors
+    }
+  }, [contentFontScale]);
+
+  const currentFontStepIndex = useMemo(() => {
+    const idx = FONT_SCALE_STEPS.indexOf(contentFontScale);
+    return idx === -1 ? FONT_SCALE_STEPS.indexOf(1) : idx;
+  }, [contentFontScale]);
+
+  const handleDecreaseFontSize = () => {
+    if (currentFontStepIndex > 0) {
+      setContentFontScale(FONT_SCALE_STEPS[currentFontStepIndex - 1]);
+    }
+  };
+
+  const handleIncreaseFontSize = () => {
+    if (currentFontStepIndex < FONT_SCALE_STEPS.length - 1) {
+      setContentFontScale(FONT_SCALE_STEPS[currentFontStepIndex + 1]);
+    }
+  };
+
+  const handleResetFontSize = () => {
+    setContentFontScale(1);
+  };
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
@@ -1162,14 +1204,20 @@ export default function App() {
     const ua = window.navigator.userAgent || '';
     const ios = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
     setIsIosDevice(ios);
-    if (ios) {
-      setShowInstallBanner(true);
+
+    const isStandalone =
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+    if (isStandalone) {
+      setShowInstallBanner(false);
     }
 
     const handleBeforeInstall = (e) => {
       e.preventDefault();
       setDeferredPrompt(e);
-      setShowInstallBanner(true);
+      if (!isStandalone) {
+        setShowInstallBanner(true);
+      }
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall);
@@ -1411,20 +1459,22 @@ export default function App() {
     triggerToast('Signed out of TrabahoNow.');
   };
 
-  const handleInstallApp = async () => {
-    if (deferredPrompt) {
-      try {
-        deferredPrompt.prompt();
-        const choice = await deferredPrompt.userChoice;
-        if (choice && choice.outcome === 'accepted') {
-          setDeferredPrompt(null);
-          setShowInstallBanner(false);
-        }
-      } catch {
-        setShowInstallGuide(true);
+  const handleInstallApp = () => {
+    setShowInstallGuide(true);
+  };
+
+  const handleBrowserPromptInstall = async () => {
+    if (!deferredPrompt) return;
+    try {
+      deferredPrompt.prompt();
+      const choice = await deferredPrompt.userChoice;
+      if (choice && choice.outcome === 'accepted') {
+        setDeferredPrompt(null);
+        setShowInstallBanner(false);
+        setShowInstallGuide(false);
       }
-    } else {
-      setShowInstallGuide(true);
+    } catch {
+      triggerToast('Gamita ang browser menu (⋮) → Install App.');
     }
   };
 
@@ -2434,6 +2484,51 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-stone-100 font-sans text-slate-900 flex flex-col">
+      <style>{`
+        .trabahonow-scalable-content {
+          font-size: calc(1rem * var(--content-scale, 1));
+        }
+        .trabahonow-scalable-content .text-\\[10px\\] {
+          font-size: calc(10px * var(--content-scale, 1)) !important;
+          line-height: 1.35 !important;
+        }
+        .trabahonow-scalable-content .text-\\[11px\\] {
+          font-size: calc(11px * var(--content-scale, 1)) !important;
+          line-height: 1.4 !important;
+        }
+        .trabahonow-scalable-content .text-xs {
+          font-size: calc(0.75rem * var(--content-scale, 1)) !important;
+          line-height: 1.45 !important;
+        }
+        .trabahonow-scalable-content .text-sm {
+          font-size: calc(0.875rem * var(--content-scale, 1)) !important;
+          line-height: 1.45 !important;
+        }
+        .trabahonow-scalable-content .text-base {
+          font-size: calc(1rem * var(--content-scale, 1)) !important;
+          line-height: 1.5 !important;
+        }
+        .trabahonow-scalable-content .text-lg {
+          font-size: calc(1.125rem * var(--content-scale, 1)) !important;
+          line-height: 1.45 !important;
+        }
+        @media print {
+          body * { visibility: hidden; }
+          #short-bond-flyer-print, #short-bond-flyer-print * { visibility: visible; }
+          #short-bond-flyer-print {
+            position: fixed;
+            inset: 0;
+            width: 8.5in;
+            height: 11in;
+            margin: 0 auto;
+            padding: 0.35in;
+            background: #FFFDF7 !important;
+            -webkit-print-color-adjust: exact;
+            print-color-adjust: exact;
+          }
+        }
+      `}</style>
+
       <div className="w-full min-h-screen bg-stone-50 flex flex-col relative pb-20 lg:pb-0">
         {/* Toast Banner */}
         {toastMessage && (
@@ -2444,32 +2539,34 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            TOP BRAND HEADER (MOBILE COMPACT + DESKTOP WIDE NAVIGATION)
+            TOP HEADER (RESPONSIVE DESKTOP + MOBILE)
            ==================================================================== */}
-        <header className="bg-emerald-950 text-white sticky top-0 z-30 shadow-md">
-          <div className="max-w-6xl mx-auto px-4 lg:px-6 pt-3 pb-3 flex items-center justify-between gap-3">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <button
-                type="button"
-                onClick={() => setActiveTab('directory')}
-                className="flex items-center gap-2.5 text-left cursor-pointer min-w-0"
-              >
-                <TrabahoNowLogo className="w-10 h-10 shrink-0" />
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <span className="font-black text-lg lg:text-xl tracking-tight leading-none">
-                      Trabaho<span className="text-amber-400">Now</span>
-                    </span>
-                    <span className="bg-amber-400/20 text-amber-300 text-[10px] font-bold px-1.5 py-0.5 rounded uppercase">
-                      Bukidnon
-                    </span>
-                  </div>
-                  <p className="text-[11px] text-emerald-200/90 truncate mt-0.5">{t.subtitle}</p>
+        <header className="bg-emerald-950 text-white sticky top-0 z-30 shadow-md border-b border-emerald-900">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            {/* Brand */}
+            <button
+              type="button"
+              onClick={() => setActiveTab('directory')}
+              className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+            >
+              <TrabahoNowLogo className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
+              <div>
+                <div className="flex items-center gap-1.5">
+                  <span className="font-black text-base sm:text-lg tracking-tight leading-none">
+                    Trabaho<span className="text-amber-400">Now</span>
+                  </span>
+                  <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">
+                    Bukidnon
+                  </span>
                 </div>
-              </button>
-            </div>
+                <p className="text-[11px] text-emerald-200 leading-tight hidden sm:block">
+                  {t.subtitle}
+                </p>
+              </div>
+            </button>
 
-            <nav className="hidden lg:flex items-center gap-1.5 bg-emerald-900/70 p-1 rounded-xl border border-emerald-800/80">
+            {/* Desktop Navigation Pills */}
+            <nav className="hidden lg:flex items-center bg-emerald-900/75 border border-emerald-800/80 rounded-full p-1 gap-1">
               {navItems.map((item) => {
                 const IconComp = item.icon;
                 const active = activeTab === item.id;
@@ -2478,16 +2575,22 @@ export default function App() {
                     key={item.id}
                     type="button"
                     onClick={() => setActiveTab(item.id)}
-                    className={`relative px-3.5 py-1.5 rounded-lg text-xs font-extrabold flex items-center gap-1.5 transition-all cursor-pointer ${
+                    className={`relative flex items-center gap-1.5 px-4 py-1.5 rounded-full text-xs font-extrabold transition-all cursor-pointer ${
                       active
                         ? 'bg-amber-400 text-emerald-950 shadow-xs'
-                        : 'text-emerald-100 hover:bg-emerald-800/80'
+                        : 'text-emerald-100 hover:bg-emerald-800/70'
                     }`}
                   >
                     <IconComp className="w-3.5 h-3.5" />
                     <span>{item.label}</span>
                     {item.badge > 0 && (
-                      <span className="bg-emerald-950 text-amber-300 text-[10px] font-black px-1.5 py-0.2 rounded-full">
+                      <span
+                        className={`text-[10px] font-black px-1.5 py-0.2 rounded-full ${
+                          active
+                            ? 'bg-emerald-950 text-amber-300'
+                            : 'bg-amber-400 text-emerald-950'
+                        }`}
+                      >
                         {item.badge}
                       </span>
                     )}
@@ -2496,19 +2599,20 @@ export default function App() {
               })}
             </nav>
 
-            <div className="flex items-center gap-1.5 shrink-0">
+            {/* Right Controls: Login / User & QR Flyer */}
+            <div className="flex items-center gap-2">
               {currentUser ? (
                 <button
                   type="button"
                   onClick={handleLogout}
                   title="Sign out"
-                  className="bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-2.5 py-1.5 rounded-xl text-[11px] font-bold flex items-center gap-1 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
                 >
-                  <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  <span className="max-w-[76px] truncate">
-                    {currentUser.name || t.account}
+                  <User className="w-3.5 h-3.5 text-amber-400" />
+                  <span className="max-w-[90px] sm:max-w-[130px] truncate">
+                    {currentUser.name}
                   </span>
-                  <LogOut className="w-3 h-3 text-emerald-300" />
+                  <LogOut className="w-3.5 h-3.5 text-emerald-300" />
                 </button>
               ) : (
                 <button
@@ -2516,91 +2620,123 @@ export default function App() {
                   onClick={() => {
                     setAuthError('');
                     setAuthStep('choose');
+                    setAuthMode('login');
                     setShowAuthModal(true);
                   }}
-                  className="bg-amber-400 hover:bg-amber-300 text-emerald-950 px-2.5 py-1.5 rounded-xl text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
+                  className="inline-flex items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
                 >
-                  <LogIn className="w-3.5 h-3.5" />
+                  <LogIn className="w-3.5 h-3.5 text-amber-400" />
                   <span>{t.login}</span>
                 </button>
               )}
 
               <button
                 type="button"
-                onClick={() => {
-                  setQrTab('scan');
-                  setShowQrModal(true);
-                }}
-                title="QR Code & Short Bond Flyer"
-                className="bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-amber-300 p-2 rounded-xl transition-colors cursor-pointer"
+                onClick={() => setShowQrModal(true)}
+                title="Share QR & Short Bond Flyer"
+                className="p-2 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-amber-400 rounded-full cursor-pointer"
               >
                 <QrCode className="w-4 h-4" />
               </button>
             </div>
           </div>
 
-          {/* Language Selector Bar */}
+          {/* Language Bar + Content Font Size Controls (-A / +A) */}
           <div className="bg-emerald-900/90 border-t border-emerald-800/80">
-            <div className="max-w-6xl mx-auto px-4 lg:px-6 py-1.5 flex items-center justify-between gap-2 overflow-x-auto no-scrollbar">
-              <span className="text-[10px] font-extrabold tracking-wider text-emerald-200 uppercase flex items-center gap-1 shrink-0">
-                <Globe className="w-3 h-3 text-amber-400" />
-                {t.langLabel}
-              </span>
-              <div className="flex items-center gap-1 shrink-0">
-                {[
-                  { id: 'bisaya', label: 'Bisaya' },
-                  { id: 'ilonggo', label: 'Ilonggo' },
-                  { id: 'maranao', label: 'Maranaw' },
-                  { id: 'tagalog', label: 'Tagalog' },
-                  { id: 'english', label: 'English' }
-                ].map((lang) => (
-                  <button
-                    key={lang.id}
-                    type="button"
-                    onClick={() => setLanguage(lang.id)}
-                    className={`px-2 py-0.5 rounded-md text-[10px] font-extrabold transition-colors cursor-pointer ${
-                      language === lang.id
-                        ? 'bg-amber-400 text-emerald-950'
-                        : 'text-emerald-100 hover:bg-emerald-800'
-                    }`}
-                  >
-                    {lang.label}
-                  </button>
-                ))}
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 overflow-x-auto min-w-0">
+                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-200 shrink-0">
+                  <Globe className="w-3.5 h-3.5 text-amber-400" />
+                  <span>{t.langLabel}</span>
+                </span>
+                <div className="flex items-center gap-1 shrink-0">
+                  {[
+                    { id: 'bisaya', label: 'Bisaya' },
+                    { id: 'ilonggo', label: 'Ilonggo' },
+                    { id: 'maranao', label: 'Maranaw' },
+                    { id: 'tagalog', label: 'Tagalog' },
+                    { id: 'english', label: 'English' }
+                  ].map((langItem) => (
+                    <button
+                      key={langItem.id}
+                      type="button"
+                      onClick={() => setLanguage(langItem.id)}
+                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
+                        language === langItem.id
+                          ? 'bg-amber-400 text-emerald-950'
+                          : 'text-emerald-100 hover:bg-emerald-800'
+                      }`}
+                    >
+                      {langItem.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div
+                className="flex items-center gap-1 bg-emerald-950/65 border border-emerald-800 rounded-full px-1.5 py-0.5 shrink-0"
+                aria-label="Adjust content font size"
+              >
+                <button
+                  type="button"
+                  onClick={handleDecreaseFontSize}
+                  disabled={currentFontStepIndex <= 0}
+                  title="Decrease content font size"
+                  className="px-2 py-0.5 rounded-full text-[11px] font-black text-emerald-100 hover:bg-emerald-800 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  -A
+                </button>
+                <button
+                  type="button"
+                  onClick={handleResetFontSize}
+                  title="Reset content font size to 100%"
+                  className="px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 hover:text-amber-200 cursor-pointer"
+                >
+                  {Math.round(contentFontScale * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={handleIncreaseFontSize}
+                  disabled={currentFontStepIndex >= FONT_SCALE_STEPS.length - 1}
+                  title="Increase content font size"
+                  className="px-2 py-0.5 rounded-full text-[11px] font-black text-emerald-100 hover:bg-emerald-800 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                >
+                  +A
+                </button>
               </div>
             </div>
           </div>
         </header>
 
-        {/* Optional PWA Install Banner */}
+        {/* ====================================================================
+            INSTALL APP / ANDROID APK BANNER
+           ==================================================================== */}
         {showInstallBanner && (
           <div className="bg-amber-400 text-emerald-950 border-b border-amber-500/40">
-            <div className="max-w-6xl mx-auto px-4 lg:px-6 py-2 flex items-center justify-between gap-2 text-xs">
-              <div className="flex items-center gap-2 min-w-0">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs font-extrabold min-w-0">
                 <Download className="w-4 h-4 shrink-0" />
-                <span className="font-extrabold truncate">
-                  {isIosDevice
-                    ? 'I-add ang TrabahoNow sa Home Screen (Share → Add to Home Screen)'
-                    : 'I-install ang TrabahoNow App para mas paspas ablihan!'}
+                <span className="truncate">
+                  {language === 'english'
+                    ? 'Install the TrabahoNow App (Android APK or Home Screen) for faster access!'
+                    : 'I-install ang TrabahoNow App (Android APK o Home Screen) para mas paspas ablihan!'}
                 </span>
               </div>
-              <div className="flex items-center gap-1.5 shrink-0">
-                {!isIosDevice && (
-                  <button
-                    type="button"
-                    onClick={handleInstallApp}
-                    className="bg-emerald-950 text-amber-300 font-extrabold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer"
-                  >
-                    Install
-                  </button>
-                )}
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleInstallApp}
+                  className="bg-emerald-950 hover:bg-emerald-900 text-white text-[11px] font-extrabold px-3 py-1 rounded-lg cursor-pointer"
+                >
+                  Install / APK
+                </button>
                 <button
                   type="button"
                   onClick={() => setShowInstallBanner(false)}
-                  className="p-1 text-emerald-950/70 hover:text-emerald-950 cursor-pointer"
                   aria-label="Dismiss install banner"
+                  className="text-emerald-950/70 hover:text-emerald-950 p-1 cursor-pointer"
                 >
-                  <X className="w-3.5 h-3.5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
@@ -2608,25 +2744,30 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MAIN CONTENT AREA
+            MAIN CONTENT CONTAINER
            ==================================================================== */}
-        <main className="flex-1 w-full max-w-6xl mx-auto px-4 lg:px-6 py-4 lg:py-6 space-y-5">
-          {/* TAB 1: MICRO-JOBS DIRECTORY */}
+        <main
+          style={{ '--content-scale': contentFontScale }}
+          className="trabahonow-scalable-content flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5"
+        >
+          {/* ==================================================================
+              TAB 1: MICRO-JOBS / LOCAL PROS DIRECTORY
+             ================================================================== */}
           {activeTab === 'directory' && (
             <>
-              <div className="bg-white rounded-2xl p-3 lg:p-4 border border-stone-200/90 shadow-xs space-y-3">
-                <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-                  <div className="flex items-center gap-2 flex-1 bg-stone-50 border border-stone-200 rounded-xl px-3 py-2">
-                    <MapPin className="w-4 h-4 text-emerald-700 shrink-0" />
+              {/* Search & Filter Panel */}
+              <section className="bg-white rounded-3xl border border-stone-200/90 shadow-xs p-4 space-y-3">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                  <div className="relative flex-1">
+                    <MapPin className="w-4 h-4 text-emerald-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                     <select
                       value={selectedMunicipality}
                       onChange={(e) => setSelectedMunicipality(e.target.value)}
-                      aria-label="Select Municipality in Bukidnon"
-                      className="w-full bg-transparent text-xs sm:text-sm font-bold text-slate-800 focus:outline-none cursor-pointer"
+                      className="w-full pl-9 pr-8 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer"
                     >
                       {BUKIDNON_MUNICIPALITIES.map((town) => (
                         <option key={town} value={town}>
-                          {town === 'All Bukidnon' ? t.allLgus : `${town}, Bukidnon`}
+                          {town === 'All Bukidnon' ? t.allLgus : town}
                         </option>
                       ))}
                     </select>
@@ -2635,149 +2776,158 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => setVerifiedOnly((prev) => !prev)}
-                    className={`px-3 py-2 rounded-xl text-xs font-extrabold border flex items-center justify-center gap-1.5 transition-all shrink-0 cursor-pointer ${
+                    className={`inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-2xl border text-xs font-extrabold transition-all cursor-pointer shrink-0 ${
                       verifiedOnly
-                        ? 'bg-emerald-800 text-white border-emerald-800'
-                        : 'bg-stone-50 text-slate-700 border-stone-200 hover:bg-stone-100'
+                        ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                        : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
                     }`}
                   >
-                    <ShieldCheck className="w-4 h-4 text-amber-400" />
+                    <ShieldCheck
+                      className={`w-4 h-4 ${verifiedOnly ? 'text-amber-300' : 'text-amber-500'}`}
+                    />
                     <span>{t.verifiedId}</span>
                   </button>
                 </div>
 
+                {/* Search Input */}
                 <div className="relative">
-                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder={t.searchPlaceholder}
-                    className="w-full pl-9 pr-4 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs sm:text-sm text-slate-800 placeholder:text-slate-400 focus:outline-none focus:border-emerald-600"
+                    className="w-full pl-10 pr-9 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                   />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
 
-                <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+                {/* Category Filter Pills */}
+                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
                   {SERVICE_CATEGORIES.map((cat) => {
                     const IconComp = cat.icon;
-                    const isSelected = selectedCategory === cat.id;
+                    const active = selectedCategory === cat.id;
                     return (
                       <button
                         key={cat.id}
                         type="button"
                         onClick={() => setSelectedCategory(cat.id)}
-                        className={`px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1.5 whitespace-nowrap transition-all shrink-0 cursor-pointer ${
-                          isSelected
-                            ? 'bg-emerald-800 text-white shadow-xs'
-                            : 'bg-stone-100 text-slate-700 hover:bg-stone-200'
+                        className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
+                          active
+                            ? 'bg-emerald-900 text-white shadow-xs'
+                            : 'bg-stone-100 text-slate-700 hover:bg-stone-200/80'
                         }`}
                       >
-                        <IconComp className="w-3.5 h-3.5" />
+                        <IconComp
+                          className={`w-3.5 h-3.5 ${active ? 'text-amber-400' : 'text-slate-500'}`}
+                        />
                         <span>{cat.label}</span>
                       </button>
                     );
                   })}
                 </div>
-              </div>
+              </section>
 
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-                <div className="lg:col-span-8 space-y-4">
-                  <div className="lg:hidden">
-                    {activeCarouselAd ? (
-                      <div
-                        onTouchStart={(e) => {
-                          adTouchStartX.current = e.touches[0]?.clientX ?? null;
-                        }}
-                        onTouchEnd={(e) => {
-                          if (adTouchStartX.current === null) return;
-                          const endX = e.changedTouches[0]?.clientX ?? adTouchStartX.current;
-                          const delta = adTouchStartX.current - endX;
-                          if (Math.abs(delta) > 40 && carouselAds.length > 1) {
-                            setActiveAdIndex((prev) =>
-                              delta > 0
-                                ? (prev + 1) % carouselAds.length
-                                : (prev - 1 + carouselAds.length) % carouselAds.length
-                            );
-                          }
-                          adTouchStartX.current = null;
-                        }}
-                        className="space-y-2"
+              {/* Mobile-Only Local Partners Carousel */}
+              <section
+                className="lg:hidden bg-white rounded-3xl border border-stone-200 p-4 space-y-3"
+                onTouchStart={(e) => {
+                  adTouchStartX.current = e.touches[0]?.clientX ?? null;
+                }}
+                onTouchEnd={(e) => {
+                  if (adTouchStartX.current === null || carouselAds.length <= 1) return;
+                  const diff = (e.changedTouches[0]?.clientX ?? 0) - adTouchStartX.current;
+                  if (Math.abs(diff) > 40) {
+                    setActiveAdIndex((prev) =>
+                      diff < 0
+                        ? (prev + 1) % carouselAds.length
+                        : (prev - 1 + carouselAds.length) % carouselAds.length
+                    );
+                  }
+                  adTouchStartX.current = null;
+                }}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-black uppercase tracking-wider text-emerald-900">
+                    {t.localPartnersTitle}
+                  </span>
+                  {carouselAds.length > 1 && (
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveAdIndex(
+                            (prev) => (prev - 1 + carouselAds.length) % carouselAds.length
+                          )
+                        }
+                        className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-700 cursor-pointer"
                       >
-                        {renderAdCard(activeCarouselAd)}
-                        <div className="flex items-center justify-between gap-2 pt-0.5">
-                          <div className="w-20 hidden sm:block" />
-                          {carouselAds.length > 1 ? (
-                            <div className="flex items-center justify-center gap-2 mx-auto">
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setActiveAdIndex(
-                                    (prev) => (prev - 1 + carouselAds.length) % carouselAds.length
-                                  )
-                                }
-                                className="p-1 rounded-full bg-white border border-stone-200 text-slate-600 cursor-pointer"
-                                aria-label="Previous ad"
-                              >
-                                <ChevronLeft className="w-3.5 h-3.5" />
-                              </button>
-                              <div className="flex items-center gap-1.5">
-                                {carouselAds.map((adItem, idx) => (
-                                  <button
-                                    key={adItem.id}
-                                    type="button"
-                                    onClick={() => setActiveAdIndex(idx)}
-                                    aria-label={`Ad ${idx + 1}`}
-                                    className={`h-2 rounded-full transition-all cursor-pointer ${
-                                      idx === activeAdIndex % carouselAds.length
-                                        ? 'w-5 bg-emerald-800'
-                                        : 'w-2 bg-stone-300'
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setActiveAdIndex((prev) => (prev + 1) % carouselAds.length)
-                                }
-                                className="p-1 rounded-full bg-white border border-stone-200 text-slate-600 cursor-pointer"
-                                aria-label="Next ad"
-                              >
-                                <ChevronRight className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          ) : (
-                            <div />
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setShowAdModal(true)}
-                            className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 hover:underline cursor-pointer shrink-0 ml-auto"
-                          >
-                            {t.postBusinessAd}
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-3 flex items-center justify-between text-xs">
-                        <span className="font-semibold text-slate-700">
-                          Promote your local shop in Bukidnon
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setShowAdModal(true)}
-                          className="font-extrabold text-emerald-800 hover:underline cursor-pointer"
-                        >
-                          {t.postBusinessAd}
-                        </button>
-                      </div>
-                    )}
-                  </div>
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setActiveAdIndex((prev) => (prev + 1) % carouselAds.length)
+                        }
+                        className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-700 cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
 
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-xs sm:text-sm font-extrabold text-slate-700">
+                {activeCarouselAd ? (
+                  renderAdCard(activeCarouselAd)
+                ) : (
+                  <p className="text-xs text-slate-500 text-center py-3">
+                    No active local ads yet.
+                  </p>
+                )}
+
+                {carouselAds.length > 1 && (
+                  <div className="flex items-center justify-center gap-1.5">
+                    {carouselAds.map((ad, idx) => (
+                      <button
+                        key={ad.id}
+                        type="button"
+                        aria-label={`Show ad ${idx + 1}`}
+                        onClick={() => setActiveAdIndex(idx)}
+                        className={`h-2 rounded-full transition-all cursor-pointer ${
+                          idx === activeAdIndex % carouselAds.length
+                            ? 'w-6 bg-emerald-800'
+                            : 'w-2 bg-stone-300'
+                        }`}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                <button
+                  type="button"
+                  onClick={() => setShowAdModal(true)}
+                  className="w-full py-2 bg-stone-50 hover:bg-amber-50 border border-stone-200 hover:border-amber-300 text-emerald-900 font-extrabold text-xs rounded-xl transition-colors cursor-pointer"
+                >
+                  {t.postBusinessAd}
+                </button>
+              </section>
+
+              {/* Main 2-Column Layout: Pro Cards + Desktop Sidebar */}
+              <div className="flex flex-col lg:flex-row items-start gap-6">
+                {/* Left: Directory Grid */}
+                <div className="flex-1 w-full space-y-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-extrabold text-slate-800">
                       {t.showingProsPrefix}{' '}
-                      <span className="text-emerald-900">{filteredTechnicians.length}</span>{' '}
+                      <span className="text-emerald-800">{filteredTechnicians.length}</span>{' '}
                       {t.showingProsSuffix}
                     </h2>
                     {(selectedMunicipality !== 'All Bukidnon' ||
@@ -2792,7 +2942,7 @@ export default function App() {
                           setVerifiedOnly(false);
                           setSearchQuery('');
                         }}
-                        className="text-xs font-bold text-emerald-800 hover:underline cursor-pointer"
+                        className="text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer"
                       >
                         Reset filters
                       </button>
@@ -2800,101 +2950,115 @@ export default function App() {
                   </div>
 
                   {filteredTechnicians.length === 0 ? (
-                    <div className="bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-2">
+                    <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center space-y-2">
                       <p className="font-extrabold text-sm text-slate-800">
                         Walay nakit-an nga Pro sa imong filter.
                       </p>
                       <p className="text-xs text-slate-500">
-                        Sulayi pag-pili og &quot;All Bukidnon&quot; o &quot;All Trades&quot;.
+                        Sulayi pag-usab sa laing lungsod o i-click ang Reset filters.
                       </p>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       {filteredTechnicians.map((tech) => {
-                        const latestReview =
-                          tech.reviews && tech.reviews.length > 0 ? tech.reviews[0] : null;
-                        const reviewCount = (tech.reviews || []).length;
+                        const reviewCount = Array.isArray(tech.reviews) ? tech.reviews.length : 0;
+                        const topReview = reviewCount > 0 ? tech.reviews[0] : null;
                         return (
-                          <div
+                          <article
                             key={tech.id}
-                            className="bg-white rounded-2xl p-4 border border-stone-200/90 shadow-xs hover:border-emerald-300 transition-all flex flex-col justify-between space-y-3"
+                            className="bg-white rounded-3xl border border-stone-200/90 p-4 shadow-xs hover:shadow-md transition-shadow flex flex-col justify-between gap-3.5"
                           >
-                            <div className="space-y-2.5">
+                            <div className="space-y-3">
+                              {/* Top Row */}
                               <div className="flex items-start justify-between gap-2">
-                                <button
-                                  type="button"
-                                  onClick={() => openProfileModal(tech.id)}
-                                  className="flex items-start gap-2.5 text-left group cursor-pointer min-w-0"
-                                >
-                                  <TechAvatar tech={tech} sizeClass="w-11 h-11 text-sm" />
+                                <div className="flex items-start gap-3 min-w-0">
+                                  <button
+                                    type="button"
+                                    onClick={() => openProfileModal(tech.id)}
+                                    className="cursor-pointer shrink-0"
+                                  >
+                                    <TechAvatar tech={tech} sizeClass="w-12 h-12 text-sm" />
+                                  </button>
                                   <div className="min-w-0">
-                                    <h3 className="font-extrabold text-sm text-slate-900 group-hover:text-emerald-800 transition-colors truncate">
+                                    <button
+                                      type="button"
+                                      onClick={() => openProfileModal(tech.id)}
+                                      className="font-extrabold text-sm text-slate-900 hover:text-emerald-800 text-left truncate block max-w-full cursor-pointer"
+                                    >
                                       {tech.displayName}
-                                    </h3>
-                                    <p className="text-xs font-bold text-emerald-800 truncate">
+                                    </button>
+                                    <p className="text-xs font-bold text-emerald-800">
                                       {tech.category}
                                     </p>
-                                    <div className="flex items-center gap-1.5 mt-0.5 text-[11px] font-bold text-slate-600">
-                                      <span className="inline-flex items-center gap-0.5 text-amber-600">
+                                    <div className="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11px] text-slate-600 mt-0.5">
+                                      <span className="inline-flex items-center gap-0.5 font-extrabold text-amber-600">
                                         <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
                                         {tech.rating}
                                       </span>
                                       <span>•</span>
-                                      <span>{tech.jobsCompleted} jobs</span>
-                                      <span>•</span>
-                                      <span className="text-emerald-700 underline decoration-emerald-700/40">
-                                        {reviewCount} {reviewCount === 1 ? 'Review' : 'Reviews'}
+                                      <span className="font-semibold">
+                                        {tech.jobsCompleted} jobs
                                       </span>
+                                      <span>•</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => openProfileModal(tech.id)}
+                                        className="font-bold text-emerald-800 underline underline-offset-2 cursor-pointer"
+                                      >
+                                        {reviewCount} {reviewCount === 1 ? 'Review' : 'Reviews'}
+                                      </button>
                                     </div>
                                   </div>
-                                </button>
+                                </div>
 
                                 <span
-                                  className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap shrink-0 ${
+                                  className={`shrink-0 text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${
                                     tech.availableToday
-                                      ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                      : 'bg-stone-100 text-slate-500 border border-stone-200'
+                                      ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                      : 'bg-stone-100 text-slate-600 border-stone-200'
                                   }`}
                                 >
                                   {tech.availableToday ? `● ${t.availableNow}` : t.busy}
                                 </span>
                               </div>
 
+                              {/* Trust Badges */}
                               <div className="flex flex-wrap items-center gap-1.5">
                                 {tech.verifiedId && (
-                                  <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200/80 px-2 py-0.5 rounded-md text-[10px] font-extrabold">
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-lg">
                                     <ShieldCheck className="w-3 h-3" />
                                     Verified ID
                                   </span>
                                 )}
                                 {tech.tesdaBadge && (
-                                  <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200/80 px-2 py-0.5 rounded-md text-[10px] font-extrabold">
+                                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold text-amber-900 bg-amber-50 border border-amber-200 px-2 py-0.5 rounded-lg">
                                     <Award className="w-3 h-3 text-amber-600" />
                                     {tech.tesdaBadge}
                                   </span>
                                 )}
                               </div>
 
+                              {/* Bio */}
                               <p className="text-xs text-slate-600 leading-relaxed line-clamp-2">
                                 {tech.bio}
                               </p>
 
-                              {latestReview && (
-                                <button
-                                  type="button"
-                                  onClick={() => openProfileModal(tech.id)}
-                                  className="w-full text-left bg-stone-50 hover:bg-emerald-50/50 border border-stone-200/70 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-600 transition-colors cursor-pointer"
-                                >
-                                  <span className="font-bold text-slate-800">
-                                    &ldquo;{getTranslatedReviewText(latestReview, language)}&rdquo;
-                                  </span>{' '}
-                                  <span className="text-slate-400">— {latestReview.author}</span>
-                                </button>
+                              {/* Featured Review */}
+                              {topReview && (
+                                <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-[11px]">
+                                  <p className="font-bold text-slate-800">
+                                    &ldquo;{getTranslatedReviewText(topReview, language)}&rdquo;
+                                  </p>
+                                  <p className="text-slate-500 mt-0.5">— {topReview.author}</p>
+                                </div>
                               )}
+                            </div>
 
-                              <div className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 flex items-center justify-between gap-2">
+                            {/* Bottom Rate & Actions */}
+                            <div className="space-y-2.5 pt-1">
+                              <div className="bg-stone-50 border border-stone-200/80 rounded-2xl px-3 py-2 flex items-center justify-between gap-2">
                                 <div>
-                                  <p className="font-extrabold text-xs sm:text-sm text-emerald-900">
+                                  <p className="font-black text-xs text-emerald-950">
                                     {tech.startingRate}
                                   </p>
                                   <p className="text-[10px] text-slate-500">{tech.rateDetail}</p>
@@ -2903,44 +3067,46 @@ export default function App() {
                                   <p className="font-extrabold text-xs text-slate-800">
                                     {tech.baseBarangay}
                                   </p>
-                                  <p className="text-[11px] font-semibold text-slate-500">
+                                  <p className="text-[10px] text-slate-500">
                                     {tech.baseMunicipality}
                                   </p>
                                 </div>
                               </div>
-                            </div>
 
-                            <div className="grid grid-cols-2 gap-2 pt-1">
-                              <button
-                                type="button"
-                                onClick={() => openBookingModal(tech)}
-                                className="py-2 px-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                              >
-                                <Calendar className="w-3.5 h-3.5 text-amber-300" />
-                                <span>{t.bookService}</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setFallbackTech(tech)}
-                                className="py-2 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 transition-colors cursor-pointer"
-                              >
-                                <Phone className="w-3.5 h-3.5 text-emerald-800" />
-                                <span>{t.smsCall}</span>
-                              </button>
+                              <div className="grid grid-cols-2 gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => openBookingModal(tech)}
+                                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <Calendar className="w-3.5 h-3.5 text-amber-300" />
+                                  <span>{t.bookService}</span>
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setFallbackTech(tech)}
+                                  className="py-2.5 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                                >
+                                  <Phone className="w-3.5 h-3.5 text-emerald-800" />
+                                  <span>{t.smsCall}</span>
+                                </button>
+                              </div>
                             </div>
-                          </div>
+                          </article>
                         );
                       })}
                     </div>
                   )}
                 </div>
 
-                <aside className="hidden lg:block lg:col-span-4 space-y-4 sticky top-24">
-                  <div className="bg-white rounded-2xl p-3.5 border border-stone-200/90 shadow-xs space-y-3">
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-black uppercase tracking-wider text-emerald-900">
+                {/* Desktop Right Sidebar */}
+                <aside className="hidden lg:flex flex-col gap-4 w-80 xl:w-96 shrink-0 sticky top-28">
+                  {/* Local Partners Carousel */}
+                  <div className="bg-white rounded-3xl border border-stone-200 p-4 shadow-xs space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="text-[11px] font-black uppercase tracking-wider text-emerald-900">
                         {t.localPartnersTitle}
-                      </span>
+                      </h3>
                       {carouselAds.length > 1 && (
                         <div className="flex items-center gap-1">
                           <button
@@ -2950,81 +3116,69 @@ export default function App() {
                                 (prev) => (prev - 1 + carouselAds.length) % carouselAds.length
                               )
                             }
-                            className="p-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
-                            aria-label="Previous ad"
+                            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-700 cursor-pointer"
                           >
-                            <ChevronLeft className="w-3.5 h-3.5" />
+                            <ChevronLeft className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
                             onClick={() =>
                               setActiveAdIndex((prev) => (prev + 1) % carouselAds.length)
                             }
-                            className="p-1 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
-                            aria-label="Next ad"
+                            className="w-7 h-7 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-slate-700 cursor-pointer"
                           >
-                            <ChevronRight className="w-3.5 h-3.5" />
+                            <ChevronRight className="w-4 h-4" />
                           </button>
                         </div>
                       )}
                     </div>
 
                     {activeCarouselAd ? (
-                      <>
-                        {renderAdCard(activeCarouselAd)}
-                        <div className="flex flex-col items-center gap-2 pt-0.5">
-                          {carouselAds.length > 1 && (
-                            <div className="flex items-center justify-center gap-1.5">
-                              {carouselAds.map((adItem, idx) => (
-                                <button
-                                  key={adItem.id}
-                                  type="button"
-                                  onClick={() => setActiveAdIndex(idx)}
-                                  aria-label={`Ad ${idx + 1}`}
-                                  className={`h-2 rounded-full transition-all cursor-pointer ${
-                                    idx === activeAdIndex % carouselAds.length
-                                      ? 'w-5 bg-emerald-800'
-                                      : 'w-2 bg-stone-300'
-                                  }`}
-                                />
-                              ))}
-                            </div>
-                          )}
-                          <button
-                            type="button"
-                            onClick={() => setShowAdModal(true)}
-                            className="w-full py-1.5 px-3 bg-stone-50 hover:bg-amber-50 text-emerald-800 border border-stone-200 hover:border-amber-300 rounded-xl text-[11px] font-extrabold transition-colors cursor-pointer"
-                          >
-                            {t.postBusinessAd}
-                          </button>
-                        </div>
-                      </>
+                      renderAdCard(activeCarouselAd)
                     ) : (
-                      <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-2">
-                        <p className="text-slate-700 font-semibold">
-                          Want to feature your shop or promo across Bukidnon?
-                        </p>
-                        <button
-                          type="button"
-                          onClick={() => setShowAdModal(true)}
-                          className="w-full py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold rounded-xl cursor-pointer"
-                        >
-                          {t.postBusinessAd}
-                        </button>
+                      <p className="text-xs text-slate-500 text-center py-4">
+                        No approved business ads yet.
+                      </p>
+                    )}
+
+                    {carouselAds.length > 1 && (
+                      <div className="flex items-center justify-center gap-1.5">
+                        {carouselAds.map((ad, idx) => (
+                          <button
+                            key={ad.id}
+                            type="button"
+                            aria-label={`Show ad ${idx + 1}`}
+                            onClick={() => setActiveAdIndex(idx)}
+                            className={`h-2 rounded-full transition-all cursor-pointer ${
+                              idx === activeAdIndex % carouselAds.length
+                                ? 'w-6 bg-emerald-800'
+                                : 'w-2 bg-stone-300'
+                            }`}
+                          />
+                        ))}
                       </div>
                     )}
+
+                    <button
+                      type="button"
+                      onClick={() => setShowAdModal(true)}
+                      className="w-full py-2 bg-stone-50 hover:bg-amber-50 border border-stone-200 hover:border-amber-300 text-emerald-900 font-extrabold text-xs rounded-xl transition-colors cursor-pointer"
+                    >
+                      {t.postBusinessAd}
+                    </button>
                   </div>
 
-                  <div className="bg-emerald-950 text-white rounded-2xl p-4 space-y-2.5 shadow-xs">
-                    <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                  {/* Skilled Worker CTA Card */}
+                  <div className="bg-emerald-950 text-white rounded-3xl p-5 shadow-md space-y-3 border border-emerald-900">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
                       {t.skilledWorkerTag}
-                    </p>
-                    <h3 className="font-extrabold text-sm leading-snug">{t.workerCtaTitle}</h3>
-                    <p className="text-xs text-emerald-200">{t.workerCtaDesc}</p>
+                    </span>
+                    <h3 className="font-black text-base leading-snug">{t.workerCtaTitle}</h3>
+                    <p className="text-xs text-emerald-200 leading-relaxed">{t.workerCtaDesc}</p>
                     <button
                       type="button"
                       onClick={() => setActiveTab('join')}
-                      className="w-full py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
+                      className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer transition-colors"
                     >
                       {t.navJoin}
                     </button>
@@ -3034,646 +3188,681 @@ export default function App() {
             </>
           )}
 
-          {/* TAB 2: LOCAL HIRING POSTS */}
+          {/* ==================================================================
+              TAB 2: LOCAL HIRING & JOB POSTINGS
+             ================================================================== */}
           {activeTab === 'jobs' && (
-            <div className="space-y-4">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <section className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
-                  <h2 className="font-extrabold text-base text-slate-900">
-                    Local Hiring &amp; Micro-Jobs sa Bukidnon
+                  <h2 className="font-black text-lg text-slate-900">
+                    Local Hiring & Micro-Jobs sa Bukidnon
                   </h2>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-slate-600">
                     Looking for workers? Post a job opening directly for applicants in Bukidnon.
                   </p>
                 </div>
-                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
                     onClick={() => setShowPostJobModal(true)}
-                    className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                    className="px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
                     + Post a Job
                   </button>
                   <button
                     type="button"
                     onClick={() => setShowAdModal(true)}
-                    className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
+                    className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
                     {t.postBusinessAd}
                   </button>
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
-                {hiringPosts.map((job) => (
-                  <div
-                    key={job.id}
-                    className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-2.5 flex flex-col justify-between"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="inline-block bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-0.5 rounded-full">
-                          {job.jobType}
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            onClick={() => setEditingJob({ ...job })}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-amber-50 text-slate-700 hover:text-amber-900 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
-                            title="Edit job posting"
-                          >
-                            <Pencil className="w-3 h-3 text-amber-600" />
-                            <span>Edit</span>
-                          </button>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {hiringPosts.map((job) => {
+                  const jobUrl = getJobShareUrl(job.id);
+                  const shareKey = `job-${job.id}`;
+                  return (
+                    <article
+                      key={job.id}
+                      className="bg-white rounded-3xl border border-stone-200 p-4 shadow-xs flex flex-col justify-between gap-3"
+                    >
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="inline-block text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                            {job.jobType}
+                          </span>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleShareItem({
+                                  shareKey,
+                                  title: `${job.title} — ${job.companyName}`,
+                                  text: `Hiring: ${job.title} at ${job.companyName} (${job.payRate}) in ${job.municipality}, Bukidnon.`,
+                                  url: jobUrl
+                                })
+                              }
+                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-amber-50 hover:bg-amber-100 border border-amber-200 text-[11px] font-extrabold text-amber-900 cursor-pointer"
+                            >
+                              {copiedShareKey === shareKey ? (
+                                <Check className="w-3 h-3 text-emerald-700" />
+                              ) : (
+                                <Share2 className="w-3 h-3" />
+                              )}
+                              <span>{copiedShareKey === shareKey ? 'Copied' : 'Share'}</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingJob({ ...job })}
+                              title="Edit Job Posting"
+                              className="p-1.5 rounded-lg bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </div>
+
+                        <div>
+                          <h3 className="font-extrabold text-sm text-slate-900">{job.title}</h3>
+                          <p className="text-xs font-semibold text-slate-600">{job.companyName}</p>
+                        </div>
+
+                        <p className="font-black text-sm text-emerald-800">{job.payRate}</p>
+                        <p className="text-xs text-slate-500">
+                          {job.barangay}, {job.municipality}
+                        </p>
+                      </div>
+
+                      <div className="space-y-2 pt-1">
+                        <div className="flex items-center justify-between gap-2 bg-stone-50 border border-stone-200 rounded-xl px-2.5 py-1.5">
+                          <span className="text-[10px] text-slate-500 truncate">{jobUrl}</span>
                           <button
                             type="button"
                             onClick={() =>
                               handleShareItem({
-                                shareKey: `job-${job.id}`,
-                                title: `${job.title} — ${job.companyName} | TrabahoNow`,
-                                text: `${job.title} at ${job.companyName} (${job.payRate}) in ${job.barangay}, ${job.municipality}. Apply on TrabahoNow:`,
-                                url: getJobShareUrl(job.id)
+                                shareKey,
+                                title: `${job.title} — ${job.companyName}`,
+                                text: `Hiring: ${job.title} at ${job.companyName} (${job.payRate})`,
+                                url: jobUrl
                               })
                             }
-                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-emerald-50 text-slate-700 hover:text-emerald-900 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
-                            title="Copy or share job link"
+                            className="text-[10px] font-extrabold text-emerald-800 hover:underline shrink-0 cursor-pointer"
                           >
-                            {copiedShareKey === `job-${job.id}` ? (
-                              <>
-                                <Check className="w-3 h-3 text-emerald-700" />
-                                <span>Link Copied</span>
-                              </>
-                            ) : (
-                              <>
-                                <Share2 className="w-3 h-3 text-emerald-800" />
-                                <span>Share Job</span>
-                              </>
-                            )}
+                            Copy Link
                           </button>
                         </div>
+
+                        <a
+                          href={`tel:${job.contactPhone}`}
+                          className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                        >
+                          <Phone className="w-3.5 h-3.5 text-amber-300" />
+                          <span>Call {job.contactPhone}</span>
+                        </a>
                       </div>
-                      <h3 className="font-extrabold text-sm text-slate-900">{job.title}</h3>
-                      <p className="text-xs font-semibold text-slate-600">{job.companyName}</p>
-                      <p className="text-xs font-extrabold text-emerald-800">{job.payRate}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {job.barangay}, {job.municipality}
-                      </p>
-                      <p className="text-[10px] text-slate-400 truncate">
-                        {getJobShareUrl(job.id)}
-                      </p>
-                    </div>
-                    <a
-                      href={`tel:${job.contactPhone}`}
-                      className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
-                    >
-                      <Phone className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Call {job.contactPhone}</span>
-                    </a>
-                  </div>
-                ))}
+                    </article>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           )}
 
-          {/* TAB 3: BOOKINGS & POST-JOB REVIEWS */}
+          {/* ==================================================================
+              TAB 3: MY BOOKINGS
+             ================================================================== */}
           {activeTab === 'bookings' && (
-            <div className="space-y-4">
-              <div>
-                <h2 className="font-extrabold text-base text-slate-900">{t.navBookings}</h2>
-                <p className="text-xs text-slate-500">
-                  Track scheduled visits and leave a review once completed.
-                </p>
+            <section className="max-w-3xl mx-auto space-y-4">
+              <div className="flex items-center justify-between gap-2">
+                <div>
+                  <h2 className="font-black text-lg text-slate-900">My Bookings</h2>
+                  <p className="text-xs text-slate-600">
+                    Track your scheduled service requests and leave a review once completed.
+                  </p>
+                </div>
               </div>
 
               {bookings.length === 0 ? (
-                <div className="bg-white rounded-2xl p-8 border border-stone-200 text-center space-y-3">
-                  <p className="font-extrabold text-sm text-slate-800">Wala pay active booking.</p>
+                <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center space-y-3">
+                  <ClipboardList className="w-10 h-10 text-emerald-700 mx-auto" />
+                  <h3 className="font-extrabold text-sm text-slate-900">
+                    Wala pa kay booking karon
+                  </h3>
                   <p className="text-xs text-slate-500">
-                    Pili og Pro sa Micro-Jobs directory aron mag-book og serbisyo.
+                    Pangita og duol nga Pro sa Micro-Jobs directory aron maka-book nga libre.
                   </p>
                   <button
                     type="button"
                     onClick={() => setActiveTab('directory')}
-                    className="px-4 py-2 bg-emerald-800 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                    className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                   >
-                    Browse Pros
+                    Browse Micro-Jobs
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
-                  {bookings.map((bk) => (
+                <div className="space-y-3">
+                  {bookings.map((booking) => (
                     <div
-                      key={bk.id}
-                      className="bg-white rounded-2xl p-4 border border-stone-200 shadow-xs space-y-2.5"
+                      key={booking.id}
+                      className="bg-white rounded-3xl border border-stone-200 p-4 shadow-xs space-y-3"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <h3 className="font-extrabold text-sm text-slate-900">{bk.techName}</h3>
-                          <p className="text-xs font-bold text-emerald-800">{bk.techCategory}</p>
+                          <span
+                            className={`inline-block text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
+                              booking.status === 'Completed'
+                                ? 'bg-emerald-100 text-emerald-900'
+                                : 'bg-amber-100 text-amber-900'
+                            }`}
+                          >
+                            {booking.status}
+                          </span>
+                          <h3 className="font-extrabold text-sm text-slate-900 mt-1">
+                            {booking.techName}
+                          </h3>
+                          <p className="text-xs font-bold text-emerald-800">
+                            {booking.techCategory}
+                          </p>
                         </div>
-                        <span
-                          className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
-                            bk.status === 'Completed'
-                              ? 'bg-emerald-100 text-emerald-900'
-                              : 'bg-amber-100 text-amber-900'
-                          }`}
+                        <a
+                          href={`tel:${booking.techPhone}`}
+                          className="inline-flex items-center gap-1 px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-slate-800 rounded-xl text-xs font-extrabold"
                         >
-                          {bk.status}
-                        </span>
+                          <Phone className="w-3.5 h-3.5 text-emerald-800" />
+                          <span>{booking.techPhone}</span>
+                        </a>
                       </div>
 
-                      <p className="text-xs text-slate-700">{bk.issue}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {bk.barangay}, {bk.municipality} ({bk.landmark}) • {bk.date} •{' '}
-                        {bk.timeSlot}
-                      </p>
-                      <p className="text-[11px] font-semibold text-slate-600">
-                        Payment: {bk.paymentMethod}
-                        {bk.photoAttached ? ' • Photo attached' : ''}
-                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 bg-stone-50 border border-stone-200 rounded-2xl p-3 text-xs text-slate-700">
+                        <div className="flex items-center gap-1.5">
+                          <Calendar className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>{booking.date}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Clock className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>{booking.timeSlot}</span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>
+                            {booking.barangay}, {booking.municipality} ({booking.landmark})
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Banknote className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                          <span>{booking.paymentMethod}</span>
+                        </div>
+                      </div>
 
-                      {bk.status !== 'Completed' ? (
-                        <button
-                          type="button"
-                          onClick={() => handleCompleteBooking(bk.id)}
-                          className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-                        >
-                          Mark as Completed
-                        </button>
-                      ) : bk.reviewed ? (
-                        <p className="text-xs font-bold text-emerald-800">
-                          ✓ Review submitted — thank you!
-                        </p>
-                      ) : reviewBookingId === bk.id ? (
+                      <div className="text-xs text-slate-700">
+                        <span className="font-bold">Issue:</span> {booking.issue}
+                        {booking.photoAttached && (
+                          <span className="ml-2 inline-flex items-center gap-1 text-[10px] font-bold bg-emerald-50 text-emerald-800 px-2 py-0.5 rounded-full">
+                            <Camera className="w-3 h-3" /> Photo noted
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-2">
+                        {booking.status !== 'Completed' && (
+                          <button
+                            type="button"
+                            onClick={() => handleCompleteBooking(booking.id)}
+                            className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                          >
+                            Mark as Completed
+                          </button>
+                        )}
+                        {booking.status === 'Completed' && !booking.reviewed && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReviewBookingId((prev) =>
+                                prev === booking.id ? null : booking.id
+                              )
+                            }
+                            className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
+                          >
+                            Rate & Write a Review
+                          </button>
+                        )}
+                        {booking.reviewed && (
+                          <span className="text-xs font-extrabold text-emerald-700">
+                            ✓ Review Submitted
+                          </span>
+                        )}
+                      </div>
+
+                      {reviewBookingId === booking.id && (
                         <form
-                          onSubmit={(e) => handleSubmitReview(e, bk)}
-                          className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2"
+                          onSubmit={(e) => handleSubmitReview(e, booking)}
+                          className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2.5"
                         >
-                          <div className="flex items-center justify-between">
-                            <span className="text-xs font-extrabold text-slate-800">Rating</span>
-                            <select
-                              value={reviewForm.rating}
-                              onChange={(e) =>
-                                setReviewForm((prev) => ({
-                                  ...prev,
-                                  rating: Number(e.target.value)
-                                }))
-                              }
-                              className="bg-white border border-stone-200 rounded-lg px-2 py-1 text-xs font-bold"
-                            >
-                              <option value={5}>5 ★ — Maayo kaayo</option>
-                              <option value={4}>4 ★ — Maayo</option>
-                              <option value={3}>3 ★ — Sakto ra</option>
-                              <option value={2}>2 ★ — Kulang</option>
-                              <option value={1}>1 ★ — Dili maayo</option>
-                            </select>
+                          <div className="flex items-center gap-2 text-xs font-bold">
+                            <span>Rating:</span>
+                            {[1, 2, 3, 4, 5].map((num) => (
+                              <button
+                                key={num}
+                                type="button"
+                                onClick={() => setReviewForm((p) => ({ ...p, rating: num }))}
+                                className={`px-2 py-0.5 rounded-lg font-extrabold cursor-pointer ${
+                                  reviewForm.rating >= num
+                                    ? 'bg-amber-400 text-emerald-950'
+                                    : 'bg-white text-slate-400 border border-stone-200'
+                                }`}
+                              >
+                                {num} ★
+                              </button>
+                            ))}
                           </div>
                           <textarea
                             rows={2}
                             value={reviewForm.comment}
                             onChange={(e) =>
-                              setReviewForm((prev) => ({ ...prev, comment: e.target.value }))
+                              setReviewForm((p) => ({ ...p, comment: e.target.value }))
                             }
-                            placeholder="Kumusta ang serbisyo?"
-                            className="w-full bg-white border border-stone-200 rounded-lg p-2 text-xs"
+                            placeholder="Kumusta ang serbisyo? Isulat imong feedback..."
+                            className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
                           />
-                          <div className="flex gap-2">
-                            <button
-                              type="submit"
-                              className="flex-1 py-1.5 bg-emerald-800 text-white font-extrabold text-xs rounded-lg cursor-pointer"
-                            >
-                              Submit Review
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setReviewBookingId(null)}
-                              className="px-3 py-1.5 bg-stone-200 text-slate-700 font-bold text-xs rounded-lg cursor-pointer"
-                            >
-                              Cancel
-                            </button>
-                          </div>
+                          <button
+                            type="submit"
+                            className="px-4 py-2 bg-emerald-800 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                          >
+                            Submit Review
+                          </button>
                         </form>
-                      ) : (
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setReviewBookingId(bk.id);
-                            setReviewForm({ rating: 5, comment: '' });
-                          }}
-                          className="w-full py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
-                        >
-                          Write a Review
-                        </button>
                       )}
                     </div>
                   ))}
                 </div>
               )}
-            </div>
+            </section>
           )}
 
-          {/* TAB 4: 2-MINUTE WORKER PROFILE */}
+          {/* ==================================================================
+              TAB 4: WORKER PROFILE (CREATE + MANAGE AVAILABILITY / EDIT)
+             ================================================================== */}
           {activeTab === 'join' && (
-            <form
-              onSubmit={handleRegisterPro}
-              className="bg-white rounded-2xl p-4 lg:p-6 border border-stone-200 shadow-xs max-w-2xl mx-auto space-y-3.5"
-            >
-              <div>
-                <h2 className="font-extrabold text-base text-slate-900">
-                  {t.navJoin} (2 Minutes)
-                </h2>
-                <p className="text-xs text-slate-500">
-                  Build your service profile with your photo, starting rate, and covered towns across
-                  Bukidnon.
-                </p>
-              </div>
-
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 flex items-center gap-3.5">
-                {proForm.photoUrl ? (
-                  <img
-                    src={proForm.photoUrl}
-                    alt="Profile preview"
-                    className="w-16 h-16 rounded-2xl object-cover border border-stone-300 shrink-0"
-                  />
-                ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center shrink-0">
-                    <Camera className="w-6 h-6" />
-                  </div>
-                )}
-
-                <div className="flex-1 min-w-0 space-y-1.5">
-                  <p className="text-xs font-extrabold text-slate-800">Profile Photo</p>
-                  <p className="text-[11px] text-slate-500">
-                    Upload a clear photo of yourself or your shop/equipment.
+            <section className="max-w-3xl mx-auto space-y-6">
+              <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-5">
+                <div>
+                  <h2 className="font-black text-lg text-slate-900">
+                    Your Worker Profile (2 Minutes)
+                  </h2>
+                  <p className="text-xs text-slate-500">
+                    Build your service profile with your photo, starting rate, availability, and
+                    covered towns across Bukidnon.
                   </p>
-                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                    <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-xl cursor-pointer">
-                      <Upload className="w-3.5 h-3.5 text-amber-300" />
-                      <span>{proForm.photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handlePhotoFileChange}
-                        className="hidden"
+                </div>
+
+                <form onSubmit={handleRegisterPro} className="space-y-4">
+                  {/* Profile Photo Upload */}
+                  <div className="flex items-center gap-4 p-3.5 bg-stone-50 border border-stone-200 rounded-2xl">
+                    {proForm.photoUrl ? (
+                      <img
+                        src={proForm.photoUrl}
+                        alt="Worker preview"
+                        className="w-16 h-16 rounded-2xl object-cover border border-stone-300 shrink-0"
                       />
-                    </label>
-                    {proForm.photoUrl && (
-                      <button
-                        type="button"
-                        onClick={() => setProForm((prev) => ({ ...prev, photoUrl: '' }))}
-                        className="px-2.5 py-1.5 bg-stone-200 hover:bg-stone-300 text-slate-700 font-bold text-[11px] rounded-xl cursor-pointer"
-                      >
-                        Remove
-                      </button>
+                    ) : (
+                      <div className="w-16 h-16 rounded-2xl bg-emerald-900 text-amber-400 flex items-center justify-center shrink-0">
+                        <Camera className="w-7 h-7" />
+                      </div>
                     )}
+                    <div className="space-y-1.5">
+                      <p className="text-xs font-extrabold text-slate-900">Profile Photo</p>
+                      <p className="text-[11px] text-slate-500">
+                        Upload a clear photo of yourself or your shop/equipment.
+                      </p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer">
+                          <Upload className="w-3.5 h-3.5 text-amber-300" />
+                          <span>{proForm.photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePhotoFileChange}
+                            className="hidden"
+                          />
+                        </label>
+                        {proForm.photoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => setProForm((p) => ({ ...p, photoUrl: '' }))}
+                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl cursor-pointer"
+                          >
+                            Remove
+                          </button>
+                        )}
+                      </div>
+                    </div>
                   </div>
-                </div>
-              </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Full Name / Nickname *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={proForm.displayName}
-                    onChange={(e) =>
-                      setProForm((prev) => ({ ...prev, displayName: e.target.value }))
-                    }
-                    placeholder="e.g., Dodong Reyes"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Primary Trade / Skill *
-                  </label>
-                  <select
-                    value={proForm.category}
-                    onChange={(e) => setProForm((prev) => ({ ...prev, category: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
+                  {/* Basic Info */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Full Name / Nickname *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={proForm.displayName}
+                        onChange={(e) =>
+                          setProForm((p) => ({ ...p, displayName: e.target.value }))
+                        }
+                        placeholder="e.g., Dodong Reyes"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Primary Trade / Skill *
+                      </label>
+                      <select
+                        value={proForm.category}
+                        onChange={(e) => setProForm((p) => ({ ...p, category: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
+                      >
+                        {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.label}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Base Municipality *
+                      </label>
+                      <select
+                        value={proForm.baseMunicipality}
+                        onChange={(e) =>
+                          setProForm((p) => ({ ...p, baseMunicipality: e.target.value }))
+                        }
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
+                      >
+                        {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Barangay / Sitio *
+                      </label>
+                      <input
+                        type="text"
+                        value={proForm.baseBarangay}
+                        onChange={(e) =>
+                          setProForm((p) => ({ ...p, baseBarangay: e.target.value }))
+                        }
+                        placeholder="e.g., Brgy. Butong / Poblacion"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Starting Rate *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={proForm.startingRate}
+                        onChange={(e) =>
+                          setProForm((p) => ({ ...p, startingRate: e.target.value }))
+                        }
+                        placeholder="e.g., ₱400 or Starts at ₱400"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Mobile / SMS Number *
+                      </label>
+                      <input
+                        type="tel"
+                        required
+                        value={proForm.phone}
+                        onChange={(e) => setProForm((p) => ({ ...p, phone: e.target.value }))}
+                        placeholder="0917-xxx-xxxx"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                    </div>
+                  </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Base Municipality *
-                  </label>
-                  <select
-                    value={proForm.baseMunicipality}
-                    onChange={(e) =>
-                      setProForm((prev) => ({ ...prev, baseMunicipality: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Barangay / Sitio *
-                  </label>
-                  <input
-                    type="text"
-                    value={proForm.baseBarangay}
-                    onChange={(e) =>
-                      setProForm((prev) => ({ ...prev, baseBarangay: e.target.value }))
-                    }
-                    placeholder="e.g., Brgy. Butong / Poblacion"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Starting Rate *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={proForm.startingRate}
-                    onChange={(e) =>
-                      setProForm((prev) => ({ ...prev, startingRate: e.target.value }))
-                    }
-                    placeholder="e.g., ₱400 or Starts at ₱400"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Mobile / SMS Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={proForm.phone}
-                    onChange={(e) => setProForm((prev) => ({ ...prev, phone: e.target.value }))}
-                    placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1.5">
-                  Covered Towns
-                </label>
-                <div className="flex flex-wrap gap-1.5">
-                  {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => {
-                    const active = proForm.coveredTowns.includes(town);
-                    return (
+                  {/* Worker Availability Status */}
+                  <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <div>
+                      <p className="text-xs font-extrabold text-slate-800">
+                        Current Availability Status
+                      </p>
+                      <p className="text-[11px] text-slate-500">
+                        Let customers know if you can accept jobs today.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5">
                       <button
-                        key={town}
                         type="button"
-                        onClick={() => toggleCoveredTown(town)}
-                        className={`px-2.5 py-1 rounded-full text-[11px] font-bold cursor-pointer ${
-                          active
+                        onClick={() => setProForm((p) => ({ ...p, availableToday: true }))}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                          proForm.availableToday
                             ? 'bg-emerald-800 text-white'
-                            : 'bg-stone-100 text-slate-700 hover:bg-stone-200'
+                            : 'bg-white text-slate-600 border border-stone-200'
                         }`}
                       >
-                        {town}
+                        ● Available Now
                       </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  TESDA / Certificate (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={proForm.tesdaBadge}
-                  onChange={(e) => setProForm((prev) => ({ ...prev, tesdaBadge: e.target.value }))}
-                  placeholder="e.g., TESDA EIM NC II"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Services Offered / Bio
-                </label>
-                <textarea
-                  rows={2}
-                  value={proForm.bio}
-                  onChange={(e) => setProForm((prev) => ({ ...prev, bio: e.target.value }))}
-                  placeholder="Describe your experience and services..."
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <label className="flex items-center gap-2 bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5 text-xs font-bold text-emerald-950 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={proForm.idSubmitted}
-                    onChange={(e) =>
-                      setProForm((prev) => ({ ...prev, idSubmitted: e.target.checked }))
-                    }
-                    className="rounded accent-emerald-800"
-                  />
-                  <span>Include Verified ID badge</span>
-                </label>
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    setProForm((prev) => ({ ...prev, availableToday: !prev.availableToday }))
-                  }
-                  className={`flex items-center justify-between px-3 py-2.5 rounded-xl border text-xs font-extrabold transition-colors cursor-pointer ${
-                    proForm.availableToday
-                      ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                      : 'bg-stone-100 border-stone-300 text-slate-700'
-                  }`}
-                >
-                  <span>Status:</span>
-                  <span>
-                    {proForm.availableToday ? `● ${t.availableNow}` : t.busy}
-                  </span>
-                </button>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Save {t.navJoin} Now
-              </button>
-
-              {technicians.length > 0 && (
-                <div className="pt-3 border-t border-stone-200 space-y-2">
-                  <p className="text-xs font-extrabold text-slate-800">
-                    Existing Worker Profiles ({technicians.length}) — Toggle Status or Edit
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {technicians.map((tech) => (
-                      <div
-                        key={tech.id}
-                        className="bg-stone-50 border border-stone-200 rounded-xl p-2.5 flex items-center justify-between gap-2"
+                      <button
+                        type="button"
+                        onClick={() => setProForm((p) => ({ ...p, availableToday: false }))}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                          !proForm.availableToday
+                            ? 'bg-slate-700 text-white'
+                            : 'bg-white text-slate-600 border border-stone-200'
+                        }`}
                       >
-                        <div className="flex items-center gap-2 min-w-0">
-                          <TechAvatar tech={tech} sizeClass="w-8 h-8 text-[11px]" />
-                          <div className="min-w-0">
-                            <p className="text-xs font-extrabold text-slate-900 truncate">
-                              {tech.displayName}
-                            </p>
-                            <p className="text-[10px] text-slate-500 truncate">
-                              {tech.category} • {tech.baseMunicipality}
-                            </p>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-1 shrink-0">
+                        Busy Now
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Covered Towns */}
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1.5">
+                      Covered Towns
+                    </label>
+                    <div className="flex flex-wrap gap-1.5">
+                      {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => {
+                        const selected = proForm.coveredTowns.includes(town);
+                        return (
                           <button
+                            key={town}
                             type="button"
-                            onClick={() => handleToggleProAvailability(tech.id)}
-                            title="Switch Available Now / Busy"
-                            className={`px-2 py-1 rounded-lg text-[10px] font-extrabold border cursor-pointer ${
-                              tech.availableToday
-                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                : 'bg-stone-200 text-slate-600 border-stone-300'
+                            onClick={() => toggleCoveredTown(town)}
+                            className={`px-3 py-1 rounded-full text-xs font-bold cursor-pointer transition-colors ${
+                              selected
+                                ? 'bg-emerald-800 text-white'
+                                : 'bg-stone-100 text-slate-600 hover:bg-stone-200'
                             }`}
                           >
-                            {tech.availableToday ? '● Available' : 'Busy'}
+                            {town}
                           </button>
-                          <button
-                            type="button"
-                            onClick={() => setEditingPro({ ...tech })}
-                            className="px-2 py-1 bg-white hover:bg-amber-50 text-slate-800 border border-stone-300 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 cursor-pointer"
-                          >
-                            <Pencil className="w-3 h-3 text-amber-600" />
-                            <span>Edit</span>
-                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                      TESDA / Certificate (Optional)
+                    </label>
+                    <input
+                      type="text"
+                      value={proForm.tesdaBadge}
+                      onChange={(e) => setProForm((p) => ({ ...p, tesdaBadge: e.target.value }))}
+                      placeholder="e.g., TESDA EIM NC II"
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                      Services Offered / Bio
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={proForm.bio}
+                      onChange={(e) => setProForm((p) => ({ ...p, bio: e.target.value }))}
+                      placeholder="Describe your experience and services..."
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    />
+                  </div>
+
+                  <label className="flex items-center gap-2.5 p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs font-bold text-emerald-950 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={proForm.idSubmitted}
+                      onChange={(e) =>
+                        setProForm((p) => ({ ...p, idSubmitted: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-800"
+                    />
+                    <span>Include Verified ID badge (Philippine ID / Barangay / TESDA)</span>
+                  </label>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
+                  >
+                    Save Worker Profile Now
+                  </button>
+                </form>
+              </div>
+
+              {/* Manage Existing Worker Profiles (Quick Availability Toggle & Edit) */}
+              <div className="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3">
+                <div>
+                  <h3 className="font-extrabold text-sm text-slate-900">
+                    Manage Existing Worker Profiles
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Quickly switch between Available Now / Busy or edit profile details.
+                  </p>
+                </div>
+                <div className="space-y-2">
+                  {technicians.map((tech) => (
+                    <div
+                      key={tech.id}
+                      className="flex flex-wrap items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
+                    >
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
+                        <div className="min-w-0">
+                          <p className="font-extrabold text-xs text-slate-900 truncate">
+                            {tech.displayName}
+                          </p>
+                          <p className="text-[11px] text-slate-500">
+                            {tech.category} • {tech.baseMunicipality}
+                          </p>
                         </div>
                       </div>
-                    ))}
-                  </div>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleProAvailability(tech.id)}
+                          className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
+                            tech.availableToday
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-stone-200 text-slate-700 border-stone-300'
+                          }`}
+                        >
+                          {tech.availableToday ? '● Available Now' : 'Busy Now'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setEditingPro({ ...tech })}
+                          className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-slate-700 cursor-pointer"
+                        >
+                          <Pencil className="w-3 h-3" />
+                          <span>Edit</span>
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
-              )}
-            </form>
+              </div>
+            </section>
           )}
         </main>
 
-        {/* Desktop Footer */}
-        <footer className="hidden lg:block bg-emerald-950 text-emerald-100 border-t border-emerald-900 mt-auto">
-          <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between text-xs">
-            <span className="font-bold">
-              TrabahoNow Bukidnon • Micro-Jobs &amp; Local Services Directory
-            </span>
-            <div className="flex items-center gap-4">
-              <button
-                type="button"
-                onClick={() => setShowAdModal(true)}
-                className="text-amber-300 font-extrabold hover:underline cursor-pointer"
-              >
-                {t.postBusinessAd}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setQrTab('poster');
-                  setShowQrModal(true);
-                }}
-                className="text-emerald-200 font-bold hover:underline cursor-pointer"
-              >
-                Short Bond Flyer (8.5&quot;×11&quot;)
-              </button>
-            </div>
-          </div>
-        </footer>
-
         {/* ====================================================================
-            MODAL: PRO PROFILE & PAGINATED REVIEWS (5 PER PAGE)
+            MODAL: WORKER PROFILE DETAILS + UNIQUE SHARE LINK + PAGINATED REVIEWS
            ==================================================================== */}
         {profileTech && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[88vh] overflow-y-auto">
+            <div
+              style={{ '--content-scale': contentFontScale }}
+              className="trabahonow-scalable-content bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto"
+            >
               <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3 min-w-0">
                   <TechAvatar tech={profileTech} sizeClass="w-12 h-12 text-sm" />
-                  <div>
-                    <h3 className="font-extrabold text-base text-slate-900">
+                  <div className="min-w-0">
+                    <h3 className="font-black text-base text-slate-900 truncate">
                       {profileTech.displayName}
                     </h3>
                     <p className="text-xs font-bold text-emerald-800">{profileTech.category}</p>
-                    <p className="text-[11px] font-bold text-amber-700">
-                      ★ {profileTech.rating} • {allProfileReviews.length}{' '}
-                      {allProfileReviews.length === 1 ? 'review' : 'reviews'} •{' '}
-                      {profileTech.jobsCompleted} jobs completed
+                    <p className="text-[11px] font-bold text-amber-600">
+                      ★ {profileTech.rating} • {profileTech.jobsCompleted} jobs completed
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-1.5 shrink-0">
                   <button
                     type="button"
-                    onClick={() => {
-                      const target = { ...profileTech };
-                      setProfileTechId(null);
-                      setEditingPro(target);
-                    }}
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-[11px] font-extrabold transition-colors cursor-pointer"
-                  >
-                    <Pencil className="w-3.5 h-3.5 text-emerald-800" />
-                    <span>Edit</span>
-                  </button>
-                  <button
-                    type="button"
                     onClick={() =>
                       handleShareItem({
                         shareKey: `pro-${profileTech.id}`,
-                        title: `${profileTech.displayName} (${profileTech.category}) — TrabahoNow`,
-                        text: `Check out ${profileTech.displayName} (${profileTech.category}, ${profileTech.startingRate}) in ${profileTech.baseMunicipality}, Bukidnon on TrabahoNow:`,
+                        title: `${profileTech.displayName} — ${profileTech.category} | TrabahoNow`,
+                        text: `Book ${profileTech.displayName} (${profileTech.category}, ${profileTech.startingRate}) on TrabahoNow Bukidnon!`,
                         url: getProfileShareUrl(profileTech)
                       })
                     }
-                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-[11px] font-extrabold transition-colors cursor-pointer"
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-full cursor-pointer"
                   >
-                    {copiedShareKey === `pro-${profileTech.id}` ? (
-                      <>
-                        <Check className="w-3.5 h-3.5" />
-                        <span>Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Share2 className="w-3.5 h-3.5" />
-                        <span>Share</span>
-                      </>
-                    )}
+                    <Share2 className="w-3.5 h-3.5" />
+                    <span>Share</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditingPro({ ...profileTech })}
+                    title="Edit Worker Profile"
+                    className="p-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
+                  >
+                    <Pencil className="w-4 h-4" />
                   </button>
                   <button
                     type="button"
                     onClick={() => setProfileTechId(null)}
-                    className="text-slate-400 hover:text-slate-700 cursor-pointer p-1"
+                    className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
                   >
                     <X className="w-5 h-5" />
                   </button>
                 </div>
               </div>
 
-              <div className="bg-emerald-50/80 border border-emerald-200/80 rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+              {/* Unique Profile Link Box */}
+              <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between gap-2">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wider text-emerald-900">
+                  <p className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
                     Unique Profile Link
                   </p>
-                  <p className="text-[11px] text-emerald-800 truncate">
+                  <p className="text-xs font-bold text-emerald-800 truncate">
                     {getProfileShareUrl(profileTech)}
                   </p>
                 </div>
@@ -3681,22 +3870,22 @@ export default function App() {
                   type="button"
                   onClick={() =>
                     handleShareItem({
-                      shareKey: `pro-link-${profileTech.id}`,
-                      title: `${profileTech.displayName} — TrabahoNow`,
-                      text: `Book ${profileTech.displayName} on TrabahoNow:`,
+                      shareKey: `pro-${profileTech.id}`,
+                      title: `${profileTech.displayName} | TrabahoNow`,
+                      text: `Check out ${profileTech.displayName} on TrabahoNow Bukidnon.`,
                       url: getProfileShareUrl(profileTech)
                     })
                   }
-                  className="shrink-0 px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
+                  className="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-emerald-100 border border-emerald-300 text-emerald-950 font-extrabold text-xs rounded-xl shrink-0 cursor-pointer"
                 >
-                  {copiedShareKey === `pro-link-${profileTech.id}` ? (
+                  {copiedShareKey === `pro-${profileTech.id}` ? (
                     <>
-                      <Check className="w-3 h-3" />
-                      <span>Copied</span>
+                      <Check className="w-3.5 h-3.5 text-emerald-700" />
+                      <span>Copied!</span>
                     </>
                   ) : (
                     <>
-                      <Copy className="w-3 h-3" />
+                      <Copy className="w-3.5 h-3.5" />
                       <span>Copy Link</span>
                     </>
                   )}
@@ -3705,137 +3894,133 @@ export default function App() {
 
               <p className="text-xs text-slate-700 leading-relaxed">{profileTech.bio}</p>
 
-              <div className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-1 text-xs">
-                <p className="font-extrabold text-emerald-900">
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-1 text-xs">
+                <p className="font-black text-emerald-950">
                   {profileTech.startingRate}{' '}
                   <span className="font-normal text-slate-500">({profileTech.rateDetail})</span>
                 </p>
-                <p className="text-slate-600">
+                <p className="text-slate-700">
                   Base: <strong>{profileTech.baseBarangay}</strong>, {profileTech.baseMunicipality}
                 </p>
-                <p className="text-slate-600">
-                  Covered Towns: <strong>{(profileTech.coveredTowns || []).join(', ')}</strong>
+                <p className="text-slate-700">
+                  Covered Towns: <strong>{profileTech.coveredTowns.join(', ')}</strong>
                 </p>
-                <p className="text-slate-500 text-[11px]">{profileTech.travelFee}</p>
+                <p className="text-[11px] text-slate-500">{profileTech.travelFee}</p>
               </div>
 
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-extrabold text-slate-800">
+              {/* Reviews Section (5 per page + Translated) */}
+              <div className="space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <h4 className="font-extrabold text-xs text-slate-900">
                     Customer Reviews ({allProfileReviews.length})
                   </h4>
                   <button
                     type="button"
-                    onClick={() => setShowProfileReviewForm((prev) => !prev)}
+                    onClick={() => setShowProfileReviewForm((p) => !p)}
                     className="text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer"
                   >
-                    {showProfileReviewForm ? 'Close Form' : '+ Write a Review'}
+                    {showProfileReviewForm ? 'Cancel' : '+ Write a Review'}
                   </button>
                 </div>
 
                 {showProfileReviewForm && (
                   <form
                     onSubmit={handleSubmitProfileReview}
-                    className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2"
+                    className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2"
                   >
                     <input
                       type="text"
                       required
                       value={profileReviewForm.author}
                       onChange={(e) =>
-                        setProfileReviewForm((prev) => ({ ...prev, author: e.target.value }))
+                        setProfileReviewForm((p) => ({ ...p, author: e.target.value }))
                       }
-                      placeholder="Your name & barangay"
-                      className="w-full px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs"
+                      placeholder="Imong ngalan ug barangay (e.g., Maria C. - Butong)"
+                      className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
                     />
-                    <select
-                      value={profileReviewForm.rating}
-                      onChange={(e) =>
-                        setProfileReviewForm((prev) => ({
-                          ...prev,
-                          rating: Number(e.target.value)
-                        }))
-                      }
-                      className="w-full px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs font-bold"
-                    >
-                      <option value={5}>5 ★ — Maayo kaayo</option>
-                      <option value={4}>4 ★ — Maayo</option>
-                      <option value={3}>3 ★ — Sakto ra</option>
-                      <option value={2}>2 ★ — Kulang</option>
-                      <option value={1}>1 ★ — Dili maayo</option>
-                    </select>
+                    <div className="flex items-center gap-1.5 text-xs">
+                      <span className="font-bold">Rating:</span>
+                      {[1, 2, 3, 4, 5].map((num) => (
+                        <button
+                          key={num}
+                          type="button"
+                          onClick={() => setProfileReviewForm((p) => ({ ...p, rating: num }))}
+                          className={`px-2 py-0.5 rounded-lg font-extrabold cursor-pointer ${
+                            profileReviewForm.rating >= num
+                              ? 'bg-amber-400 text-emerald-950'
+                              : 'bg-white text-slate-400 border border-stone-200'
+                          }`}
+                        >
+                          {num} ★
+                        </button>
+                      ))}
+                    </div>
                     <textarea
                       rows={2}
                       required
                       value={profileReviewForm.comment}
                       onChange={(e) =>
-                        setProfileReviewForm((prev) => ({ ...prev, comment: e.target.value }))
+                        setProfileReviewForm((p) => ({ ...p, comment: e.target.value }))
                       }
-                      placeholder="Share your experience with this Pro..."
-                      className="w-full px-2.5 py-1.5 bg-white border border-stone-200 rounded-lg text-xs"
+                      placeholder="Isulat imong review..."
+                      className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
                     />
                     <button
                       type="submit"
-                      className="w-full py-1.5 bg-emerald-800 text-white font-extrabold text-xs rounded-lg cursor-pointer"
+                      className="w-full py-2 bg-emerald-800 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                     >
                       Post Review
                     </button>
                   </form>
                 )}
 
-                {allProfileReviews.length === 0 ? (
-                  <p className="text-xs text-slate-400">No reviews yet.</p>
+                {paginatedProfileReviews.length === 0 ? (
+                  <p className="text-xs text-slate-500">Wala pay review karon.</p>
                 ) : (
-                  <>
-                    <div className="space-y-2">
-                      {paginatedProfileReviews.map((rev) => (
-                        <div
-                          key={rev.id}
-                          className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 text-xs space-y-1"
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-slate-800">{rev.author}</span>
-                            <span className="font-extrabold text-amber-600">{rev.rating} ★</span>
-                          </div>
-                          <p className="text-slate-600">
-                            {getTranslatedReviewText(rev, language)}
-                          </p>
+                  <div className="space-y-2">
+                    {paginatedProfileReviews.map((rev, idx) => (
+                      <div
+                        key={rev.id || idx}
+                        className="border border-stone-200 rounded-2xl p-3 text-xs space-y-1"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-extrabold text-slate-900">{rev.author}</span>
+                          <span className="font-extrabold text-amber-500">{rev.rating} ★</span>
                         </div>
-                      ))}
-                    </div>
-
-                    {totalReviewPages > 1 && (
-                      <div className="flex items-center justify-between pt-1 text-[11px] font-bold text-slate-600">
-                        <span>
-                          Page {reviewPage} of {totalReviewPages} (5 per page)
-                        </span>
-                        <div className="flex items-center gap-1.5">
-                          <button
-                            type="button"
-                            disabled={reviewPage <= 1}
-                            onClick={() => setReviewPage((prev) => Math.max(1, prev - 1))}
-                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 disabled:opacity-40 text-slate-800 font-extrabold cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            Prev
-                          </button>
-                          <button
-                            type="button"
-                            disabled={reviewPage >= totalReviewPages}
-                            onClick={() =>
-                              setReviewPage((prev) => Math.min(totalReviewPages, prev + 1))
-                            }
-                            className="px-2.5 py-1 rounded-lg bg-stone-100 hover:bg-stone-200 disabled:opacity-40 text-slate-800 font-extrabold cursor-pointer disabled:cursor-not-allowed"
-                          >
-                            Next
-                          </button>
-                        </div>
+                        <p className="text-slate-700">
+                          {getTranslatedReviewText(rev, language)}
+                        </p>
                       </div>
-                    )}
-                  </>
+                    ))}
+                  </div>
+                )}
+
+                {totalReviewPages > 1 && (
+                  <div className="flex items-center justify-between pt-1 text-xs">
+                    <button
+                      type="button"
+                      disabled={reviewPage <= 1}
+                      onClick={() => setReviewPage((p) => Math.max(1, p - 1))}
+                      className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 disabled:opacity-40 font-extrabold text-slate-700 cursor-pointer"
+                    >
+                      ← Prev
+                    </button>
+                    <span className="font-bold text-slate-500">
+                      Page {reviewPage} of {totalReviewPages}
+                    </span>
+                    <button
+                      type="button"
+                      disabled={reviewPage >= totalReviewPages}
+                      onClick={() => setReviewPage((p) => Math.min(totalReviewPages, p + 1))}
+                      className="px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 disabled:opacity-40 font-extrabold text-slate-700 cursor-pointer"
+                    >
+                      Next →
+                    </button>
+                  </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-1">
+              <div className="grid grid-cols-2 gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => {
@@ -3843,7 +4028,7 @@ export default function App() {
                     setProfileTechId(null);
                     openBookingModal(target);
                   }}
-                  className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                 >
                   {t.bookService}
                 </button>
@@ -3854,7 +4039,7 @@ export default function App() {
                     setProfileTechId(null);
                     setFallbackTech(target);
                   }}
-                  className="py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
+                  className="py-2.5 bg-stone-100 hover:bg-stone-200 text-slate-900 font-extrabold text-xs rounded-xl cursor-pointer"
                 >
                   {t.smsCall}
                 </button>
@@ -3864,15 +4049,655 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: ADMIN PANEL (MAINTENANCE: ADS, JOB POSTINGS & USERS/WORKERS)
+            MODAL: BOOK SERVICE
+           ==================================================================== */}
+        {bookingTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-black text-base text-slate-900">
+                    Book {bookingTech.displayName}
+                  </h3>
+                  <p className="text-xs text-emerald-800 font-bold">
+                    {bookingTech.category} • {bookingTech.startingRate}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBookingTech(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitBooking} className="space-y-3 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    required
+                    value={bookingForm.customerName}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, customerName: e.target.value }))
+                    }
+                    placeholder="Imong Pangalan *"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={bookingForm.customerPhone}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, customerPhone: e.target.value }))
+                    }
+                    placeholder="Mobile Number *"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <select
+                    value={bookingForm.municipality}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, municipality: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={bookingForm.barangay}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, barangay: e.target.value }))
+                    }
+                    placeholder="Barangay / Sitio"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+
+                <input
+                  type="text"
+                  value={bookingForm.landmark}
+                  onChange={(e) => setBookingForm((p) => ({ ...p, landmark: e.target.value }))}
+                  placeholder="Landmark (e.g., Duol sa Barangay Hall / Highway)"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <select
+                    value={bookingForm.date}
+                    onChange={(e) => setBookingForm((p) => ({ ...p, date: e.target.value }))}
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                  >
+                    <option value="Karon (Today)">Karon (Today)</option>
+                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
+                    <option value="Karong Semana (This Week)">Karong Semana (This Week)</option>
+                  </select>
+                  <select
+                    value={bookingForm.timeSlot}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, timeSlot: e.target.value }))
+                    }
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                  >
+                    <option value="Buntag (8:00 AM - 12:00 PM)">Buntag (8:00 AM - 12:00 PM)</option>
+                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1:00 PM - 5:00 PM)</option>
+                    <option value="Emergency / Anytime">Emergency / Anytime</option>
+                  </select>
+                </div>
+
+                <select
+                  value={bookingForm.paymentMethod}
+                  onChange={(e) =>
+                    setBookingForm((p) => ({ ...p, paymentMethod: e.target.value }))
+                  }
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                >
+                  <option value="Cash Human sa Trabaho">Cash Human sa Trabaho</option>
+                  <option value="GCash Human sa Trabaho">GCash Human sa Trabaho</option>
+                </select>
+
+                <textarea
+                  rows={2}
+                  value={bookingForm.issue}
+                  onChange={(e) => setBookingForm((p) => ({ ...p, issue: e.target.value }))}
+                  placeholder="Unsay ipa-ayo o ipa-check? (e.g., Aircon dili na bugnaw)"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+
+                <label className="flex items-center gap-2 p-2.5 bg-stone-50 border border-stone-200 rounded-xl font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bookingForm.photoAttached}
+                    onChange={(e) =>
+                      setBookingForm((p) => ({ ...p, photoAttached: e.target.checked }))
+                    }
+                    className="w-4 h-4 accent-emerald-800"
+                  />
+                  <span>Naa koy photo sa guba (i-send via Messenger / SMS)</span>
+                </label>
+
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
+                >
+                  Confirm Free Booking
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: POST A JOB OPENING
+           ==================================================================== */}
+        {showPostJobModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-black text-base text-slate-900">Post a Job Opening</h3>
+                  <p className="text-xs text-slate-500">
+                    Free local job posting for employers and shops in Bukidnon.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPostJobModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handlePublishJobPost} className="space-y-3 text-xs">
+                <select
+                  value={jobForm.jobType}
+                  onChange={(e) => setJobForm((p) => ({ ...p, jobType: e.target.value }))}
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                >
+                  <option value="Full-Time">Full-Time</option>
+                  <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                  <option value="Pakyaw / Project">Pakyaw / Project</option>
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={jobForm.title}
+                  onChange={(e) => setJobForm((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Job Title (e.g., Sales Clerk / Delivery Rider) *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <input
+                  type="text"
+                  required
+                  value={jobForm.companyName}
+                  onChange={(e) => setJobForm((p) => ({ ...p, companyName: e.target.value }))}
+                  placeholder="Shop / Business / Employer Name *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <input
+                  type="text"
+                  required
+                  value={jobForm.payRate}
+                  onChange={(e) => setJobForm((p) => ({ ...p, payRate: e.target.value }))}
+                  placeholder="Pay Rate (e.g., ₱450 / adlaw) *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <div className="grid grid-cols-2 gap-2.5">
+                  <select
+                    value={jobForm.municipality}
+                    onChange={(e) => setJobForm((p) => ({ ...p, municipality: e.target.value }))}
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    type="text"
+                    value={jobForm.barangay}
+                    onChange={(e) => setJobForm((p) => ({ ...p, barangay: e.target.value }))}
+                    placeholder="Barangay (e.g., Poblacion)"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+                <input
+                  type="tel"
+                  required
+                  value={jobForm.contactPhone}
+                  onChange={(e) => setJobForm((p) => ({ ...p, contactPhone: e.target.value }))}
+                  placeholder="Contact Mobile # (e.g., 0917-xxx-xxxx) *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
+                >
+                  Publish Job Opening
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: POST BUSINESS AD (WITH CUSTOM "OTHERS" CATEGORY INPUT)
+           ==================================================================== */}
+        {showAdModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-black text-base text-slate-900">Post Local Business Ad</h3>
+                  <p className="text-xs text-slate-500">
+                    Promote your shop, eatery, hardware, or promo across Bukidnon.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <form onSubmit={handleSubmitLocalAd} className="space-y-3 text-xs">
+                <input
+                  type="text"
+                  required
+                  value={adForm.businessName}
+                  onChange={(e) => setAdForm((p) => ({ ...p, businessName: e.target.value }))}
+                  placeholder="Business / Store Name *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+
+                <select
+                  value={adForm.categoryLabel}
+                  onChange={(e) => setAdForm((p) => ({ ...p, categoryLabel: e.target.value }))}
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                >
+                  {BUSINESS_AD_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>
+                      {cat}
+                    </option>
+                  ))}
+                </select>
+
+                {adForm.categoryLabel === 'Others' && (
+                  <input
+                    type="text"
+                    required
+                    value={adForm.customCategory}
+                    onChange={(e) =>
+                      setAdForm((p) => ({ ...p, customCategory: e.target.value }))
+                    }
+                    placeholder="Specify your business category (e.g., Water Refilling, Bakery) *"
+                    className="w-full px-3 py-2.5 bg-amber-50 border border-amber-300 rounded-xl font-semibold"
+                  />
+                )}
+
+                <textarea
+                  rows={2}
+                  required
+                  value={adForm.tagline}
+                  onChange={(e) => setAdForm((p) => ({ ...p, tagline: e.target.value }))}
+                  placeholder="Promo Headline / Offer details *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={adForm.towns}
+                    onChange={(e) => setAdForm((p) => ({ ...p, towns: e.target.value }))}
+                    placeholder="Towns (e.g., Quezon & Maramag)"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <input
+                    type="text"
+                    value={adForm.promoCode}
+                    onChange={(e) => setAdForm((p) => ({ ...p, promoCode: e.target.value }))}
+                    placeholder="Promo Code (Optional)"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+
+                <div className="grid grid-cols-2 gap-2.5">
+                  <input
+                    type="tel"
+                    required
+                    value={adForm.contact}
+                    onChange={(e) => setAdForm((p) => ({ ...p, contact: e.target.value }))}
+                    placeholder="Shop Contact # *"
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <select
+                    value={adForm.planTier}
+                    onChange={(e) => setAdForm((p) => ({ ...p, planTier: e.target.value }))}
+                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                  >
+                    <option value="₱150 / Week">₱150 / Week</option>
+                    <option value="₱399 / Month">₱399 / Month</option>
+                  </select>
+                </div>
+
+                <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
+                  <p className="font-extrabold text-emerald-950">
+                    GCash Payment: {OWNER_GCASH_NUMBER}
+                  </p>
+                  <p className="text-[11px] text-emerald-800">
+                    I-send ang ad fee sa GCash ug isulat ang Reference Number sa ubos para ma-verify.
+                  </p>
+                </div>
+
+                <input
+                  type="text"
+                  required
+                  value={adForm.paymentRef}
+                  onChange={(e) => setAdForm((p) => ({ ...p, paymentRef: e.target.value }))}
+                  placeholder="GCash Reference Number *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                />
+
+                <button
+                  type="submit"
+                  className="w-full py-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold rounded-xl cursor-pointer"
+                >
+                  Submit Business Ad for Verification
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: QR CODE & SHORT BOND FLYER (8.5" x 11")
+           ==================================================================== */}
+        {showQrModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-2xl rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[92vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-black text-base text-slate-900">
+                    Share & Print TrabahoNow
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Ready-to-print Short Bond Paper Flyer (8.5&quot; × 11&quot;)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 bg-stone-100 p-1 rounded-full">
+                <button
+                  type="button"
+                  onClick={() => setQrTab('scan')}
+                  className={`py-2 rounded-full text-xs font-extrabold cursor-pointer ${
+                    qrTab === 'scan' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Scan QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQrTab('flyer')}
+                  className={`py-2 rounded-full text-xs font-extrabold cursor-pointer ${
+                    qrTab === 'flyer' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Short Bond Flyer (8.5&quot;×11&quot;)
+                </button>
+              </div>
+
+              {qrTab === 'scan' ? (
+                <div className="text-center space-y-3 py-3">
+                  <div className="inline-block p-4 bg-white border-2 border-emerald-900 rounded-3xl shadow-xs">
+                    <img
+                      src={QR_IMAGE_URL}
+                      alt="TrabahoNow QR Code"
+                      className="w-52 h-52 mx-auto"
+                    />
+                  </div>
+                  <p className="text-xs font-extrabold text-emerald-950">{APP_URL}</p>
+                  <button
+                    type="button"
+                    onClick={handleCopyAppLink}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                  >
+                    {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                    <span>{copiedLink ? 'Link Copied!' : 'Copy Website Link'}</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {/* Printable Short Bond Preview */}
+                  <div
+                    id="short-bond-flyer-print"
+                    className="border-4 border-emerald-900 rounded-3xl overflow-hidden bg-[#FFFDF7]"
+                  >
+                    <div className="bg-emerald-950 text-white p-5 flex items-center justify-between gap-3 border-b-4 border-amber-400">
+                      <div className="flex items-center gap-3">
+                        <TrabahoNowLogo className="w-12 h-12 shrink-0" />
+                        <div>
+                          <p className="text-[10px] font-black tracking-wider text-amber-400 uppercase">
+                            Bukidnon Micro-Jobs & Local Pros
+                          </p>
+                          <h4 className="font-black text-2xl leading-tight">
+                            Trabaho<span className="text-amber-400">Now</span>
+                          </h4>
+                          <p className="text-[11px] text-emerald-100">
+                            Paspas • Kasaligan • Duol sa Imong Barangay
+                          </p>
+                        </div>
+                      </div>
+                      <span className="bg-amber-400 text-emerald-950 text-[10px] font-black px-2.5 py-1 rounded-full shrink-0">
+                        SHORT BOND (8.5&quot;×11&quot;)
+                      </span>
+                    </div>
+
+                    <div className="p-5 space-y-4">
+                      <div className="text-center">
+                        <h5 className="font-black text-base text-emerald-950">
+                          NANGITA OG TRABAHO O KASALIGAN NGA TRABAHANTE?
+                        </h5>
+                        <p className="text-[11px] text-slate-600">
+                          Aircon & Ref • Electrical & Solar • Plumbing • Auto & Motor • Welding •
+                          Appliances
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div className="space-y-2.5">
+                          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-[11px] space-y-1">
+                            <p className="font-black text-emerald-900">PARA SA MGA KUSTOMER</p>
+                            <p>✓ Pangita og duol nga Pro sa imong lungsod</p>
+                            <p>✓ Klaro nga starting rate & Verified ID badges</p>
+                            <p>✓ Book online o direkta Call / SMS — 100% Libre</p>
+                          </div>
+                          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] space-y-1">
+                            <p className="font-black text-amber-900">
+                              PARA SA SKILLED PROS & LOCAL SHOPS
+                            </p>
+                            <p>✓ I-lista imong serbisyo sulod sa 2 minutos</p>
+                            <p>✓ Quezon, Maramag, Valencia, Malaybalay, Don Carlos & Bukidnon</p>
+                            <p>✓ I-promote imong tindahan o local promo</p>
+                          </div>
+                        </div>
+
+                        <div className="bg-white border-2 border-emerald-900 rounded-2xl p-3 text-center flex flex-col items-center justify-center gap-1.5">
+                          <p className="text-[11px] font-black text-emerald-950">I-SCAN DIRI</p>
+                          <img
+                            src={QR_IMAGE_URL}
+                            alt="TrabahoNow Flyer QR"
+                            className="w-32 h-32"
+                          />
+                          <p className="text-[10px] font-bold text-slate-600">
+                            Phone Camera o Install App
+                          </p>
+                          <span className="bg-amber-400 text-emerald-950 font-black text-xs px-3 py-1 rounded-full">
+                            trabaho-now.online
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-emerald-950 text-emerald-100 px-4 py-2.5 text-[10px] flex flex-wrap items-center justify-between gap-2">
+                      <span className="font-extrabold text-amber-300">
+                        I-print ug ipapilit sa tindahan, barangay hall, o terminal!
+                      </span>
+                      <span>Bisaya • Ilonggo • Maranaw • Tagalog • English</span>
+                    </div>
+                  </div>
+
+                  {/* Flyer Action Buttons */}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadShortBondFlyer}
+                      className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-4 h-4" />
+                      <span>Download PNG</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Printer className="w-4 h-4 text-amber-300" />
+                      <span>Print Short Bond</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyAppLink}
+                      className="py-2.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-4 h-4" />
+                      <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: INSTALL APP GUIDE + DIRECT ANDROID APK DOWNLOAD
+           ==================================================================== */}
+        {showInstallGuide && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 text-xs max-h-[88vh] overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Install TrabahoNow App
+                  </h3>
+                  <p className="text-[11px] text-slate-500">
+                    Direct Android APK or Home Screen App
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowInstallGuide(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="bg-emerald-950 text-white rounded-2xl p-3.5 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
+                    Option 1 • Direct Android Installer
+                  </span>
+                  <span className="bg-emerald-800 text-emerald-100 text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    Android .APK
+                  </span>
+                </div>
+                <p className="text-emerald-100 text-[11px] leading-relaxed">
+                  I-download direkta ang <strong>TrabahoNow.apk</strong> sa imong Android phone.
+                  Kung mangayo og permission, i-allow ang{' '}
+                  <strong>&ldquo;Install unknown apps&rdquo;</strong> sa Chrome.
+                </p>
+                <a
+                  href={APK_DOWNLOAD_URL}
+                  download="TrabahoNow.apk"
+                  onClick={() =>
+                    triggerToast(
+                      'Downloading TrabahoNow.apk — siguroa nga na-upload ang TrabahoNow.apk sa public/ folder.'
+                    )
+                  }
+                  className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download Android APK (TrabahoNow.apk)</span>
+                </a>
+              </div>
+
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2">
+                <p className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
+                  Option 2 • Instant Home Screen App (No APK Warning)
+                </p>
+                {deferredPrompt && (
+                  <button
+                    type="button"
+                    onClick={handleBrowserPromptInstall}
+                    className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
+                  >
+                    Install via Browser Now
+                  </button>
+                )}
+                {!isIosDevice && (
+                  <p className="text-slate-600">
+                    <strong>Android (Chrome / Edge):</strong> I-tap ang browser menu (⋮) ug pili-a
+                    ang <strong>&ldquo;Install App&rdquo;</strong> o{' '}
+                    <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+                  </p>
+                )}
+                <p className="text-slate-600">
+                  <strong>iPhone (Safari):</strong> I-tap ang <strong>Share</strong> button ug
+                  pili-a ang <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowInstallGuide(false)}
+                className="w-full py-2 bg-stone-200 hover:bg-stone-300 text-slate-800 font-extrabold rounded-xl cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: ADMIN MAINTENANCE PANEL (ADS, JOBS, USERS)
            ==================================================================== */}
         {showAdminModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm sm:max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[88vh] overflow-y-auto">
-              <div className="flex items-center justify-between">
+            <div className="bg-white w-full max-w-2xl rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-emerald-800" />
-                  <h3 className="font-extrabold text-base text-slate-900">
+                  <Lock className="w-5 h-5 text-emerald-800" />
+                  <h3 className="font-black text-base text-slate-900">
                     TrabahoNow Admin Maintenance
                   </h3>
                 </div>
@@ -3886,50 +4711,57 @@ export default function App() {
               </div>
 
               {!adminUnlocked ? (
-                <div className="space-y-3">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (adminPinInput.trim() === ADMIN_PIN) {
+                      setAdminUnlocked(true);
+                      setAdminPinInput('');
+                    } else {
+                      triggerToast('Wrong Admin PIN.');
+                    }
+                  }}
+                  className="space-y-3"
+                >
                   <p className="text-xs text-slate-600">
-                    Enter your 4-digit Admin PIN to manage Business Ads ({pendingAdsCount} pending),
-                    Job Postings, and Users / Worker Profiles.
+                    Enter Admin PIN to edit/delete Business Ads, Job Postings, and Users.
                   </p>
                   <input
                     type="password"
                     value={adminPinInput}
                     onChange={(e) => setAdminPinInput(e.target.value)}
                     placeholder="Enter PIN"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
                   />
                   <button
-                    type="button"
-                    onClick={() => {
-                      if (adminPinInput === ADMIN_PIN) {
-                        setAdminUnlocked(true);
-                        setAdminPinInput('');
-                      } else {
-                        triggerToast('Incorrect Admin PIN.');
-                      }
-                    }}
+                    type="submit"
                     className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                   >
                     Unlock Admin Panel
                   </button>
-                </div>
+                </form>
               ) : (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-3 bg-stone-100 p-1 rounded-2xl border border-stone-200 text-xs font-extrabold">
+                <div className="space-y-4">
+                  {/* Maintenance Tabs */}
+                  <div className="grid grid-cols-3 bg-stone-100 p-1 rounded-2xl gap-1">
                     <button
                       type="button"
                       onClick={() => setAdminTab('ads')}
-                      className={`py-1.5 rounded-xl cursor-pointer ${
-                        adminTab === 'ads' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                      className={`py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                        adminTab === 'ads'
+                          ? 'bg-emerald-800 text-white'
+                          : 'text-slate-600 hover:bg-stone-200/70'
                       }`}
                     >
-                      Ads ({localAds.length})
+                      Ads ({localAds.length} • {pendingAdsCount} pending)
                     </button>
                     <button
                       type="button"
                       onClick={() => setAdminTab('jobs')}
-                      className={`py-1.5 rounded-xl cursor-pointer ${
-                        adminTab === 'jobs' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                      className={`py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                        adminTab === 'jobs'
+                          ? 'bg-emerald-800 text-white'
+                          : 'text-slate-600 hover:bg-stone-200/70'
                       }`}
                     >
                       Jobs ({hiringPosts.length})
@@ -3937,176 +4769,149 @@ export default function App() {
                     <button
                       type="button"
                       onClick={() => setAdminTab('users')}
-                      className={`py-1.5 rounded-xl cursor-pointer ${
-                        adminTab === 'users' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                      className={`py-2 rounded-xl text-xs font-extrabold cursor-pointer ${
+                        adminTab === 'users'
+                          ? 'bg-emerald-800 text-white'
+                          : 'text-slate-600 hover:bg-stone-200/70'
                       }`}
                     >
                       Users ({technicians.length})
                     </button>
                   </div>
 
+                  {/* Admin Tab: Business Ads */}
                   {adminTab === 'ads' && (
                     <div className="space-y-2.5">
-                      <p className="text-xs font-bold text-slate-600">
-                        Business Ads ({localAds.length} total • {pendingAdsCount} pending)
-                      </p>
-                      {localAds.length === 0 ? (
-                        <p className="text-xs text-slate-400">No business ads found.</p>
-                      ) : (
-                        localAds.map((ad) => (
-                          <div
-                            key={ad.id}
-                            className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <p className="font-extrabold text-slate-900">{ad.businessName}</p>
-                                <p className="text-[11px] text-slate-600">
-                                  {ad.categoryLabel} • {ad.towns}
-                                </p>
-                                <p className="text-[11px] text-slate-500">
-                                  {ad.planTier} • Ref: {ad.paymentRef || 'N/A'}
-                                </p>
-                              </div>
-                              <span
-                                className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
-                                  ad.approved
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-amber-100 text-amber-900'
-                                }`}
-                              >
-                                {ad.approved ? 'Live' : 'Pending'}
-                              </span>
+                      {localAds.map((ad) => (
+                        <div
+                          key={ad.id}
+                          className="border border-stone-200 rounded-2xl p-3.5 space-y-2.5"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <h4 className="font-extrabold text-sm text-slate-900">
+                                {ad.businessName}
+                              </h4>
+                              <p className="text-[11px] text-slate-500">
+                                {ad.categoryLabel} • {ad.planTier} • Ref: {ad.paymentRef || '—'}
+                              </p>
                             </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => handleToggleAdApproval(ad.id)}
-                                className="flex-1 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-lg cursor-pointer"
-                              >
-                                {ad.approved ? 'Unpublish' : 'Approve & Go Live'}
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => setEditingAdminAd({ ...ad })}
-                                className="px-2.5 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                                <span>Edit</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteAd(ad.id)}
-                                className="p-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 rounded-lg cursor-pointer"
-                                aria-label="Delete ad"
-                              >
-                                <Trash2 className="w-4 h-4" />
-                              </button>
-                            </div>
+                            <span
+                              className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                                ad.approved
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {ad.approved ? 'Live' : 'Pending'}
+                            </span>
                           </div>
-                        ))
-                      )}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => handleToggleAdApproval(ad.id)}
+                              className="flex-1 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                            >
+                              {ad.approved ? 'Unpublish' : 'Approve & Publish'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingAdminAd({ ...ad })}
+                              className="px-3 py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteAd(ad.id)}
+                              className="p-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 rounded-xl cursor-pointer"
+                              title="Delete Ad"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
 
+                  {/* Admin Tab: Job Postings */}
                   {adminTab === 'jobs' && (
                     <div className="space-y-2.5">
-                      <p className="text-xs font-bold text-slate-600">
-                        Job Postings ({hiringPosts.length} active)
-                      </p>
-                      {hiringPosts.length === 0 ? (
-                        <p className="text-xs text-slate-400">No job postings found.</p>
-                      ) : (
-                        hiringPosts.map((job) => (
-                          <div
-                            key={job.id}
-                            className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
-                          >
-                            <div className="flex items-start justify-between gap-2">
-                              <div>
-                                <p className="font-extrabold text-slate-900">{job.title}</p>
-                                <p className="text-[11px] text-slate-600">
-                                  {job.companyName} • {job.payRate}
-                                </p>
-                                <p className="text-[11px] text-slate-500">
-                                  {job.barangay}, {job.municipality} • {job.contactPhone}
-                                </p>
-                              </div>
-                              <span className="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                                {job.jobType}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setEditingJob({ ...job })}
-                                className="flex-1 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                                <span>Edit Job</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteJobPost(job.id)}
-                                className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Delete</span>
-                              </button>
-                            </div>
+                      {hiringPosts.map((job) => (
+                        <div
+                          key={job.id}
+                          className="border border-stone-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div>
+                            <h4 className="font-extrabold text-sm text-slate-900">{job.title}</h4>
+                            <p className="text-[11px] text-slate-500">
+                              {job.companyName} • {job.payRate} • {job.municipality}
+                            </p>
                           </div>
-                        ))
-                      )}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingJob({ ...job })}
+                              className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteJobPost(job.id)}
+                              className="p-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 rounded-xl cursor-pointer"
+                              title="Delete Job Posting"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
 
+                  {/* Admin Tab: Users / Worker Profiles */}
                   {adminTab === 'users' && (
                     <div className="space-y-2.5">
-                      <p className="text-xs font-bold text-slate-600">
-                        Users &amp; Worker Profiles ({technicians.length} listed)
-                      </p>
-                      {technicians.length === 0 ? (
-                        <p className="text-xs text-slate-400">No worker profiles found.</p>
-                      ) : (
-                        technicians.map((tech) => (
-                          <div
-                            key={tech.id}
-                            className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
-                          >
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-2.5 min-w-0">
-                                <TechAvatar tech={tech} sizeClass="w-9 h-9 text-xs" />
-                                <div className="min-w-0">
-                                  <p className="font-extrabold text-slate-900 truncate">
-                                    {tech.displayName}
-                                  </p>
-                                  <p className="text-[11px] text-slate-600 truncate">
-                                    {tech.category} • {tech.baseMunicipality} • {tech.phone}
-                                  </p>
-                                </div>
-                              </div>
-                            </div>
-                            <div className="flex items-center gap-2">
-                              <button
-                                type="button"
-                                onClick={() => setEditingPro({ ...tech })}
-                                className="flex-1 py-1.5 bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] rounded-lg inline-flex items-center justify-center gap-1 cursor-pointer"
-                              >
-                                <Pencil className="w-3.5 h-3.5" />
-                                <span>Edit User</span>
-                              </button>
-                              <button
-                                type="button"
-                                onClick={() => handleDeleteTechnician(tech.id)}
-                                className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 font-extrabold text-[11px] rounded-lg inline-flex items-center gap-1 cursor-pointer"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                                <span>Delete User</span>
-                              </button>
+                      {technicians.map((tech) => (
+                        <div
+                          key={tech.id}
+                          className="border border-stone-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
+                            <div>
+                              <h4 className="font-extrabold text-sm text-slate-900">
+                                {tech.displayName}
+                              </h4>
+                              <p className="text-[11px] text-slate-500">
+                                {tech.category} • {tech.baseMunicipality} • {tech.phone}
+                              </p>
                             </div>
                           </div>
-                        ))
-                      )}
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              onClick={() => setEditingPro({ ...tech })}
+                              className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer inline-flex items-center gap-1"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleDeleteTechnician(tech.id)}
+                              className="p-2 bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-600 rounded-xl cursor-pointer"
+                              title="Delete User / Worker Profile"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
                   )}
                 </div>
@@ -4119,13 +4924,10 @@ export default function App() {
             MODAL: EDIT BUSINESS AD (ADMIN)
            ==================================================================== */}
         {editingAdminAd && (
-          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSaveEditedAd}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
+          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">Edit Business Ad</h3>
+                <h3 className="font-black text-base text-slate-900">Edit Business Ad</h3>
                 <button
                   type="button"
                   onClick={() => setEditingAdminAd(null)}
@@ -4134,124 +4936,91 @@ export default function App() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Business Name *
-                </label>
+              <form onSubmit={handleSaveEditedAd} className="space-y-2.5 text-xs">
                 <input
                   type="text"
                   required
                   value={editingAdminAd.businessName}
                   onChange={(e) =>
-                    setEditingAdminAd((prev) => ({ ...prev, businessName: e.target.value }))
+                    setEditingAdminAd((p) => ({ ...p, businessName: e.target.value }))
                   }
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  placeholder="Business Name"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
-                  <input
-                    type="text"
-                    value={editingAdminAd.categoryLabel}
-                    onChange={(e) =>
-                      setEditingAdminAd((prev) => ({ ...prev, categoryLabel: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Promo Code</label>
-                  <input
-                    type="text"
-                    value={editingAdminAd.promoCode}
-                    onChange={(e) =>
-                      setEditingAdminAd((prev) => ({ ...prev, promoCode: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Town / Address
-                </label>
                 <input
                   type="text"
-                  value={editingAdminAd.towns}
+                  value={editingAdminAd.categoryLabel}
                   onChange={(e) =>
-                    setEditingAdminAd((prev) => ({ ...prev, towns: e.target.value }))
+                    setEditingAdminAd((p) => ({ ...p, categoryLabel: e.target.value }))
                   }
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  placeholder="Category"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Promo / Offer Details *
-                </label>
                 <textarea
                   rows={2}
                   required
                   value={editingAdminAd.tagline}
-                  onChange={(e) =>
-                    setEditingAdminAd((prev) => ({ ...prev, tagline: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  onChange={(e) => setEditingAdminAd((p) => ({ ...p, tagline: e.target.value }))}
+                  placeholder="Promo Details"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Contact #</label>
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={editingAdminAd.towns}
+                    onChange={(e) => setEditingAdminAd((p) => ({ ...p, towns: e.target.value }))}
+                    placeholder="Towns"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <input
+                    type="text"
+                    value={editingAdminAd.promoCode}
+                    onChange={(e) =>
+                      setEditingAdminAd((p) => ({ ...p, promoCode: e.target.value }))
+                    }
+                    placeholder="Promo Code"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={editingAdminAd.contact}
                     onChange={(e) =>
-                      setEditingAdminAd((prev) => ({ ...prev, contact: e.target.value }))
+                      setEditingAdminAd((p) => ({ ...p, contact: e.target.value }))
                     }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    placeholder="Contact #"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                   />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    GCash Ref #
-                  </label>
                   <input
                     type="text"
                     value={editingAdminAd.paymentRef}
                     onChange={(e) =>
-                      setEditingAdminAd((prev) => ({ ...prev, paymentRef: e.target.value }))
+                      setEditingAdminAd((p) => ({ ...p, paymentRef: e.target.value }))
                     }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    placeholder="GCash Ref #"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                 </div>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Save Ad Changes
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
+                >
+                  Save Ad Changes
+                </button>
+              </form>
+            </div>
           </div>
         )}
 
         {/* ====================================================================
-            MODAL: EDIT JOB POSTING (EMPLOYER OR ADMIN)
+            MODAL: EDIT JOB POSTING
            ==================================================================== */}
         {editingJob && (
-          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSaveEditedJob}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
+          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">Edit Job Posting</h3>
+                <h3 className="font-black text-base text-slate-900">Edit Job Posting</h3>
                 <button
                   type="button"
                   onClick={() => setEditingJob(null)}
@@ -4260,130 +5029,91 @@ export default function App() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Job Type</label>
-                  <select
-                    value={editingJob.jobType}
-                    onChange={(e) =>
-                      setEditingJob((prev) => ({ ...prev, jobType: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Full-Time">Full-Time</option>
-                    <option value="Part-Time / On-Call">Part-Time / On-Call</option>
-                    <option value="Pakyaw / Daily">Pakyaw / Daily</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Municipality
-                  </label>
-                  <select
-                    value={editingJob.municipality}
-                    onChange={(e) =>
-                      setEditingJob((prev) => ({ ...prev, municipality: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Job Title *</label>
+              <form onSubmit={handleSaveEditedJob} className="space-y-2.5 text-xs">
+                <select
+                  value={editingJob.jobType}
+                  onChange={(e) => setEditingJob((p) => ({ ...p, jobType: e.target.value }))}
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                >
+                  <option value="Full-Time">Full-Time</option>
+                  <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                  <option value="Pakyaw / Project">Pakyaw / Project</option>
+                </select>
                 <input
                   type="text"
                   required
                   value={editingJob.title}
-                  onChange={(e) => setEditingJob((prev) => ({ ...prev, title: e.target.value }))}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  onChange={(e) => setEditingJob((p) => ({ ...p, title: e.target.value }))}
+                  placeholder="Job Title"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Business / Employer Name *
-                </label>
                 <input
                   type="text"
                   required
                   value={editingJob.companyName}
-                  onChange={(e) =>
-                    setEditingJob((prev) => ({ ...prev, companyName: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  onChange={(e) => setEditingJob((p) => ({ ...p, companyName: e.target.value }))}
+                  placeholder="Employer / Business Name"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Pay Rate *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editingJob.payRate}
+                <input
+                  type="text"
+                  required
+                  value={editingJob.payRate}
+                  onChange={(e) => setEditingJob((p) => ({ ...p, payRate: e.target.value }))}
+                  placeholder="Pay Rate"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <select
+                    value={editingJob.municipality}
                     onChange={(e) =>
-                      setEditingJob((prev) => ({ ...prev, payRate: e.target.value }))
+                      setEditingJob((p) => ({ ...p, municipality: e.target.value }))
                     }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
+                      </option>
+                    ))}
+                  </select>
                   <input
                     type="text"
                     value={editingJob.barangay}
-                    onChange={(e) =>
-                      setEditingJob((prev) => ({ ...prev, barangay: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    onChange={(e) => setEditingJob((p) => ({ ...p, barangay: e.target.value }))}
+                    placeholder="Barangay"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                 </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Contact Number *
-                </label>
                 <input
                   type="tel"
                   required
                   value={editingJob.contactPhone}
                   onChange={(e) =>
-                    setEditingJob((prev) => ({ ...prev, contactPhone: e.target.value }))
+                    setEditingJob((p) => ({ ...p, contactPhone: e.target.value }))
                   }
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  placeholder="Contact Mobile #"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Save Job Changes
-              </button>
-            </form>
+                <button
+                  type="submit"
+                  className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
+                >
+                  Save Job Changes
+                </button>
+              </form>
+            </div>
           </div>
         )}
 
         {/* ====================================================================
-            MODAL: EDIT WORKER PROFILE / USER (WORKER OR ADMIN)
+            MODAL: EDIT WORKER PROFILE
            ==================================================================== */}
         {editingPro && (
-          <div className="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSaveEditedPro}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
+          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
               <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">Edit Worker Profile</h3>
+                <h3 className="font-black text-base text-slate-900">Edit Worker Profile</h3>
                 <button
                   type="button"
                   onClick={() => setEditingPro(null)}
@@ -4392,28 +5122,22 @@ export default function App() {
                   <X className="w-5 h-5" />
                 </button>
               </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Full Name *</label>
-                  <input
-                    type="text"
-                    required
-                    value={editingPro.displayName}
-                    onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, displayName: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Trade</label>
+              <form onSubmit={handleSaveEditedPro} className="space-y-2.5 text-xs">
+                <input
+                  type="text"
+                  required
+                  value={editingPro.displayName}
+                  onChange={(e) =>
+                    setEditingPro((p) => ({ ...p, displayName: e.target.value }))
+                  }
+                  placeholder="Full Name"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <div className="grid grid-cols-2 gap-2">
                   <select
                     value={editingPro.category}
-                    onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, category: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                    onChange={(e) => setEditingPro((p) => ({ ...p, category: e.target.value }))}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                   >
                     {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
                       <option key={c.id} value={c.id}>
@@ -4421,333 +5145,115 @@ export default function App() {
                       </option>
                     ))}
                   </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Municipality
-                  </label>
                   <select
                     value={editingPro.baseMunicipality}
                     onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, baseMunicipality: e.target.value }))
+                      setEditingPro((p) => ({ ...p, baseMunicipality: e.target.value }))
                     }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                   >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                      <option key={m} value={m}>
+                        {m}
                       </option>
                     ))}
                   </select>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
+                <div className="grid grid-cols-2 gap-2">
                   <input
                     type="text"
                     value={editingPro.baseBarangay}
                     onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, baseBarangay: e.target.value }))
+                      setEditingPro((p) => ({ ...p, baseBarangay: e.target.value }))
                     }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    placeholder="Barangay"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                   />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Starting Rate
-                  </label>
                   <input
                     type="text"
                     value={editingPro.startingRate}
                     onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, startingRate: e.target.value }))
+                      setEditingPro((p) => ({ ...p, startingRate: e.target.value }))
                     }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    placeholder="Starting Rate"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Mobile # *</label>
-                  <input
-                    type="tel"
-                    required
-                    value={editingPro.phone}
-                    onChange={(e) => setEditingPro((prev) => ({ ...prev, phone: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  TESDA / Certificate
-                </label>
+                <input
+                  type="tel"
+                  required
+                  value={editingPro.phone}
+                  onChange={(e) => setEditingPro((p) => ({ ...p, phone: e.target.value }))}
+                  placeholder="Mobile Number"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                />
                 <input
                   type="text"
-                  value={editingPro.tesdaBadge || ''}
-                  onChange={(e) =>
-                    setEditingPro((prev) => ({ ...prev, tesdaBadge: e.target.value }))
-                  }
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  value={editingPro.tesdaBadge}
+                  onChange={(e) => setEditingPro((p) => ({ ...p, tesdaBadge: e.target.value }))}
+                  placeholder="TESDA / Certificate"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Bio</label>
                 <textarea
                   rows={2}
                   value={editingPro.bio}
-                  onChange={(e) => setEditingPro((prev) => ({ ...prev, bio: e.target.value }))}
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  onChange={(e) => setEditingPro((p) => ({ ...p, bio: e.target.value }))}
+                  placeholder="Bio / Services"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
-              </div>
-
-              <div className="flex items-center justify-between gap-2 text-xs">
-                <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(editingPro.verifiedId)}
-                    onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, verifiedId: e.target.checked }))
-                    }
-                    className="accent-emerald-800"
-                  />
-                  <span>Verified ID</span>
-                </label>
-                <label className="flex items-center gap-2 font-bold text-slate-700 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(editingPro.availableToday)}
-                    onChange={(e) =>
-                      setEditingPro((prev) => ({ ...prev, availableToday: e.target.checked }))
-                    }
-                    className="accent-emerald-800"
-                  />
-                  <span>Available Now</span>
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Save Profile Changes
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: BOOK SERVICE
-           ==================================================================== */}
-        {bookingTech && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmitBooking}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Book {bookingTech.displayName}
-                  </h3>
-                  <p className="text-xs font-bold text-emerald-800">
-                    {bookingTech.category} • {bookingTech.startingRate}
-                  </p>
+                <div className="grid grid-cols-2 gap-2">
+                  <label className="flex items-center gap-2 p-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingPro.availableToday)}
+                      onChange={(e) =>
+                        setEditingPro((p) => ({ ...p, availableToday: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-800"
+                    />
+                    <span>Available Now</span>
+                  </label>
+                  <label className="flex items-center gap-2 p-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={Boolean(editingPro.verifiedId)}
+                      onChange={(e) =>
+                        setEditingPro((p) => ({ ...p, verifiedId: e.target.checked }))
+                      }
+                      className="w-4 h-4 accent-emerald-800"
+                    />
+                    <span>Verified ID</span>
+                  </label>
                 </div>
                 <button
-                  type="button"
-                  onClick={() => setBookingTech(null)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                  type="submit"
+                  className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
                 >
-                  <X className="w-5 h-5" />
+                  Save Profile Changes
                 </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Your Name *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={bookingForm.customerName}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, customerName: e.target.value }))
-                    }
-                    placeholder="Pangalan nimo"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Mobile Number *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={bookingForm.customerPhone}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, customerPhone: e.target.value }))
-                    }
-                    placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Municipality
-                  </label>
-                  <select
-                    value={bookingForm.municipality}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, municipality: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Barangay / Sitio
-                  </label>
-                  <input
-                    type="text"
-                    value={bookingForm.barangay}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, barangay: e.target.value }))
-                    }
-                    placeholder="e.g., Brgy. Butong"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Landmark / Street
-                </label>
-                <input
-                  type="text"
-                  value={bookingForm.landmark}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, landmark: e.target.value }))
-                  }
-                  placeholder="e.g., Duol sa Barangay Hall / Highway"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Unsay ipa-ayo o serbisyo?
-                </label>
-                <textarea
-                  rows={2}
-                  value={bookingForm.issue}
-                  onChange={(e) => setBookingForm((prev) => ({ ...prev, issue: e.target.value }))}
-                  placeholder="Describe the problem or requested service..."
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Preferred Day
-                  </label>
-                  <select
-                    value={bookingForm.date}
-                    onChange={(e) => setBookingForm((prev) => ({ ...prev, date: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Karon Dayon (Today)">Karon Dayon (Today)</option>
-                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
-                    <option value="Karong Semana (This Week)">Karong Semana (This Week)</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Time Slot</label>
-                  <select
-                    value={bookingForm.timeSlot}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Buntag (8:00 AM - 12:00 PM)">
-                      Buntag (8:00 AM - 12:00 PM)
-                    </option>
-                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1:00 PM - 5:00 PM)</option>
-                    <option value="Flexible / Sabot lang">Flexible / Sabot lang</option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Payment</label>
-                  <select
-                    value={bookingForm.paymentMethod}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, paymentMethod: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Cash Human sa Trabaho">Cash Human sa Trabaho</option>
-                    <option value="GCash Direct sa Pro">GCash Direct sa Pro</option>
-                  </select>
-                </div>
-                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 pt-4 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={bookingForm.photoAttached}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, photoAttached: e.target.checked }))
-                    }
-                    className="accent-emerald-800"
-                  />
-                  <span>I-send nako ang picture sa SMS/Chat</span>
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Confirm Booking (100% Free)
-              </button>
-            </form>
+              </form>
+            </div>
           </div>
         )}
 
         {/* ====================================================================
-            MODAL: DIRECT SMS / CALL FALLBACK
+            MODAL: DIRECT CALL / SMS FALLBACK
            ==================================================================== */}
         {fallbackTech && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 text-xs">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Contact {fallbackTech.displayName}
-                  </h3>
-                  <p className="text-xs font-bold text-emerald-800">
-                    {fallbackTech.category} • {fallbackTech.phone}
-                  </p>
+                <div className="flex items-center gap-2.5">
+                  <TechAvatar tech={fallbackTech} sizeClass="w-11 h-11 text-sm" />
+                  <div>
+                    <h3 className="font-extrabold text-base text-slate-900">
+                      {fallbackTech.displayName}
+                    </h3>
+                    <p className="text-xs font-bold text-emerald-800">{fallbackTech.category}</p>
+                    <p className="text-[11px] text-slate-500">
+                      {fallbackTech.baseBarangay}, {fallbackTech.baseMunicipality}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -4758,19 +5264,18 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 text-xs text-slate-700 space-y-1.5">
-                <p className="font-bold text-slate-800">Ready-to-Send SMS Template:</p>
-                <p className="italic text-slate-600">
-                  &ldquo;Maayong adlaw {fallbackTech.displayName}, nakita nako imong profile sa
-                  TrabahoNow. Magpa-check unta ko og {fallbackTech.category} diri sa{' '}
-                  {fallbackTech.baseMunicipality}.&rdquo;
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-1">
+                <p className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                  Direct Mobile / SMS Number
                 </p>
+                <p className="text-base font-black text-emerald-950">{fallbackTech.phone}</p>
+                <p className="text-[11px] text-slate-600">{fallbackTech.startingRate}</p>
               </div>
 
               <div className="grid grid-cols-2 gap-2">
                 <a
                   href={`tel:${fallbackTech.phone}`}
-                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl flex items-center justify-center gap-1.5"
                 >
                   <Phone className="w-3.5 h-3.5 text-amber-300" />
                   <span>Call Now</span>
@@ -4779,7 +5284,7 @@ export default function App() {
                   href={`sms:${fallbackTech.phone}?body=${encodeURIComponent(
                     `Maayong adlaw ${fallbackTech.displayName}, nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og ${fallbackTech.category} diri sa ${fallbackTech.baseMunicipality}.`
                   )}`}
-                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold rounded-xl flex items-center justify-center gap-1.5"
                 >
                   <Smartphone className="w-3.5 h-3.5" />
                   <span>Send SMS</span>
@@ -4789,568 +5294,19 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => handleCopySms(fallbackTech)}
-                className="w-full py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 {copiedSms ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-emerald-700" />
-                    <span>Copied SMS Text!</span>
+                    <span>SMS Template Copied!</span>
                   </>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
-                    <span>Copy SMS Message</span>
+                    <span>Copy Ready-Made SMS Message</span>
                   </>
                 )}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: POST A JOB (EMPLOYER)
-           ==================================================================== */}
-        {showPostJobModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handlePublishJobPost}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">Post a Job Opening</h3>
-                  <p className="text-xs text-slate-500">
-                    Hire clerks, riders, helpers, or skilled workers in Bukidnon.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowPostJobModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Job Type</label>
-                  <select
-                    value={jobForm.jobType}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, jobType: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Full-Time">Full-Time</option>
-                    <option value="Part-Time / On-Call">Part-Time / On-Call</option>
-                    <option value="Pakyaw / Daily">Pakyaw / Daily</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Municipality
-                  </label>
-                  <select
-                    value={jobForm.municipality}
-                    onChange={(e) =>
-                      setJobForm((prev) => ({ ...prev, municipality: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
-                      <option key={town} value={town}>
-                        {town}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Job Title *</label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.title}
-                  onChange={(e) => setJobForm((prev) => ({ ...prev, title: e.target.value }))}
-                  placeholder="e.g., Store Cashier / Delivery Rider"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Business / Employer Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={jobForm.companyName}
-                  onChange={(e) =>
-                    setJobForm((prev) => ({ ...prev, companyName: e.target.value }))
-                  }
-                  placeholder="e.g., Quezon Agri-Vet Supply"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Pay Rate *</label>
-                  <input
-                    type="text"
-                    required
-                    value={jobForm.payRate}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, payRate: e.target.value }))}
-                    placeholder="e.g., ₱450 / adlaw"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
-                  <input
-                    type="text"
-                    value={jobForm.barangay}
-                    onChange={(e) => setJobForm((prev) => ({ ...prev, barangay: e.target.value }))}
-                    placeholder="e.g., Poblacion"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Contact Mobile Number *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={jobForm.contactPhone}
-                  onChange={(e) =>
-                    setJobForm((prev) => ({ ...prev, contactPhone: e.target.value }))
-                  }
-                  placeholder="0917-xxx-xxxx"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Publish Job Opening
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: POST LOCAL BUSINESS AD (GCASH SELF-SERVE)
-           ==================================================================== */}
-        {showAdModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <form
-              onSubmit={handleSubmitLocalAd}
-              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Promote Your Business in Bukidnon
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Featured in Local Partners carousel with town-first priority.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAdModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs space-y-1">
-                <p className="font-extrabold text-emerald-950 flex items-center gap-1.5">
-                  <Banknote className="w-4 h-4 text-emerald-700" />
-                  <span>GCash Payment: {OWNER_GCASH_NUMBER}</span>
-                </p>
-                <p className="text-[11px] text-slate-700">
-                  Send <strong>₱150 (1 Week)</strong> or <strong>₱399 (1 Month)</strong> via GCash,
-                  then enter your GCash Reference # below.
-                </p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Business / Shop Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.businessName}
-                  onChange={(e) =>
-                    setAdForm((prev) => ({ ...prev, businessName: e.target.value }))
-                  }
-                  placeholder="e.g., Bukidnon Builders & Hardware"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Business Category
-                  </label>
-                  <select
-                    value={adForm.categoryLabel}
-                    onChange={(e) =>
-                      setAdForm((prev) => ({ ...prev, categoryLabel: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    {BUSINESS_AD_CATEGORIES.map((cat) => (
-                      <option key={cat} value={cat}>
-                        {cat}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Ad Plan</label>
-                  <select
-                    value={adForm.planTier}
-                    onChange={(e) => setAdForm((prev) => ({ ...prev, planTier: e.target.value }))}
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="₱150 / Week">₱150 / Week</option>
-                    <option value="₱399 / Month">₱399 / Month</option>
-                  </select>
-                </div>
-              </div>
-
-              {adForm.categoryLabel === 'Others' && (
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Specify Business Type *
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={adForm.customCategory}
-                    onChange={(e) =>
-                      setAdForm((prev) => ({ ...prev, customCategory: e.target.value }))
-                    }
-                    placeholder="e.g., Laundry Shop, Water Refilling, Bakery..."
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Town / Address *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.towns}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, towns: e.target.value }))}
-                  placeholder="e.g., Poblacion, Quezon & Maramag"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Promo / Offer Details *
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={adForm.tagline}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, tagline: e.target.value }))}
-                  placeholder="e.g., 10% OFF sa tanang hardware supplies karong semana!"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Promo Code</label>
-                  <input
-                    type="text"
-                    value={adForm.promoCode}
-                    onChange={(e) => setAdForm((prev) => ({ ...prev, promoCode: e.target.value }))}
-                    placeholder="e.g., TRABAHO10"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Shop Contact # *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={adForm.contact}
-                    onChange={(e) => setAdForm((prev) => ({ ...prev, contact: e.target.value }))}
-                    placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  GCash Reference # *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.paymentRef}
-                  onChange={(e) => setAdForm((prev) => ({ ...prev, paymentRef: e.target.value }))}
-                  placeholder="Enter 13-digit GCash Ref #"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                Submit Ad for Verification
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: QR CODE & SHORT BOND PAPER (8.5" x 11") FLYER
-           ==================================================================== */}
-        {showQrModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Share &amp; Print TrabahoNow
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Formatted for Short Bond Paper (8.5&quot; × 11&quot;)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 bg-stone-100 p-1 rounded-2xl border border-stone-200 text-xs font-extrabold">
-                <button
-                  type="button"
-                  onClick={() => setQrTab('scan')}
-                  className={`py-1.5 rounded-xl cursor-pointer ${
-                    qrTab === 'scan' ? 'bg-emerald-800 text-white' : 'text-slate-600'
-                  }`}
-                >
-                  Scan QR
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setQrTab('poster')}
-                  className={`py-1.5 rounded-xl cursor-pointer ${
-                    qrTab === 'poster' ? 'bg-emerald-800 text-white' : 'text-slate-600'
-                  }`}
-                >
-                  Short Bond Flyer (8.5&quot;×11&quot;)
-                </button>
-              </div>
-
-              {qrTab === 'scan' ? (
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-center space-y-3">
-                  <img
-                    src={QR_IMAGE_URL}
-                    alt="TrabahoNow QR Code"
-                    className="w-44 h-44 mx-auto rounded-2xl border border-stone-200 bg-white p-2"
-                  />
-                  <p className="text-xs font-extrabold text-slate-800">{APP_URL}</p>
-                  <button
-                    type="button"
-                    onClick={handleCopyAppLink}
-                    className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                  >
-                    {copiedLink ? (
-                      <>
-                        <Check className="w-4 h-4 text-amber-300" />
-                        <span>Link Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-4 h-4 text-amber-300" />
-                        <span>Copy App Link</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  <div
-                    id="short-bond-flyer"
-                    className="bg-[#FFFDF7] border-4 border-emerald-900 rounded-2xl overflow-hidden shadow-sm text-slate-900"
-                  >
-                    <div className="bg-emerald-950 text-white px-4 py-3.5 border-b-4 border-amber-400 flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <TrabahoNowLogo className="w-10 h-10 shrink-0" />
-                        <div>
-                          <p className="text-[9px] font-black tracking-wider text-amber-400 uppercase">
-                            Bukidnon Micro-Jobs &amp; Local Pros
-                          </p>
-                          <h4 className="font-black text-lg leading-tight">
-                            Trabaho<span className="text-amber-400">Now</span>
-                          </h4>
-                          <p className="text-[10px] text-emerald-200">
-                            Paspas • Kasaligan • Duol sa Imong Barangay
-                          </p>
-                        </div>
-                      </div>
-                      <span className="bg-amber-400 text-emerald-950 text-[9px] font-black px-2 py-1 rounded-full uppercase">
-                        Short Bond (8.5&quot;×11&quot;)
-                      </span>
-                    </div>
-
-                    <div className="p-4 space-y-3">
-                      <div className="text-center">
-                        <h5 className="font-black text-sm text-emerald-950">
-                          NANGITA OG TRABAHO O KASALIGAN NGA TRABAHANTE?
-                        </h5>
-                        <p className="text-[10px] font-semibold text-slate-600 mt-0.5">
-                          Aircon &amp; Ref • Electrical &amp; Solar • Plumbing • Auto &amp; Motor •
-                          Welding • Appliances
-                        </p>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
-                        <div className="sm:col-span-7 space-y-2">
-                          <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 text-[11px] space-y-1">
-                            <p className="font-black text-emerald-950 text-[10px] uppercase">
-                              Para sa mga Kustomer
-                            </p>
-                            <p>✓ Pangita og duol nga Pro sa imong lungsod</p>
-                            <p>✓ Klaro nga starting rates &amp; Verified ID badges</p>
-                            <p>✓ Book online o direkta Call / SMS — 100% Libre</p>
-                          </div>
-
-                          <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 text-[11px] space-y-1">
-                            <p className="font-black text-amber-950 text-[10px] uppercase">
-                              Para sa Skilled Pros &amp; Local Shops
-                            </p>
-                            <p>✓ I-lista imong serbisyo sulod sa 2 minutos</p>
-                            <p>
-                              ✓ Makit-an sa Quezon, Maramag, Valencia, Malaybalay, Don Carlos &amp;
-                              tibuok Bukidnon
-                            </p>
-                            <p>✓ I-promote imong tindahan o local promo</p>
-                          </div>
-                        </div>
-
-                        <div className="sm:col-span-5 bg-white border-2 border-emerald-900 rounded-xl p-2.5 flex flex-col items-center justify-center text-center space-y-1.5">
-                          <p className="text-[10px] font-black text-emerald-950 uppercase">
-                            I-Scan Diri
-                          </p>
-                          <img
-                            src={QR_IMAGE_URL}
-                            alt="Scan TrabahoNow"
-                            className="w-28 h-28 object-contain"
-                          />
-                          <p className="text-[9px] font-bold text-slate-600">
-                            Phone Camera o Install App
-                          </p>
-                          <span className="bg-amber-400 text-emerald-950 font-black text-[10px] px-2.5 py-1 rounded-lg">
-                            trabaho-now.online
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="bg-emerald-950 text-white px-3 py-2 text-[9px] font-bold flex flex-wrap items-center justify-between gap-1">
-                      <span className="text-amber-300">
-                        I-print ug ipapilit sa tindahan, barangay hall, o terminal!
-                      </span>
-                      <span className="text-emerald-200">
-                        Bisaya • Ilonggo • Maranaw • Tagalog • English
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                    <button
-                      type="button"
-                      onClick={handleDownloadShortBondFlyer}
-                      className="py-2.5 px-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Download PNG</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => window.print()}
-                      className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5 text-amber-300" />
-                      <span>Print Short Bond</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyAppLink}
-                      className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Copy className="w-3.5 h-3.5" />
-                      <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
-                    </button>
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: INSTALL APP GUIDE
-           ==================================================================== */}
-        {showInstallGuide && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 text-xs">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">
-                  Install TrabahoNow App
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setShowInstallGuide(false)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <p className="text-slate-600">
-                1. Sa <strong>Android / Chrome / Edge</strong>: I-tap ang browser menu (⋮) ug pili-a
-                ang <strong>&ldquo;Install App&rdquo;</strong> o{' '}
-                <strong>&ldquo;Add to Home screen&rdquo;</strong>.
-              </p>
-              <p className="text-slate-600">
-                2. Sa <strong>iPhone / Safari</strong>: I-tap ang <strong>Share</strong> button ug
-                pili-a ang <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
-              </p>
-              <button
-                type="button"
-                onClick={() => setShowInstallGuide(false)}
-                className="w-full py-2 bg-emerald-800 text-white font-extrabold rounded-xl cursor-pointer"
-              >
-                Got it
               </button>
             </div>
           </div>
