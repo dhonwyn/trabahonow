@@ -22,6 +22,7 @@ import {
   Camera,
   Navigation,
   Award,
+  ChevronLeft,
   ChevronRight,
   Banknote,
   Smartphone,
@@ -74,143 +75,152 @@ const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY') || '';
 const GOOGLE_CLIENT_ID = getEnvVar('VITE_GOOGLE_CLIENT_ID') || '';
 const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const AUTH_STORAGE_KEY = 'trabahonow_auth_session_v1';
+const ADS_STORAGE_KEY = 'trabahonow_local_ads_v1';
 
-// Helper: Generate raw + SHA-256 hashed nonce for secure Direct Google ID Token login
-const generateGoogleNonce = async () => {
-  try {
-    if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
-      const randomBytes = new Uint8Array(16);
-      window.crypto.getRandomValues(randomBytes);
-      const rawNonce = Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
-      const hashBuffer = await window.crypto.subtle.digest(
-        'SHA-256',
-        new TextEncoder().encode(rawNonce)
-      );
-      const hashedNonce = Array.from(new Uint8Array(hashBuffer), (b) =>
-        b.toString(16).padStart(2, '0')
-      ).join('');
-      return { rawNonce, hashedNonce };
-    }
-  } catch {
-    // Fallback if subtle crypto is unavailable
-  }
-  return { rawNonce: '', hashedNonce: '' };
-};
+const mapDbRowToAd = (row) => ({
+  id: row.id,
+  businessName: row.business_name || '',
+  categoryLabel: row.category_label || 'Other Local Business',
+  tagline: row.tagline || '',
+  towns: row.towns || 'Bukidnon',
+  promoCode: row.promo_code || 'BUKIDNON',
+  contact: row.contact || '',
+  planTier: row.plan_tier || '₱150 / Week',
+  paymentRef: row.payment_ref || '',
+  approved: Boolean(row.approved)
+});
 
-// Supported Languages: Bisaya (Cebuano), Ilonggo (Hiligaynon), Maranaw (Maranao), Tagalog, and English
+const mapAdToDbRow = (ad) => ({
+  id: ad.id,
+  business_name: ad.businessName,
+  category_label: ad.categoryLabel,
+  tagline: ad.tagline,
+  towns: ad.towns,
+  promo_code: ad.promoCode,
+  contact: ad.contact,
+  plan_tier: ad.planTier,
+  payment_ref: ad.paymentRef,
+  approved: Boolean(ad.approved)
+});
+
+// Multi-language UI dictionary (Bisaya, Ilonggo, Maranaw, Tagalog, English)
 const TRANSLATIONS = {
   bisaya: {
     subtitle: 'Micro-Jobs sa Bukidnon',
     langLabel: 'PINULONGAN / LANGUAGE:',
+    login: 'Login',
+    account: 'Account',
     allLgus: 'Tibuok Bukidnon (All LGUs)',
-    searchPlaceholder: 'Pangita og ngalan, aircon, tubo, Butong...',
     verifiedId: 'Verified ID',
+    searchPlaceholder: 'Pangita og ngalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Karon',
-    busy: 'Busy',
+    busy: 'Busy Karon',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring Posts',
+    navHiring: 'Hiring',
     navBookings: 'Bookings',
-    navJoin: 'Apil (Pro)',
-    login: 'Login',
-    account: 'Account'
+    navJoin: 'Join Pro'
   },
   ilonggo: {
     subtitle: 'Micro-Jobs sa Bukidnon',
     langLabel: 'HAMBAL / LANGUAGE:',
+    login: 'Login',
+    account: 'Account',
     allLgus: 'Bilog nga Bukidnon (All LGUs)',
-    searchPlaceholder: 'Mangita sang ngalan, aircon, tubo, Butong...',
     verifiedId: 'Verified ID',
+    searchPlaceholder: 'Pangita sang ngalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Subong',
-    busy: 'Masako / Busy',
-    bookService: 'Mag-book',
-    smsCall: 'SMS / Tawag',
+    busy: 'Busy Subong',
+    bookService: 'Book Service',
+    smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring Posts',
+    navHiring: 'Hiring',
     navBookings: 'Bookings',
-    navJoin: 'Upod (Pro)',
-    login: 'Login',
-    account: 'Account'
+    navJoin: 'Join Pro'
   },
   maranao: {
     subtitle: 'Micro-Jobs sa Bukidnon',
     langLabel: 'BASA / LANGUAGE:',
-    allLgus: 'Tibuok Bukidnon (All LGUs)',
-    searchPlaceholder: 'Pangilay sa ngaran, aircon, tubo, Butong...',
+    login: 'Login',
+    account: 'Account',
+    allLgus: 'Langon a Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
+    searchPlaceholder: 'Panganakan so ngaran, aircon, tubo...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Imanto',
-    busy: 'Masibok / Busy',
-    bookService: 'Mag-book',
-    smsCall: 'SMS / Tawag',
+    busy: 'Busy Imanto',
+    bookService: 'Book Service',
+    smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring Posts',
+    navHiring: 'Hiring',
     navBookings: 'Bookings',
-    navJoin: 'Sama (Pro)',
-    login: 'Login',
-    account: 'Account'
+    navJoin: 'Join Pro'
   },
   tagalog: {
     subtitle: 'Micro-Jobs sa Bukidnon',
     langLabel: 'WIKA / LANGUAGE:',
+    login: 'Login',
+    account: 'Account',
     allLgus: 'Buong Bukidnon (All LGUs)',
-    searchPlaceholder: 'Maghanap ng pangalan, aircon, tubero, Butong...',
     verifiedId: 'Verified ID',
-    postBusinessAd: '+ Mag-post ng Ad',
+    searchPlaceholder: 'Maghanap ng pangalan, aircon, tubo, Butong...',
+    postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Ngayon',
-    busy: 'Abala / Busy',
+    busy: 'Abala Ngayon',
     bookService: 'Mag-book',
     smsCall: 'SMS / Tawag',
     navJobs: 'Micro-Jobs',
-    navHiring: 'Mga Trabaho',
+    navHiring: 'Hiring',
     navBookings: 'Bookings',
-    navJoin: 'Sumali (Pro)',
-    login: 'Mag-login',
-    account: 'Account'
+    navJoin: 'Join Pro'
   },
   english: {
     subtitle: 'Micro-Jobs in Bukidnon',
     langLabel: 'LANGUAGE:',
+    login: 'Login',
+    account: 'Account',
     allLgus: 'All Bukidnon (All LGUs)',
-    searchPlaceholder: 'Search name, aircon, plumber, Butong...',
     verifiedId: 'Verified ID',
+    searchPlaceholder: 'Search name, aircon, plumbing, Butong...',
     postBusinessAd: '+ Post Business Ad',
-    availableNow: 'Available Today',
-    busy: 'Busy',
+    availableNow: 'Available Now',
+    busy: 'Busy Now',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring Posts',
+    navHiring: 'Hiring',
     navBookings: 'Bookings',
-    navJoin: 'Join (Pro)',
-    login: 'Login',
-    account: 'Account'
+    navJoin: 'Join Pro'
   }
 };
 
-// Profanity & Bad-Word Filter (English, Bisaya/Cebuano & Tagalog)
-const BANNED_WORDS = [
-  'fuck', 'fucking', 'fucker', 'shit', 'bitch', 'asshole', 'bastard', 'dick', 'pussy', 'cunt', 'whore', 'slut', 'motherfucker',
-  'putangina', 'putang ina', 'puta', 'gago', 'gaga', 'tarantado', 'ulol', 'bobo', 'tanga', 'inutil', 'kupal', 'pakyu', 'lintik', 'hinayupak', 'hayop ka', 'leche', 'punyeta', 'kantot', 'iyot', 'tamod', 'tite', 'pepe', 'puki',
-  'yawa', 'piste', 'pisti', 'atay', 'giatay', 'buang', 'boang', 'bilat', 'oten', 'otin', 'kayata', 'kayat', 'libog', 'animal ka', 'bugok', 'bogo', 'kolera', 'yawaon', 'pisteng'
+// Basic profanity filter for public forms (Bisaya, Tagalog, English)
+const BAD_WORDS = [
+  'yawa',
+  'piste',
+  'pisti',
+  'atay',
+  'buang',
+  'putangina',
+  'gago',
+  'tanga',
+  'bobo',
+  'ulol',
+  'fuck',
+  'shit',
+  'bitch',
+  'asshole'
 ];
 
 const containsBadWords = (...fields) => {
   const combined = fields
     .filter(Boolean)
     .join(' ')
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, ' ');
-  const tokens = combined.split(/\s+/);
-  return BANNED_WORDS.some((bad) => {
-    if (bad.includes(' ')) {
-      return combined.includes(bad);
-    }
-    return tokens.includes(bad) || tokens.some((word) => word.length > 4 && word.includes(bad));
-  });
+    .toLowerCase();
+  return BAD_WORDS.some((word) => new RegExp(`\\b${word}\\b`, 'i').test(combined));
 };
 
 const BUKIDNON_MUNICIPALITIES = [
@@ -557,7 +567,15 @@ export default function App() {
   // Core Marketplace State
   const [technicians, setTechnicians] = useState(INITIAL_TECHNICIANS);
   const [bookings, setBookings] = useState([]);
-  const [localAds, setLocalAds] = useState(INITIAL_LOCAL_ADS);
+  const [localAds, setLocalAds] = useState(() => {
+    try {
+      const saved = localStorage.getItem(ADS_STORAGE_KEY);
+      if (saved) return JSON.parse(saved);
+    } catch {
+      // Ignore storage read errors
+    }
+    return INITIAL_LOCAL_ADS;
+  });
   const [activeAdIndex, setActiveAdIndex] = useState(0);
   const [hiringPosts] = useState(INITIAL_HIRING_POSTS);
 
@@ -568,6 +586,13 @@ export default function App() {
   const [verifiedOnly, setVerifiedOnly] = useState(false);
 
   // Modals & Interactive Feedback States
+  const [profileTechId, setProfileTechId] = useState(null);
+  const [showProfileReviewForm, setShowProfileReviewForm] = useState(false);
+  const [profileReviewForm, setProfileReviewForm] = useState({
+    author: '',
+    rating: 5,
+    comment: ''
+  });
   const [bookingTech, setBookingTech] = useState(null);
   const [fallbackTech, setFallbackTech] = useState(null);
   const [copiedSms, setCopiedSms] = useState(false);
@@ -595,6 +620,7 @@ export default function App() {
   const [googleGsiReady, setGoogleGsiReady] = useState(false);
   const googleBtnRef = useRef(null);
   const googleNonceRef = useRef('');
+  const adTouchStartX = useRef(null);
 
   // PWA Install Prompt State (Android Chrome & iOS Helper)
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -718,15 +744,89 @@ export default function App() {
     });
   }, [technicians, selectedMunicipality, selectedCategory, verifiedOnly, searchQuery]);
 
+  const profileTech = useMemo(
+    () => technicians.find((tech) => tech.id === profileTechId) || null,
+    [technicians, profileTechId]
+  );
+
+  const openProfileModal = (techId) => {
+    setProfileTechId(techId);
+    setShowProfileReviewForm(false);
+    setProfileReviewForm({
+      author: currentUser?.name || '',
+      rating: 5,
+      comment: ''
+    });
+  };
+
   const approvedLocalAds = useMemo(
     () => localAds.filter((ad) => ad.approved),
     [localAds]
   );
 
-  const activeLocalAd =
-    approvedLocalAds.length > 0
-      ? approvedLocalAds[activeAdIndex % approvedLocalAds.length]
-      : null;
+  // Prioritize ads matching the selected municipality (e.g., Quezon first), capped at 5 carousel slides
+  const carouselAds = useMemo(() => {
+    const targetTown =
+      selectedMunicipality === 'All Bukidnon'
+        ? ''
+        : selectedMunicipality.toLowerCase();
+
+    const sorted = [...approvedLocalAds].sort((a, b) => {
+      if (!targetTown) return 0;
+      const aMatches = (a.towns || '').toLowerCase().includes(targetTown);
+      const bMatches = (b.towns || '').toLowerCase().includes(targetTown);
+      if (aMatches && !bMatches) return -1;
+      if (!aMatches && bMatches) return 1;
+      return 0;
+    });
+
+    return sorted.slice(0, 5);
+  }, [approvedLocalAds, selectedMunicipality]);
+
+  const safeAdIndex = carouselAds.length > 0 ? activeAdIndex % carouselAds.length : 0;
+  const activeLocalAd = carouselAds.length > 0 ? carouselAds[safeAdIndex] : null;
+
+  // Reset carousel to the first (local town) ad whenever the municipality filter changes
+  useEffect(() => {
+    setActiveAdIndex(0);
+  }, [selectedMunicipality]);
+
+  // Auto-rotate carousel every 5.5 seconds when multiple ads are active
+  useEffect(() => {
+    if (carouselAds.length <= 1) return;
+    const timer = setInterval(() => {
+      setActiveAdIndex((prev) => (prev + 1) % carouselAds.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, [carouselAds.length]);
+
+  const handlePrevAd = () => {
+    if (carouselAds.length <= 1) return;
+    setActiveAdIndex((prev) => (prev - 1 + carouselAds.length) % carouselAds.length);
+  };
+
+  const handleNextAd = () => {
+    if (carouselAds.length <= 1) return;
+    setActiveAdIndex((prev) => (prev + 1) % carouselAds.length);
+  };
+
+  const handleAdTouchStart = (e) => {
+    if (e.touches && e.touches[0]) {
+      adTouchStartX.current = e.touches[0].clientX;
+    }
+  };
+
+  const handleAdTouchEnd = (e) => {
+    if (adTouchStartX.current === null || !e.changedTouches || !e.changedTouches[0]) return;
+    const deltaX = e.changedTouches[0].clientX - adTouchStartX.current;
+    adTouchStartX.current = null;
+    if (Math.abs(deltaX) < 35) return;
+    if (deltaX < 0) {
+      handleNextAd();
+    } else {
+      handlePrevAd();
+    }
+  };
 
   const pendingAdsCount = useMemo(
     () => localAds.filter((ad) => !ad.approved).length,
@@ -845,22 +945,77 @@ export default function App() {
     };
     initAuth();
 
+    // 5. Load persisted Local Business Ads from Supabase (if local_ads table exists)
+    const fetchLocalAds = async () => {
+      if (!isSupabaseConfigured) return;
+      try {
+        const res = await fetch(
+          `${SUPABASE_URL}/rest/v1/local_ads?select=*&order=created_at.desc`,
+          {
+            headers: {
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+            }
+          }
+        );
+        if (res.ok) {
+          const rows = await res.json();
+          if (Array.isArray(rows)) {
+            const mapped = rows.map(mapDbRowToAd);
+            setLocalAds(mapped);
+            try {
+              localStorage.setItem(ADS_STORAGE_KEY, JSON.stringify(mapped));
+            } catch {
+              // Ignore storage write errors
+            }
+          }
+        }
+      } catch {
+        // Fallback silently to localStorage if offline or table not yet created
+      }
+    };
+    fetchLocalAds();
+
     return () => {
       window.removeEventListener('hashchange', checkAdminRoute);
       window.removeEventListener('beforeinstallprompt', onBeforeInstallPrompt);
     };
   }, []);
 
-  // Exchange Direct Google ID Token with Supabase Auth (no .supabase.co URL shown!)
+  // Persist Local Business Ads to localStorage whenever updated
+  useEffect(() => {
+    try {
+      localStorage.setItem(ADS_STORAGE_KEY, JSON.stringify(localAds));
+    } catch {
+      // Ignore storage write errors
+    }
+  }, [localAds]);
+
+  // Helper: Generate secure nonce for Direct Google Sign-In -> Supabase ID Token exchange
+  const generateGoogleNonce = async () => {
+    const rawNonce = `${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`;
+    try {
+      if (window.crypto && window.crypto.subtle) {
+        const encoder = new TextEncoder();
+        const hashBuffer = await window.crypto.subtle.digest('SHA-256', encoder.encode(rawNonce));
+        const hashArray = Array.from(new Uint8Array(hashBuffer));
+        const hashedNonce = hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
+        return { rawNonce, hashedNonce };
+      }
+    } catch {
+      // Fallback if Web Crypto is unavailable
+    }
+    return { rawNonce, hashedNonce: '' };
+  };
+
+  // Direct Google Sign-In callback: exchanges Google ID Token with Supabase Auth (no .supabase.co redirect)
   const handleGoogleIdToken = async (response) => {
     if (!response || !response.credential) {
       setAuthError('Napakyas ang Google Sign-In. Palihug sulayi pag-usab.');
       return;
     }
     if (!isSupabaseConfigured) {
-      setAuthError(
-        'I-connect una ang VITE_SUPABASE_URL ug VITE_SUPABASE_ANON_KEY sa Vercel.'
-      );
+      setAuthError('I-connect una ang Supabase keys sa Vercel.');
       return;
     }
 
@@ -883,13 +1038,11 @@ export default function App() {
         },
         body: JSON.stringify(payload)
       });
-
       const data = await res.json();
       if (!res.ok) {
         setAuthError(
-          data.error_description || data.msg || data.message || 'Napakyas ang Google Sign-In.'
+          data.error_description || data.msg || 'Napakyas ang Google login. Sulayi pag-usab.'
         );
-        setAuthLoading(false);
         return;
       }
 
@@ -1199,6 +1352,54 @@ export default function App() {
     triggerToast('Salamat! Na-post na imong verified review.');
   };
 
+  // Submit Review Directly from Pro Profile & Reviews Modal
+  const handleSubmitProfileReview = (e) => {
+    e.preventDefault();
+    if (!profileTech) return;
+    const authorName = (profileReviewForm.author || currentUser?.name || '').trim();
+    const commentText = profileReviewForm.comment.trim();
+    if (!authorName || !commentText) {
+      triggerToast('Palihug isulat imong ngalan ug feedback.');
+      return;
+    }
+    if (containsBadWords(authorName, commentText)) {
+      triggerToast('Palihug likayi ang mga bastos o dili maayong pulong sa review.');
+      return;
+    }
+
+    setTechnicians((prev) =>
+      prev.map((tech) => {
+        if (tech.id !== profileTech.id) return tech;
+        const newCount = tech.jobsCompleted + 1;
+        const newRating = Number(
+          ((tech.rating * tech.jobsCompleted + profileReviewForm.rating) / newCount).toFixed(1)
+        );
+        return {
+          ...tech,
+          jobsCompleted: newCount,
+          rating: newRating,
+          reviews: [
+            {
+              id: `rev-${Date.now()}`,
+              author: authorName,
+              rating: profileReviewForm.rating,
+              text: commentText
+            },
+            ...(tech.reviews || [])
+          ]
+        };
+      })
+    );
+
+    setShowProfileReviewForm(false);
+    setProfileReviewForm({
+      author: currentUser?.name || '',
+      rating: 5,
+      comment: ''
+    });
+    triggerToast('Salamat! Na-post na imong review.');
+  };
+
   // Toggle Covered Town in Onboarding Form
   const handleToggleCoveredTown = (town) => {
     if (town === 'All Bukidnon') return;
@@ -1312,6 +1513,17 @@ export default function App() {
     };
 
     setLocalAds((prev) => [createdAd, ...prev]);
+    if (isSupabaseConfigured) {
+      fetch(`${SUPABASE_URL}/rest/v1/local_ads`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify(mapAdToDbRow(createdAd))
+      }).catch(() => {});
+    }
     setShowAdModal(false);
     setAdForm({
       businessName: '',
@@ -1324,20 +1536,47 @@ export default function App() {
       paymentRef: ''
     });
     triggerToast(
-      `Nadawat na ang ad sa ${createdAd.businessName}! I-verify sa owner ang GCash Ref # (${createdAd.paymentRef}) usa mo-live.`
+      `Na-submit na ang ad! I-verify sa TrabahoNow ang GCash Ref #${createdAd.paymentRef}.`
     );
   };
 
-  // Owner Admin: Toggle Ad Approval or Delete Ad
+  // Admin: Toggle Ad Approval or Delete Ad (persists to localStorage & Supabase)
   const handleToggleAdApproval = (adId) => {
+    const target = localAds.find((ad) => ad.id === adId);
+    const nextApproved = target ? !target.approved : false;
+
     setLocalAds((prev) =>
-      prev.map((ad) => (ad.id === adId ? { ...ad, approved: !ad.approved } : ad))
+      prev.map((ad) => (ad.id === adId ? { ...ad, approved: nextApproved } : ad))
     );
+
+    if (isSupabaseConfigured) {
+      fetch(`${SUPABASE_URL}/rest/v1/local_ads?id=eq.${encodeURIComponent(adId)}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        },
+        body: JSON.stringify({ approved: nextApproved })
+      }).catch(() => {});
+    }
+
     triggerToast('Updated ad approval status!');
   };
 
   const handleDeleteAd = (adId) => {
     setLocalAds((prev) => prev.filter((ad) => ad.id !== adId));
+
+    if (isSupabaseConfigured) {
+      fetch(`${SUPABASE_URL}/rest/v1/local_ads?id=eq.${encodeURIComponent(adId)}`, {
+        method: 'DELETE',
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+        }
+      }).catch(() => {});
+    }
+
     triggerToast('Gitangtang ang ad.');
   };
 
@@ -1532,18 +1771,18 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setVerifiedOnly((v) => !v)}
-                  className={`px-3 py-2.5 rounded-2xl border text-xs font-extrabold flex items-center gap-1.5 shrink-0 transition-all ${
+                  className={`px-3 py-2.5 rounded-2xl text-xs font-extrabold border flex items-center gap-1.5 shrink-0 transition-all ${
                     verifiedOnly
                       ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
-                      : 'bg-white text-slate-700 border-stone-200 hover:border-emerald-300'
+                      : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
                   }`}
                 >
-                  <ShieldCheck className="w-4 h-4" />
+                  <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{t.verifiedId}</span>
                 </button>
               </div>
 
-              {/* Search Input */}
+              {/* Search Bar */}
               <div className="relative">
                 <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
                 <input
@@ -1551,21 +1790,12 @@ export default function App() {
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder={t.searchPlaceholder}
-                  className="w-full pl-10 pr-9 py-2.5 bg-white border border-stone-200 rounded-2xl text-xs font-medium text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
+                  className="w-full pl-10 pr-4 py-2.5 bg-white border border-stone-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600"
                 />
-                {searchQuery && (
-                  <button
-                    type="button"
-                    onClick={() => setSearchQuery('')}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                )}
               </div>
 
-              {/* Trade Category Horizontal Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
+              {/* Horizontal Trade Category Pills */}
+              <div className="flex items-center gap-2 overflow-x-auto pb-1.5">
                 {SERVICE_CATEGORIES.map((cat) => {
                   const IconComp = cat.icon;
                   const active = selectedCategory === cat.id;
@@ -1574,10 +1804,10 @@ export default function App() {
                       key={cat.id}
                       type="button"
                       onClick={() => setSelectedCategory(cat.id)}
-                      className={`px-3 py-2 rounded-full text-xs font-extrabold flex items-center gap-1.5 whitespace-nowrap border transition-all ${
+                      className={`px-3 py-2 rounded-full text-xs font-extrabold border flex items-center gap-1.5 shrink-0 transition-all ${
                         active
-                          ? 'bg-emerald-900 text-white border-emerald-900 shadow-xs'
-                          : 'bg-white text-slate-700 border-stone-200 hover:border-emerald-300'
+                          ? 'bg-emerald-800 text-white border-emerald-800 shadow-xs'
+                          : 'bg-white text-slate-700 border-stone-200 hover:bg-stone-50'
                       }`}
                     >
                       <IconComp className="w-3.5 h-3.5" />
@@ -1587,17 +1817,33 @@ export default function App() {
                 })}
               </div>
 
-              {/* Approved Local Business Partner Ad Card */}
-              <div className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-2 shadow-xs">
+              {/* Approved Local Business Partner Ad Carousel (Max 5, Local Town First) */}
+              <div
+                onTouchStart={handleAdTouchStart}
+                onTouchEnd={handleAdTouchEnd}
+                className="bg-amber-50/90 border border-amber-300/80 rounded-2xl p-3.5 space-y-2 shadow-xs"
+              >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
-                    <Store className="w-3 h-3" />
-                    {activeLocalAd ? activeLocalAd.categoryLabel : 'Local Business Partner'}
-                  </span>
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    <span className="inline-flex items-center gap-1 bg-amber-400 text-emerald-950 text-[10px] font-black uppercase tracking-wider px-2.5 py-0.5 rounded-full">
+                      <Store className="w-3 h-3" />
+                      {activeLocalAd ? activeLocalAd.categoryLabel : 'Local Business Partner'}
+                    </span>
+                    {activeLocalAd &&
+                      selectedMunicipality !== 'All Bukidnon' &&
+                      (activeLocalAd.towns || '')
+                        .toLowerCase()
+                        .includes(selectedMunicipality.toLowerCase()) && (
+                        <span className="inline-flex items-center gap-0.5 bg-emerald-800 text-white text-[9px] font-extrabold px-2 py-0.5 rounded-full">
+                          <MapPin className="w-2.5 h-2.5" />
+                          {selectedMunicipality}
+                        </span>
+                      )}
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowAdModal(true)}
-                    className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950"
+                    className="text-[11px] font-extrabold text-emerald-800 hover:text-emerald-950 shrink-0"
                   >
                     {t.postBusinessAd}
                   </button>
@@ -1606,9 +1852,17 @@ export default function App() {
                 {activeLocalAd ? (
                   <>
                     <div>
-                      <h3 className="font-extrabold text-sm text-slate-900">
-                        {activeLocalAd.businessName}
-                      </h3>
+                      <div className="flex items-center justify-between gap-2">
+                        <h3 className="font-extrabold text-sm text-slate-900">
+                          {activeLocalAd.businessName}
+                        </h3>
+                        {activeLocalAd.towns && (
+                          <span className="text-[10px] font-bold text-slate-500 inline-flex items-center gap-0.5 shrink-0">
+                            <MapPin className="w-3 h-3 text-emerald-700" />
+                            {activeLocalAd.towns}
+                          </span>
+                        )}
+                      </div>
                       <p className="text-xs text-slate-700 mt-0.5 leading-snug">
                         {activeLocalAd.tagline}
                       </p>
@@ -1618,21 +1872,52 @@ export default function App() {
                         <Tag className="w-3 h-3 text-amber-600" />
                         Code: {activeLocalAd.promoCode}
                       </span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] font-extrabold text-emerald-900">
-                          Contact: {activeLocalAd.contact}
-                        </span>
-                        {approvedLocalAds.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveAdIndex((i) => i + 1)}
-                            className="text-[10px] font-extrabold text-amber-800 underline"
-                          >
-                            Next Ad →
-                          </button>
-                        )}
-                      </div>
+                      <span className="text-[11px] font-extrabold text-emerald-900">
+                        Contact: {activeLocalAd.contact}
+                      </span>
                     </div>
+
+                    {/* Carousel Controls & Dots (Shown when 2 to 5 ads are live) */}
+                    {carouselAds.length > 1 && (
+                      <div className="flex items-center justify-between pt-2 mt-1 border-t border-amber-200/80">
+                        <button
+                          type="button"
+                          onClick={handlePrevAd}
+                          aria-label="Previous Ad"
+                          className="p-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200 text-emerald-900 transition-colors"
+                        >
+                          <ChevronLeft className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="flex items-center gap-1.5">
+                          {carouselAds.map((ad, idx) => (
+                            <button
+                              key={ad.id}
+                              type="button"
+                              onClick={() => setActiveAdIndex(idx)}
+                              aria-label={`View ad ${idx + 1}`}
+                              className={`h-1.5 rounded-full transition-all ${
+                                idx === safeAdIndex
+                                  ? 'w-5 bg-emerald-800'
+                                  : 'w-1.5 bg-amber-300 hover:bg-amber-400'
+                              }`}
+                            />
+                          ))}
+                          <span className="text-[10px] font-extrabold text-slate-500 ml-1">
+                            {safeAdIndex + 1}/{carouselAds.length}
+                          </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={handleNextAd}
+                          aria-label="Next Ad"
+                          className="p-1 rounded-lg bg-white/80 hover:bg-white border border-amber-200 text-emerald-900 transition-colors"
+                        >
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    )}
                   </>
                 ) : (
                   <p className="text-xs text-slate-600">
@@ -1684,27 +1969,35 @@ export default function App() {
                       key={tech.id}
                       className="bg-white border border-stone-200 rounded-2xl p-4 shadow-xs space-y-3"
                     >
-                      {/* Top Row: Avatar, Name, Availability */}
+                      {/* Top Row: Clickable Profile Header (Avatar, Name, Rating & Reviews) */}
                       <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-center gap-3 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => openProfileModal(tech.id)}
+                          className="flex items-center gap-3 min-w-0 text-left group flex-1 cursor-pointer"
+                        >
                           <div
-                            className={`w-11 h-11 rounded-2xl ${tech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0`}
+                            className={`w-11 h-11 rounded-2xl ${tech.avatarBg} text-white font-black text-sm flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform`}
                           >
                             {tech.initials}
                           </div>
-                          <div className="min-w-0">
-                            <h3 className="font-extrabold text-sm text-slate-900 truncate">
+                          <div className="min-w-0 flex-1">
+                            <h3 className="font-extrabold text-sm text-slate-900 truncate group-hover:text-emerald-800 transition-colors">
                               {tech.displayName}
                             </h3>
                             <p className="text-xs font-bold text-emerald-800">{tech.category}</p>
-                            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5">
+                            <div className="flex items-center gap-1.5 text-[11px] text-slate-600 mt-0.5 flex-wrap">
                               <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
                               <span className="font-extrabold text-slate-800">{tech.rating}</span>
                               <span>•</span>
                               <span>{tech.jobsCompleted} jobs</span>
+                              <span className="inline-flex items-center text-[10px] font-extrabold text-emerald-700 group-hover:underline ml-0.5">
+                                Profile & Reviews
+                                <ChevronRight className="w-3 h-3" />
+                              </span>
                             </div>
                           </div>
-                        </div>
+                        </button>
 
                         <span
                           className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full shrink-0 border ${
@@ -1751,14 +2044,18 @@ export default function App() {
                         </div>
                       </div>
 
-                      {/* Latest Verified Review */}
+                      {/* Latest Verified Review (Clickable to View All Reviews) */}
                       {tech.reviews && tech.reviews.length > 0 && (
-                        <div className="bg-emerald-50/50 border border-emerald-100 rounded-xl px-3 py-2 text-[11px] text-slate-700">
+                        <button
+                          type="button"
+                          onClick={() => openProfileModal(tech.id)}
+                          className="w-full text-left bg-emerald-50/50 hover:bg-emerald-50 border border-emerald-100 rounded-xl px-3 py-2 text-[11px] text-slate-700 transition-colors cursor-pointer"
+                        >
                           <span className="italic">"{tech.reviews[0].text}"</span>{' '}
                           <span className="font-extrabold text-emerald-950">
                             — {tech.reviews[0].author}
                           </span>
-                        </div>
+                        </button>
                       )}
 
                       {/* Action Buttons */}
@@ -2097,441 +2394,253 @@ export default function App() {
         </main>
 
         {/* ====================================================================
-            MODAL: QR CODE & PRINTABLE FLYER POSTER
+            MODAL: PRO PROFILE & CUSTOMER REVIEWS
            ==================================================================== */}
-        {showQrModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl overflow-hidden shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col">
-              <div className="bg-emerald-950 text-white px-5 py-4 flex items-center justify-between">
-                <div>
-                  <p className="text-[10px] font-black uppercase tracking-wider text-amber-400">
-                    I-SHARE SA BUKIDNON
-                  </p>
-                  <h3 className="font-extrabold text-base">TrabahoNow QR Code & Flyer</h3>
+        {profileTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <div className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl overflow-hidden shadow-2xl border border-stone-200 max-h-[90vh] flex flex-col">
+              {/* Modal Header */}
+              <div className="bg-emerald-950 text-white px-5 py-4 flex items-start justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div
+                    className={`w-12 h-12 rounded-2xl ${profileTech.avatarBg} text-white font-black text-base flex items-center justify-center shrink-0 border-2 border-amber-400/80`}
+                  >
+                    {profileTech.initials}
+                  </div>
+                  <div className="min-w-0">
+                    <h3 className="font-extrabold text-base leading-tight truncate">
+                      {profileTech.displayName}
+                    </h3>
+                    <p className="text-xs font-bold text-amber-300 mt-0.5">
+                      {profileTech.category}
+                    </p>
+                    <p className="text-[11px] text-emerald-200 inline-flex items-center gap-1 mt-0.5">
+                      <MapPin className="w-3 h-3" />
+                      {profileTech.baseBarangay}, {profileTech.baseMunicipality}
+                    </p>
+                  </div>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setShowQrModal(false)}
-                  className="bg-emerald-900 hover:bg-emerald-800 p-1.5 rounded-full text-emerald-100"
+                  onClick={() => setProfileTechId(null)}
+                  className="bg-emerald-900 hover:bg-emerald-800 p-1.5 rounded-full text-emerald-100 shrink-0"
+                  aria-label="Close profile"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="p-4 overflow-y-auto space-y-3.5">
-                <div className="grid grid-cols-2 bg-stone-100 p-1 rounded-2xl border border-stone-200">
-                  <button
-                    type="button"
-                    onClick={() => setQrTab('scan')}
-                    className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
-                      qrTab === 'scan' ? 'bg-emerald-800 text-white shadow-xs' : 'text-slate-600'
-                    }`}
-                  >
-                    <QrCode className="w-3.5 h-3.5" />
-                    <span>Quick Scan QR</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setQrTab('poster')}
-                    className={`py-2 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 ${
-                      qrTab === 'poster' ? 'bg-emerald-800 text-white shadow-xs' : 'text-slate-600'
-                    }`}
-                  >
-                    <Printer className="w-3.5 h-3.5" />
-                    <span>Printable Poster</span>
-                  </button>
-                </div>
-
-                <div>
-                  <p className="text-[11px] font-bold text-slate-600 mb-1">App Web Link:</p>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      readOnly
-                      value={APP_URL}
-                      className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold text-slate-800"
-                    />
-                    <button
-                      type="button"
-                      onClick={handleCopyAppLink}
-                      className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center gap-1"
-                    >
-                      {copiedLink ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                      <span>{copiedLink ? 'Copied' : 'Copy'}</span>
-                    </button>
+              {/* Scrollable Profile Body */}
+              <div className="p-4 overflow-y-auto space-y-4">
+                {/* Key Stats */}
+                <div className="grid grid-cols-3 gap-2 text-center">
+                  <div className="bg-amber-50 border border-amber-200 rounded-2xl p-2.5">
+                    <p className="font-black text-sm text-slate-900 inline-flex items-center justify-center gap-1">
+                      <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-400" />
+                      {profileTech.rating}
+                    </p>
+                    <p className="text-[10px] font-bold text-slate-500">Rating</p>
+                  </div>
+                  <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-2.5">
+                    <p className="font-black text-sm text-emerald-950">
+                      {profileTech.jobsCompleted}
+                    </p>
+                    <p className="text-[10px] font-bold text-slate-500">Jobs Done</p>
+                  </div>
+                  <div className="bg-stone-50 border border-stone-200 rounded-2xl p-2.5">
+                    <p className="font-black text-sm text-slate-900">
+                      {profileTech.reviews ? profileTech.reviews.length : 0}
+                    </p>
+                    <p className="text-[10px] font-bold text-slate-500">Reviews</p>
                   </div>
                 </div>
 
-                {qrTab === 'scan' ? (
-                  <div className="border border-stone-200 rounded-2xl p-4 text-center space-y-3">
-                    <span className="inline-flex items-center gap-1.5 bg-emerald-50 text-emerald-800 text-[11px] font-extrabold px-3 py-1 rounded-full">
-                      <Share2 className="w-3.5 h-3.5" />
-                      Ipa-scan sa Customer o Technician
+                {/* Badges & Availability */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={`text-[10px] font-extrabold px-2.5 py-1 rounded-full border ${
+                      profileTech.availableToday
+                        ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                        : 'bg-stone-100 text-slate-500 border-stone-200'
+                    }`}
+                  >
+                    {profileTech.availableToday ? `● ${t.availableNow}` : t.busy}
+                  </span>
+                  {profileTech.verifiedId && (
+                    <span className="inline-flex items-center gap-1 bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+                      <ShieldCheck className="w-3 h-3" />
+                      Verified ID
                     </span>
-                    <div className="flex justify-center">
-                      <div className="p-3 bg-white border-2 border-emerald-900 rounded-2xl shadow-xs">
-                        <img
-                          src={QR_IMAGE_URL}
-                          alt="Scan to open TrabahoNow"
-                          className="w-52 h-52 object-contain"
-                        />
+                  )}
+                  {profileTech.tesdaBadge && (
+                    <span className="inline-flex items-center gap-1 bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-extrabold px-2.5 py-1 rounded-full">
+                      <Award className="w-3 h-3 text-amber-600" />
+                      {profileTech.tesdaBadge}
+                    </span>
+                  )}
+                </div>
+
+                {/* About & Pricing Details */}
+                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                  <p className="text-slate-700 leading-relaxed">{profileTech.bio}</p>
+                  <div className="border-t border-stone-200 pt-2 space-y-1">
+                    <p className="text-slate-700">
+                      <span className="font-extrabold text-emerald-900">Rate:</span>{' '}
+                      {profileTech.startingRate} ({profileTech.rateDetail})
+                    </p>
+                    <p className="text-slate-700">
+                      <span className="font-extrabold text-emerald-900">Travel Fee:</span>{' '}
+                      {profileTech.travelFee}
+                    </p>
+                    <div className="pt-1">
+                      <p className="font-extrabold text-emerald-900 mb-1">Covered Towns:</p>
+                      <div className="flex flex-wrap gap-1">
+                        {profileTech.coveredTowns.map((town) => (
+                          <span
+                            key={town}
+                            className="bg-white border border-stone-200 text-slate-700 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                          >
+                            {town}
+                          </span>
+                        ))}
                       </div>
-                    </div>
-                    <div>
-                      <p className="font-extrabold text-sm text-slate-900">
-                        TrabahoNow — Micro-Jobs sa Bukidnon
-                      </p>
-                      <p className="text-[11px] text-slate-500 mt-1">
-                        1. I-open ang camera sa cellphone ug i-scan ang QR code.
-                        <br />
-                        2. Kung dili mo-scan, i-tap <strong>Copy</strong> ug i-paste ang {APP_URL}.
-                      </p>
                     </div>
                   </div>
-                ) : (
-                  <div className="space-y-3">
-                    <div className="border-2 border-emerald-950 rounded-2xl overflow-hidden text-center">
-                      <div className="bg-emerald-950 text-white p-4 space-y-1.5">
-                        <span className="inline-block bg-amber-400 text-emerald-950 text-[10px] font-black uppercase px-3 py-0.5 rounded-full">
-                          PARA SA TAGA-BUKIDNON!
-                        </span>
-                        <div className="flex items-center justify-center gap-2 pt-1">
-                          <TrabahoNowLogo className="w-8 h-8" />
-                          <p className="font-black text-xl">
-                            Trabaho<span className="text-amber-400">Now</span>
-                          </p>
-                        </div>
-                        <p className="text-[11px] text-emerald-100">
-                          Micro-Jobs & Verified Local Pros sa Bukidnon
-                        </p>
-                      </div>
-                      <div className="p-4 bg-white space-y-3">
-                        <p className="font-extrabold text-xs text-slate-900">
-                          Nangita og kasaligan nga trabahante o gusto ka modawat og sideline?
-                        </p>
-                        <div className="bg-amber-50/80 border-2 border-dashed border-amber-400 rounded-2xl p-3 flex flex-col items-center gap-2">
-                          <img
-                            src={QR_IMAGE_URL}
-                            alt="TrabahoNow Poster QR"
-                            className="w-44 h-44 object-contain bg-white p-2 rounded-xl"
-                          />
-                          <p className="font-black text-[11px] text-slate-900 uppercase">
-                            SCAN ARON MAG-BOOK O MO-APIL LIBRE!
-                          </p>
-                          <p className="text-[11px] font-bold text-slate-600">{APP_URL}</p>
-                        </div>
-                        <p className="text-[10px] font-bold text-slate-500">
-                          Quezon • Maramag • Valencia • Don Carlos • Malaybalay • Manolo Fortich
-                        </p>
-                      </div>
-                    </div>
+                </div>
+
+                {/* Direct Action Buttons */}
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const techToBook = profileTech;
+                      setProfileTechId(null);
+                      openBookingModal(techToBook);
+                    }}
+                    className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5 shadow-xs"
+                  >
+                    <Calendar className="w-3.5 h-3.5" />
+                    <span>{t.bookService}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const techToCall = profileTech;
+                      setProfileTechId(null);
+                      setCopiedSms(false);
+                      setFallbackTech(techToCall);
+                    }}
+                    className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 border border-stone-200 text-xs font-extrabold rounded-xl flex items-center justify-center gap-1.5"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-emerald-800" />
+                    <span>{t.smsCall}</span>
+                  </button>
+                </div>
+
+                {/* Customer Reviews Section */}
+                <div className="space-y-2.5 pt-1 border-t border-stone-200">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-extrabold text-xs text-slate-900 uppercase tracking-wider">
+                      Customer Reviews ({profileTech.reviews ? profileTech.reviews.length : 0})
+                    </h4>
                     <button
                       type="button"
-                      onClick={() => window.print()}
-                      className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                      onClick={() => setShowProfileReviewForm((v) => !v)}
+                      className="text-[11px] font-extrabold text-emerald-800 hover:underline"
                     >
-                      <Printer className="w-4 h-4" />
-                      <span>Print / Save Flyer Poster</span>
+                      {showProfileReviewForm ? 'Cancel' : '+ Write a Review'}
                     </button>
                   </div>
-                )}
-              </div>
-            </div>
-          </div>
-        )}
 
-        {/* ====================================================================
-            MODAL: INSTALL APP GUIDE (IOS & ANDROID FALLBACK)
-           ==================================================================== */}
-        {showInstallGuide && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2.5">
-                  <TrabahoNowLogo className="w-9 h-9" />
-                  <h3 className="font-extrabold text-sm text-slate-900">
-                    Install TrabahoNow App
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowInstallGuide(false)}
-                  className="text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {isIosDevice ? (
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1.5">
-                  <p className="font-extrabold text-slate-900">iPhone / iPad (Safari):</p>
-                  <p>1. Tap the <strong>Share</strong> icon (square with arrow up) at the bottom.</p>
-                  <p>2. Scroll down and tap <strong>Add to Home Screen</strong>.</p>
-                  <p>3. Tap <strong>Add</strong> sa top-right.</p>
-                </div>
-              ) : (
-                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 text-xs text-slate-700 space-y-1.5">
-                  <p className="font-extrabold text-slate-900">Android (Google Chrome):</p>
-                  <p>1. Tap the <strong>three dots (⋮)</strong> in the top-right corner.</p>
-                  <p>2. Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</p>
-                  <p>3. Tap <strong>Install</strong> aron makita ang TrabahoNow icon sa imong phone.</p>
-                </div>
-              )}
-
-              <button
-                type="button"
-                onClick={() => setShowInstallGuide(false)}
-                className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
-              >
-                Okay, Nasabtan!
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: POST LOCAL BUSINESS AD (PENDING GCASH VERIFICATION)
-           ==================================================================== */}
-        {showAdModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-            <form
-              onSubmit={handleSubmitLocalAd}
-              className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[90vh] overflow-y-auto"
-            >
-              <div className="flex items-center justify-between">
-                <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Post Local Business Ad
-                  </h3>
-                  <p className="text-[11px] text-slate-500">
-                    Para sa tanang negosyo sa Bukidnon (Owner-verified via GCash)
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAdModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] text-amber-950">
-                <p className="font-extrabold">GCash Payment: {OWNER_GCASH_NUMBER}</p>
-                <p>I-approve sa admin imong ad human ma-verify ang GCash Reference #.</p>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Business Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.businessName}
-                  onChange={(e) => setAdForm({ ...adForm, businessName: e.target.value })}
-                  placeholder="e.g., Quezon Hardware / Maria's Eatery"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Category</label>
-                  <select
-                    value={adForm.categoryLabel}
-                    onChange={(e) => setAdForm({ ...adForm, categoryLabel: e.target.value })}
-                    className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  >
-                    {BUSINESS_AD_CATEGORIES.map((c) => (
-                      <option key={c} value={c}>
-                        {c}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Plan</label>
-                  <select
-                    value={adForm.planTier}
-                    onChange={(e) => setAdForm({ ...adForm, planTier: e.target.value })}
-                    className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  >
-                    <option value="₱150 / Week">₱150 / Week</option>
-                    <option value="₱399 / Month">₱399 / Month</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Promo / Offer Details *
-                </label>
-                <textarea
-                  rows={2}
-                  required
-                  value={adForm.tagline}
-                  onChange={(e) => setAdForm({ ...adForm, tagline: e.target.value })}
-                  placeholder="e.g., 10% OFF sa tanang hardware supplies karong semana!"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Contact # *
-                  </label>
-                  <input
-                    type="tel"
-                    required
-                    value={adForm.contact}
-                    onChange={(e) => setAdForm({ ...adForm, contact: e.target.value })}
-                    placeholder="0917-xxx-xxxx"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    Promo Code
-                  </label>
-                  <input
-                    type="text"
-                    value={adForm.promoCode}
-                    onChange={(e) => setAdForm({ ...adForm, promoCode: e.target.value })}
-                    placeholder="BUKIDNON10"
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  GCash Reference # *
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={adForm.paymentRef}
-                  onChange={(e) => setAdForm({ ...adForm, paymentRef: e.target.value })}
-                  placeholder="e.g., 901234567890"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <button
-                type="submit"
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl"
-              >
-                Submit Ad for Owner Approval
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: OWNER ADMIN PANEL (HIDDEN BEHIND /stfyou2026 + PIN)
-           ==================================================================== */}
-        {showAdminModal && (
-          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[88vh] overflow-y-auto">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Lock className="w-4 h-4 text-emerald-800" />
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Owner Admin Panel
-                  </h3>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAdminModal(false)}
-                  className="text-slate-400 hover:text-slate-700"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              {!adminUnlocked ? (
-                <form
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    if (adminPinInput.trim() === ADMIN_PIN) {
-                      setAdminUnlocked(true);
-                      setAdminPinInput('');
-                    } else {
-                      triggerToast('Sayop ang Admin PIN.');
-                    }
-                  }}
-                  className="space-y-3"
-                >
-                  <p className="text-xs text-slate-600">
-                    Enter your 4-digit Owner PIN to approve or delete business ads.
-                  </p>
-                  <input
-                    type="password"
-                    value={adminPinInput}
-                    onChange={(e) => setAdminPinInput(e.target.value)}
-                    placeholder="Enter Owner PIN"
-                    className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold tracking-widest"
-                  />
-                  <button
-                    type="submit"
-                    className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
-                  >
-                    Unlock Admin
-                  </button>
-                </form>
-              ) : (
-                <div className="space-y-3">
-                  <p className="text-xs font-bold text-slate-600">
-                    Business Ads ({pendingAdsCount} pending GCash verification)
-                  </p>
-                  {localAds.map((ad) => (
-                    <div
-                      key={ad.id}
-                      className="border border-stone-200 rounded-2xl p-3 space-y-2 bg-stone-50"
+                  {/* Inline Write a Review Form */}
+                  {showProfileReviewForm && (
+                    <form
+                      onSubmit={handleSubmitProfileReview}
+                      className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2.5"
                     >
-                      <div className="flex items-start justify-between gap-2">
-                        <div>
-                          <p className="font-extrabold text-xs text-slate-900">
-                            {ad.businessName}
-                          </p>
-                          <p className="text-[11px] text-slate-600">{ad.tagline}</p>
-                          <p className="text-[10px] font-bold text-emerald-800 mt-0.5">
-                            GCash Ref: {ad.paymentRef} • {ad.planTier}
-                          </p>
+                      <div className="flex items-center justify-between">
+                        <span className="text-[11px] font-bold text-slate-700">Your Rating:</span>
+                        <div className="flex items-center gap-1">
+                          {[1, 2, 3, 4, 5].map((star) => (
+                            <button
+                              key={star}
+                              type="button"
+                              onClick={() =>
+                                setProfileReviewForm((prev) => ({ ...prev, rating: star }))
+                              }
+                              className="p-0.5"
+                            >
+                              <Star
+                                className={`w-5 h-5 ${
+                                  star <= profileReviewForm.rating
+                                    ? 'text-amber-500 fill-amber-400'
+                                    : 'text-stone-300'
+                                }`}
+                              />
+                            </button>
+                          ))}
                         </div>
-                        <span
-                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
-                            ad.approved
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : 'bg-amber-100 text-amber-900'
-                          }`}
-                        >
-                          {ad.approved ? 'LIVE' : 'PENDING'}
-                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => handleToggleAdApproval(ad.id)}
-                          className="flex-1 py-1.5 bg-emerald-800 text-white text-[11px] font-extrabold rounded-lg"
-                        >
-                          {ad.approved ? 'Hide Ad' : 'Approve & Go Live'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => handleDeleteAd(ad.id)}
-                          className="p-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg"
-                          aria-label="Delete Ad"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      </div>
+
+                      <input
+                        type="text"
+                        required
+                        value={profileReviewForm.author}
+                        onChange={(e) =>
+                          setProfileReviewForm((prev) => ({ ...prev, author: e.target.value }))
+                        }
+                        placeholder="Imong ngalan ug barangay (e.g., Maria, Butong)"
+                        className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
+                      />
+
+                      <textarea
+                        rows={2}
+                        required
+                        value={profileReviewForm.comment}
+                        onChange={(e) =>
+                          setProfileReviewForm((prev) => ({ ...prev, comment: e.target.value }))
+                        }
+                        placeholder="Kumusta ang iyang serbisyo?"
+                        className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
+                      />
+
+                      <button
+                        type="submit"
+                        className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl"
+                      >
+                        Post Review
+                      </button>
+                    </form>
+                  )}
+
+                  {/* Reviews List */}
+                  {!profileTech.reviews || profileTech.reviews.length === 0 ? (
+                    <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-center text-xs text-slate-500">
+                      Wala pay written review si {profileTech.displayName}. Ikaw una nga mo-rate!
                     </div>
-                  ))}
+                  ) : (
+                    <div className="space-y-2">
+                      {profileTech.reviews.map((rev) => (
+                        <div
+                          key={rev.id}
+                          className="bg-emerald-50/40 border border-emerald-100 rounded-2xl p-3 space-y-1"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="font-extrabold text-xs text-emerald-950">
+                              {rev.author}
+                            </span>
+                            <span className="inline-flex items-center gap-0.5 text-[11px] font-black text-amber-600">
+                              <Star className="w-3 h-3 text-amber-500 fill-amber-400" />
+                              {rev.rating}.0
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-700 leading-relaxed">"{rev.text}"</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              )}
+              </div>
             </div>
           </div>
         )}
@@ -3051,6 +3160,394 @@ export default function App() {
                       </div>
                     </form>
                   )}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: POST LOCAL BUSINESS AD (NO MENTION OF OWNER)
+           ==================================================================== */}
+        {showAdModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+            <form
+              onSubmit={handleSubmitLocalAd}
+              className="bg-white w-full max-w-sm rounded-t-3xl sm:rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-center justify-between">
+                <div>
+                  <p className="text-[10px] font-black uppercase text-amber-600">
+                    Local Business Partner
+                  </p>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Post Your Business Ad
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdModal(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] text-slate-700 space-y-1">
+                <p className="font-extrabold text-emerald-950">
+                  GCash Payment: {OWNER_GCASH_NUMBER}
+                </p>
+                <p>
+                  Send your selected plan via GCash, then enter the GCash Reference # below for verification.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Business / Shop Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adForm.businessName}
+                  onChange={(e) => setAdForm({ ...adForm, businessName: e.target.value })}
+                  placeholder="e.g., Bukidnon Builders & Hardware"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Business Category
+                  </label>
+                  <select
+                    value={adForm.categoryLabel}
+                    onChange={(e) => setAdForm({ ...adForm, categoryLabel: e.target.value })}
+                    className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  >
+                    {BUSINESS_AD_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Ad Plan
+                  </label>
+                  <select
+                    value={adForm.planTier}
+                    onChange={(e) => setAdForm({ ...adForm, planTier: e.target.value })}
+                    className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  >
+                    <option value="₱150 / Week">₱150 / Week</option>
+                    <option value="₱399 / Month">₱399 / Month</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Town / Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adForm.towns}
+                  onChange={(e) => setAdForm({ ...adForm, towns: e.target.value })}
+                  placeholder="e.g., Quezon, Maramag, Valencia City"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Promo / Offer Details *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={adForm.tagline}
+                  onChange={(e) => setAdForm({ ...adForm, tagline: e.target.value })}
+                  placeholder="e.g., 10% OFF sa tanang hardware supplies karong semana!"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Contact # *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={adForm.contact}
+                    onChange={(e) => setAdForm({ ...adForm, contact: e.target.value })}
+                    placeholder="0917-xxx-xxxx"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Promo Code
+                  </label>
+                  <input
+                    type="text"
+                    value={adForm.promoCode}
+                    onChange={(e) => setAdForm({ ...adForm, promoCode: e.target.value })}
+                    placeholder="BUKIDNON10"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  GCash Reference # *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adForm.paymentRef}
+                  onChange={(e) => setAdForm({ ...adForm, paymentRef: e.target.value })}
+                  placeholder="e.g., 901234567890"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl shadow-xs transition-all"
+              >
+                Submit Ad for Approval
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: QR CODE SHARE & PRINTABLE FLYER
+           ==================================================================== */}
+        {showQrModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <QrCode className="w-5 h-5 text-emerald-800" />
+                  <h3 className="font-extrabold text-base text-slate-900">Share TrabahoNow</h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 bg-stone-100 p-1 rounded-2xl border border-stone-200">
+                <button
+                  type="button"
+                  onClick={() => setQrTab('scan')}
+                  className={`py-1.5 rounded-xl text-xs font-extrabold ${
+                    qrTab === 'scan' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Scan QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQrTab('poster')}
+                  className={`py-1.5 rounded-xl text-xs font-extrabold ${
+                    qrTab === 'poster' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Print Flyer
+                </button>
+              </div>
+
+              <div className="bg-emerald-950 text-white rounded-2xl p-4 text-center space-y-3">
+                <p className="text-xs font-black tracking-wide text-amber-400 uppercase">
+                  TrabahoNow Bukidnon
+                </p>
+                <div className="bg-white p-3 rounded-2xl inline-block shadow-md">
+                  <img
+                    src={QR_IMAGE_URL}
+                    alt="TrabahoNow QR Code"
+                    className="w-40 h-40 object-contain"
+                  />
+                </div>
+                <p className="text-[11px] text-emerald-100">
+                  {qrTab === 'poster'
+                    ? 'I-print ug ipapilit sa tindahan, barangay hall, o terminal!'
+                    : 'I-scan gamit ang phone camera aron maablihan ang TrabahoNow.'}
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={handleCopyAppLink}
+                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  {copiedLink ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <Printer className="w-4 h-4" />
+                  <span>Print QR</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: INSTALL APP GUIDE (IOS & ANDROID)
+           ==================================================================== */}
+        {showInstallGuide && (
+          <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-slate-900">
+                  Install TrabahoNow App
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowInstallGuide(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {isIosDevice ? (
+                <ol className="text-xs text-slate-700 space-y-2 list-decimal pl-4">
+                  <li>Tap the <strong>Share</strong> button at the bottom of Safari.</li>
+                  <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+                  <li>Tap <strong>Add</strong> — TrabahoNow will appear on your home screen!</li>
+                </ol>
+              ) : (
+                <ol className="text-xs text-slate-700 space-y-2 list-decimal pl-4">
+                  <li>Tap the <strong>three dots (⋮)</strong> in the top-right corner of Chrome.</li>
+                  <li>Tap <strong>Install app</strong> or <strong>Add to Home screen</strong>.</li>
+                  <li>Tap <strong>Install / Add</strong> — paspas na ablihan bisan kanus-a!</li>
+                </ol>
+              )}
+
+              <button
+                type="button"
+                onClick={() => setShowInstallGuide(false)}
+                className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
+              >
+                Got It
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: ADMIN PANEL (SECRET ROUTE /stfyou2026)
+           ==================================================================== */}
+        {showAdminModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[85vh] overflow-y-auto">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <Lock className="w-4 h-4 text-emerald-800" />
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    TrabahoNow Admin Panel
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdminModal(false)}
+                  className="text-slate-400 hover:text-slate-700"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {!adminUnlocked ? (
+                <div className="space-y-3">
+                  <p className="text-xs text-slate-600">
+                    Enter your 4-digit Admin PIN to manage Business Ads ({pendingAdsCount} pending).
+                  </p>
+                  <input
+                    type="password"
+                    value={adminPinInput}
+                    onChange={(e) => setAdminPinInput(e.target.value)}
+                    placeholder="Enter PIN"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (adminPinInput === ADMIN_PIN) {
+                        setAdminUnlocked(true);
+                        setAdminPinInput('');
+                      } else {
+                        triggerToast('Incorrect Admin PIN.');
+                      }
+                    }}
+                    className="w-full py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl"
+                  >
+                    Unlock Admin Panel
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  <p className="text-xs font-bold text-slate-600">
+                    Business Ads ({localAds.length} total • {pendingAdsCount} pending)
+                  </p>
+                  {localAds.map((ad) => (
+                    <div
+                      key={ad.id}
+                      className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2 text-xs"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div>
+                          <p className="font-extrabold text-slate-900">{ad.businessName}</p>
+                          <p className="text-[11px] text-slate-600">
+                            {ad.planTier} • Ref: {ad.paymentRef}
+                          </p>
+                        </div>
+                        <span
+                          className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full ${
+                            ad.approved
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-amber-100 text-amber-900'
+                          }`}
+                        >
+                          {ad.approved ? 'Live' : 'Pending'}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleToggleAdApproval(ad.id)}
+                          className="flex-1 py-1.5 bg-emerald-800 text-white font-extrabold text-[11px] rounded-lg"
+                        >
+                          {ad.approved ? 'Unpublish' : 'Approve & Go Live'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteAd(ad.id)}
+                          className="p-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg"
+                          aria-label="Delete ad"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               )}
             </div>
