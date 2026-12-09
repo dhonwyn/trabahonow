@@ -74,6 +74,7 @@ const AUTH_STORAGE_KEY = 'trabahonow_auth_session_v1';
 const ADS_STORAGE_KEY = 'trabahonow_local_ads_v1';
 const PROS_STORAGE_KEY = 'trabahonow_pros_v1';
 const BOOKINGS_STORAGE_KEY = 'trabahonow_bookings_v1';
+const JOBS_STORAGE_KEY = 'trabahonow_hiring_posts_v1';
 
 const mapDbRowToAd = (row) => ({
   id: row.id,
@@ -117,8 +118,8 @@ const TRANSLATIONS = {
     smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
-    navBookings: 'Bookings',
-    navJoin: 'Join Pro'
+    navBookings: 'My Bookings',
+    navJoin: 'Pro Profile'
   },
   ilonggo: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -135,8 +136,8 @@ const TRANSLATIONS = {
     smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
-    navBookings: 'Bookings',
-    navJoin: 'Join Pro'
+    navBookings: 'My Bookings',
+    navJoin: 'Pro Profile'
   },
   maranao: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -153,8 +154,8 @@ const TRANSLATIONS = {
     smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
-    navBookings: 'Bookings',
-    navJoin: 'Join Pro'
+    navBookings: 'My Bookings',
+    navJoin: 'Pro Profile'
   },
   tagalog: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -171,8 +172,8 @@ const TRANSLATIONS = {
     smsCall: 'SMS / Tawag',
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
-    navBookings: 'Bookings',
-    navJoin: 'Join Pro'
+    navBookings: 'My Bookings',
+    navJoin: 'Pro Profile'
   },
   english: {
     subtitle: 'Micro-Jobs in Bukidnon',
@@ -189,8 +190,8 @@ const TRANSLATIONS = {
     smsCall: 'SMS / Call',
     navJobs: 'Micro-Jobs',
     navHiring: 'Hiring',
-    navBookings: 'Bookings',
-    navJoin: 'Join Pro'
+    navBookings: 'My Bookings',
+    navJoin: 'Pro Profile'
   }
 };
 
@@ -565,7 +566,28 @@ export default function App() {
   });
 
   const [activeAdIndex, setActiveAdIndex] = useState(0);
-  const [hiringPosts] = useState(INITIAL_HIRING_POSTS);
+  const [hiringPosts, setHiringPosts] = useState(() => {
+    try {
+      const saved = localStorage.getItem(JOBS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return INITIAL_HIRING_POSTS;
+  });
+  const [showPostJobModal, setShowPostJobModal] = useState(false);
+  const [jobForm, setJobForm] = useState({
+    jobType: 'Full-Time',
+    title: '',
+    companyName: '',
+    payRate: '',
+    barangay: '',
+    municipality: 'Quezon',
+    contactPhone: ''
+  });
 
   const [selectedMunicipality, setSelectedMunicipality] = useState('All Bukidnon');
   const [selectedCategory, setSelectedCategory] = useState('All Trades');
@@ -693,6 +715,14 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [bookings]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(JOBS_STORAGE_KEY, JSON.stringify(hiringPosts));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [hiringPosts]);
 
   // Load ads from Supabase if configured
   useEffect(() => {
@@ -1457,6 +1487,49 @@ export default function App() {
     });
     setActiveTab('directory');
     triggerToast(`Welcome Pro ${cleanName}! Live na imong profile sa directory.`);
+  };
+
+  const handlePublishJobPost = (e) => {
+    e.preventDefault();
+    if (
+      !jobForm.title.trim() ||
+      !jobForm.companyName.trim() ||
+      !jobForm.payRate.trim() ||
+      !jobForm.contactPhone.trim()
+    ) {
+      triggerToast('Palihug pun-i ang job title, business/employer, pay rate, ug contact #.');
+      return;
+    }
+    if (
+      containsBadWords(jobForm.title, jobForm.companyName, jobForm.payRate, jobForm.barangay)
+    ) {
+      triggerToast('Palihug gamita ang limpyo ug matinahuron nga pulong.');
+      return;
+    }
+
+    const newJob = {
+      id: `job-${Date.now()}`,
+      jobType: jobForm.jobType,
+      title: jobForm.title.trim(),
+      companyName: jobForm.companyName.trim(),
+      payRate: jobForm.payRate.trim(),
+      barangay: jobForm.barangay.trim() || 'Poblacion',
+      municipality: jobForm.municipality,
+      contactPhone: jobForm.contactPhone.trim()
+    };
+
+    setHiringPosts((prev) => [newJob, ...prev]);
+    setJobForm({
+      jobType: 'Full-Time',
+      title: '',
+      companyName: '',
+      payRate: '',
+      barangay: '',
+      municipality: 'Quezon',
+      contactPhone: ''
+    });
+    setShowPostJobModal(false);
+    triggerToast('Na-post na imong job opening sa Hiring tab!');
   };
 
   const handleDownloadShortBondFlyer = async () => {
@@ -2364,16 +2437,25 @@ export default function App() {
                     Local Hiring &amp; Micro-Jobs sa Bukidnon
                   </h2>
                   <p className="text-xs text-slate-500">
-                    Direct hiring from local shops, delivery teams, and businesses.
+                    Looking for workers? Post a job opening directly for applicants in Bukidnon.
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowAdModal(true)}
-                  className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl self-start sm:self-auto cursor-pointer"
-                >
-                  {t.postBusinessAd}
-                </button>
+                <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+                  <button
+                    type="button"
+                    onClick={() => setShowPostJobModal(true)}
+                    className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                  >
+                    + Post a Job
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowAdModal(true)}
+                    className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
+                  >
+                    {t.postBusinessAd}
+                  </button>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3.5">
@@ -2410,7 +2492,7 @@ export default function App() {
           {activeTab === 'bookings' && (
             <div className="space-y-4">
               <div>
-                <h2 className="font-extrabold text-base text-slate-900">Your Service Bookings</h2>
+                <h2 className="font-extrabold text-base text-slate-900">My Bookings</h2>
                 <p className="text-xs text-slate-500">
                   Track scheduled visits and leave a review once completed.
                 </p>
@@ -2551,10 +2633,10 @@ export default function App() {
             >
               <div>
                 <h2 className="font-extrabold text-base text-slate-900">
-                  Join as a TrabahoNow Pro (2 Minutes)
+                  Your Worker / Pro Profile (2 Minutes)
                 </h2>
                 <p className="text-xs text-slate-500">
-                  List your trade, starting rate, and covered towns across Bukidnon.
+                  Build your service profile with your starting rate and covered towns across Bukidnon.
                 </p>
               </div>
 
@@ -2760,217 +2842,52 @@ export default function App() {
         </footer>
 
         {/* ====================================================================
-            MODAL: PRO PROFILE & REVIEWS
+            MODAL: EMPLOYER POST A JOB
            ==================================================================== */}
-        {profileTech && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[88vh] overflow-y-auto">
-              <div className="flex items-start justify-between gap-2">
-                <div className="flex items-center gap-3">
-                  <div
-                    className={`w-12 h-12 rounded-2xl ${profileTech.avatarBg} text-white font-black text-base flex items-center justify-center`}
-                  >
-                    {profileTech.initials}
-                  </div>
-                  <div>
-                    <h3 className="font-extrabold text-base text-slate-900">
-                      {profileTech.displayName}
-                    </h3>
-                    <p className="text-xs font-bold text-emerald-800">{profileTech.category}</p>
-                    <p className="text-[11px] font-bold text-slate-600">
-                      ★ {profileTech.rating} • {profileTech.jobsCompleted} jobs completed
-                    </p>
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setProfileTechId(null)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-
-              <p className="text-xs text-slate-700 leading-relaxed">{profileTech.bio}</p>
-
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-1.5 text-xs">
-                <p>
-                  <span className="font-bold text-slate-800">Base:</span> {profileTech.baseBarangay},{' '}
-                  {profileTech.baseMunicipality}
-                </p>
-                <p>
-                  <span className="font-bold text-slate-800">Covered Towns:</span>{' '}
-                  {profileTech.coveredTowns.join(', ')}
-                </p>
-                <p>
-                  <span className="font-bold text-slate-800">Rate:</span> {profileTech.startingRate}{' '}
-                  ({profileTech.travelFee})
-                </p>
-              </div>
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <h4 className="text-xs font-extrabold text-slate-900">
-                    Customer Reviews ({profileTech.reviews?.length || 0})
-                  </h4>
-                  <button
-                    type="button"
-                    onClick={() => setShowProfileReviewForm((prev) => !prev)}
-                    className="text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer"
-                  >
-                    {showProfileReviewForm ? 'Close Form' : '+ Write a Review'}
-                  </button>
-                </div>
-
-                {showProfileReviewForm && (
-                  <form
-                    onSubmit={handleSubmitProfileReview}
-                    className="bg-stone-50 border border-stone-200 rounded-xl p-3 space-y-2 text-xs"
-                  >
-                    <input
-                      type="text"
-                      value={profileReviewForm.author}
-                      onChange={(e) =>
-                        setProfileReviewForm((prev) => ({ ...prev, author: e.target.value }))
-                      }
-                      placeholder="Your name & barangay"
-                      className="w-full bg-white border border-stone-200 rounded-lg px-2.5 py-1.5"
-                    />
-                    <select
-                      value={profileReviewForm.rating}
-                      onChange={(e) =>
-                        setProfileReviewForm((prev) => ({
-                          ...prev,
-                          rating: Number(e.target.value)
-                        }))
-                      }
-                      className="w-full bg-white border border-stone-200 rounded-lg px-2.5 py-1.5 font-bold"
-                    >
-                      <option value={5}>5 ★ — Maayo kaayo</option>
-                      <option value={4}>4 ★ — Maayo</option>
-                      <option value={3}>3 ★ — Sakto ra</option>
-                      <option value={2}>2 ★ — Kulang</option>
-                      <option value={1}>1 ★ — Dili maayo</option>
-                    </select>
-                    <textarea
-                      rows={2}
-                      value={profileReviewForm.comment}
-                      onChange={(e) =>
-                        setProfileReviewForm((prev) => ({ ...prev, comment: e.target.value }))
-                      }
-                      placeholder="Write your review..."
-                      className="w-full bg-white border border-stone-200 rounded-lg p-2"
-                    />
-                    <button
-                      type="submit"
-                      className="w-full py-2 bg-emerald-800 text-white font-extrabold rounded-lg cursor-pointer"
-                    >
-                      Post Review
-                    </button>
-                  </form>
-                )}
-
-                {profileTech.reviews && profileTech.reviews.length > 0 ? (
-                  <div className="space-y-2">
-                    {profileTech.reviews.map((rev) => (
-                      <div
-                        key={rev.id}
-                        className="bg-stone-50 border border-stone-200/80 rounded-xl p-2.5 text-xs space-y-0.5"
-                      >
-                        <div className="flex items-center justify-between font-bold text-slate-800">
-                          <span>{rev.author}</span>
-                          <span className="text-amber-600">{rev.rating} ★</span>
-                        </div>
-                        <p className="text-slate-600">{rev.text}</p>
-                      </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-slate-500">Wala pay review para sa karon.</p>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  const target = profileTech;
-                  setProfileTechId(null);
-                  openBookingModal(target);
-                }}
-                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-              >
-                {t.bookService}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: BOOKING MODAL
-           ==================================================================== */}
-        {bookingTech && (
+        {showPostJobModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
             <form
-              onSubmit={handleSubmitBooking}
+              onSubmit={handlePublishJobPost}
               className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
             >
               <div className="flex items-center justify-between">
                 <div>
-                  <h3 className="font-extrabold text-base text-slate-900">
-                    Book {bookingTech.displayName}
-                  </h3>
-                  <p className="text-xs font-bold text-emerald-800">
-                    {bookingTech.category} • {bookingTech.startingRate}
+                  <h3 className="font-extrabold text-base text-slate-900">Post a Job Opening</h3>
+                  <p className="text-[11px] text-slate-500">
+                    For employers, shops &amp; farms hiring in Bukidnon
                   </p>
                 </div>
                 <button
                   type="button"
-                  onClick={() => setBookingTech(null)}
+                  onClick={() => setShowPostJobModal(false)}
                   className="text-slate-400 hover:text-slate-700 cursor-pointer"
                 >
                   <X className="w-5 h-5" />
                 </button>
               </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">Your Name *</label>
-                <input
-                  type="text"
-                  required
-                  value={bookingForm.customerName}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, customerName: e.target.value }))
-                  }
-                  placeholder="Enter your name"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Mobile Number *
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={bookingForm.customerPhone}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, customerPhone: e.target.value }))
-                  }
-                  placeholder="0917-xxx-xxxx"
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
               <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Job Type</label>
+                  <select
+                    value={jobForm.jobType}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, jobType: e.target.value }))}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Full-Time">Full-Time</option>
+                    <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                    <option value="Pakyaw / Daily">Pakyaw / Daily</option>
+                  </select>
+                </div>
+
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">
                     Municipality
                   </label>
                   <select
-                    value={bookingForm.municipality}
+                    value={jobForm.municipality}
                     onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, municipality: e.target.value }))
+                      setJobForm((prev) => ({ ...prev, municipality: e.target.value }))
                     }
                     className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
                   >
@@ -2981,15 +2898,57 @@ export default function App() {
                     ))}
                   </select>
                 </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Role / Job Title *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={jobForm.title}
+                  onChange={(e) => setJobForm((prev) => ({ ...prev, title: e.target.value }))}
+                  placeholder="e.g., Cashier, Farm Helper, Delivery Rider"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Shop / Business / Employer Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={jobForm.companyName}
+                  onChange={(e) => setJobForm((prev) => ({ ...prev, companyName: e.target.value }))}
+                  placeholder="e.g., Quezon Central Store"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Pay / Rate *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={jobForm.payRate}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, payRate: e.target.value }))}
+                    placeholder="e.g., ₱450 / adlaw"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
                 <div>
                   <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
                   <input
                     type="text"
-                    value={bookingForm.barangay}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, barangay: e.target.value }))
-                    }
-                    placeholder="e.g., Butong"
+                    value={jobForm.barangay}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, barangay: e.target.value }))}
+                    placeholder="e.g., Poblacion"
                     className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
                   />
                 </div>
@@ -2997,167 +2956,27 @@ export default function App() {
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Landmark / Sitio
+                  Contact Number *
                 </label>
                 <input
-                  type="text"
-                  value={bookingForm.landmark}
+                  type="tel"
+                  required
+                  value={jobForm.contactPhone}
                   onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, landmark: e.target.value }))
+                    setJobForm((prev) => ({ ...prev, contactPhone: e.target.value }))
                   }
-                  placeholder="e.g., Duol sa covered court / highway"
+                  placeholder="0917-xxx-xxxx"
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
                 />
               </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">Schedule</label>
-                  <select
-                    value={bookingForm.date}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, date: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Karon (Today)">Karon (Today)</option>
-                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
-                    <option value="Karong Sabado">Karong Sabado</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-700 mb-1">
-                    <Clock className="w-3 h-3 inline mr-1" />
-                    Time Slot
-                  </label>
-                  <select
-                    value={bookingForm.timeSlot}
-                    onChange={(e) =>
-                      setBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
-                    }
-                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
-                  >
-                    <option value="Buntag (8:00 AM - 12:00 PM)">Buntag (8 AM - 12 PM)</option>
-                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1 PM - 5 PM)</option>
-                    <option value="Bisan unsang oras">Bisan unsang oras</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Payment Method
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setBookingForm((prev) => ({
-                        ...prev,
-                        paymentMethod: 'Cash Human sa Trabaho'
-                      }))
-                    }
-                    className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
-                      bookingForm.paymentMethod === 'Cash Human sa Trabaho'
-                        ? 'bg-emerald-800 text-white border-emerald-800'
-                        : 'bg-stone-50 text-slate-700 border-stone-200'
-                    }`}
-                  >
-                    <Banknote className="w-3.5 h-3.5" />
-                    <span>Cash</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setBookingForm((prev) => ({ ...prev, paymentMethod: 'GCash' }))
-                    }
-                    className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
-                      bookingForm.paymentMethod === 'GCash'
-                        ? 'bg-emerald-800 text-white border-emerald-800'
-                        : 'bg-stone-50 text-slate-700 border-stone-200'
-                    }`}
-                  >
-                    <Smartphone className="w-3.5 h-3.5" />
-                    <span>GCash</span>
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-bold text-slate-700 mb-1">
-                  Problem / Service Needed
-                </label>
-                <textarea
-                  rows={2}
-                  value={bookingForm.issue}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, issue: e.target.value }))
-                  }
-                  placeholder="Describe what needs repair or installation..."
-                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                />
-              </div>
-
-              <label className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-semibold text-slate-700 cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={bookingForm.photoAttached}
-                  onChange={(e) =>
-                    setBookingForm((prev) => ({ ...prev, photoAttached: e.target.checked }))
-                  }
-                  className="rounded accent-emerald-800"
-                />
-                <Camera className="w-3.5 h-3.5 text-emerald-800" />
-                <span>I will show photo/video of the unit via SMS/Messenger</span>
-              </label>
 
               <button
                 type="submit"
                 className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
               >
-                Confirm Booking
+                Publish Job Listing
               </button>
             </form>
-          </div>
-        )}
-
-        {/* ====================================================================
-            MODAL: DIRECT SMS / CALL FALLBACK
-           ==================================================================== */}
-        {fallbackTech && (
-          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-base text-slate-900">
-                  Contact {fallbackTech.displayName}
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => setFallbackTech(null)}
-                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
-                >
-                  <X className="w-5 h-5" />
-                </button>
-              </div>
-              <p className="text-xs font-bold text-emerald-800">{fallbackTech.phone}</p>
-              <div className="grid grid-cols-2 gap-2">
-                <a
-                  href={`tel:${fallbackTech.phone}`}
-                  className="py-2.5 bg-emerald-800 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
-                >
-                  <Phone className="w-3.5 h-3.5 text-amber-300" />
-                  <span>Call Now</span>
-                </a>
-                <button
-                  type="button"
-                  onClick={() => handleCopySms(fallbackTech)}
-                  className="py-2.5 bg-amber-400 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                >
-                  {copiedSms ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                  <span>{copiedSms ? 'Copied!' : 'Copy SMS'}</span>
-                </button>
-              </div>
-            </div>
           </div>
         )}
 
