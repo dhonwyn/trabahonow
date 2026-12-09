@@ -4367,6 +4367,955 @@ export default function App() {
         )}
 
         {/* ====================================================================
+            MODAL: BOOK SERVICE
+           ==================================================================== */}
+        {bookingTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSubmitBooking}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Book {bookingTech.displayName}
+                  </h3>
+                  <p className="text-xs font-bold text-emerald-800">
+                    {bookingTech.category} • {bookingTech.startingRate}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBookingTech(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Your Name *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={bookingForm.customerName}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, customerName: e.target.value }))
+                    }
+                    placeholder="Pangalan nimo"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Mobile Number *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={bookingForm.customerPhone}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, customerPhone: e.target.value }))
+                    }
+                    placeholder="0917-xxx-xxxx"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Municipality
+                  </label>
+                  <select
+                    value={bookingForm.municipality}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, municipality: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
+                      <option key={town} value={town}>
+                        {town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Barangay / Sitio
+                  </label>
+                  <input
+                    type="text"
+                    value={bookingForm.barangay}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, barangay: e.target.value }))
+                    }
+                    placeholder="e.g., Brgy. Butong"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Landmark / Street
+                </label>
+                <input
+                  type="text"
+                  value={bookingForm.landmark}
+                  onChange={(e) =>
+                    setBookingForm((prev) => ({ ...prev, landmark: e.target.value }))
+                  }
+                  placeholder="e.g., Duol sa Barangay Hall / Highway"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Unsay ipa-ayo o serbisyo?
+                </label>
+                <textarea
+                  rows={2}
+                  value={bookingForm.issue}
+                  onChange={(e) => setBookingForm((prev) => ({ ...prev, issue: e.target.value }))}
+                  placeholder="Describe the problem or requested service..."
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Preferred Day
+                  </label>
+                  <select
+                    value={bookingForm.date}
+                    onChange={(e) => setBookingForm((prev) => ({ ...prev, date: e.target.value }))}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Karon Dayon (Today)">Karon Dayon (Today)</option>
+                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
+                    <option value="Karong Semana (This Week)">Karong Semana (This Week)</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Time Slot</label>
+                  <select
+                    value={bookingForm.timeSlot}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Buntag (8:00 AM - 12:00 PM)">
+                      Buntag (8:00 AM - 12:00 PM)
+                    </option>
+                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1:00 PM - 5:00 PM)</option>
+                    <option value="Flexible / Sabot lang">Flexible / Sabot lang</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 items-center">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Payment</label>
+                  <select
+                    value={bookingForm.paymentMethod}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, paymentMethod: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Cash Human sa Trabaho">Cash Human sa Trabaho</option>
+                    <option value="GCash Direct sa Pro">GCash Direct sa Pro</option>
+                  </select>
+                </div>
+                <label className="flex items-center gap-2 text-xs font-bold text-slate-700 pt-4 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={bookingForm.photoAttached}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, photoAttached: e.target.checked }))
+                    }
+                    className="accent-emerald-800"
+                  />
+                  <span>I-send nako ang picture sa SMS/Chat</span>
+                </label>
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Confirm Booking (100% Free)
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: DIRECT SMS / CALL FALLBACK
+           ==================================================================== */}
+        {fallbackTech && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Contact {fallbackTech.displayName}
+                  </h3>
+                  <p className="text-xs font-bold text-emerald-800">
+                    {fallbackTech.category} • {fallbackTech.phone}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFallbackTech(null)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 text-xs text-slate-700 space-y-1.5">
+                <p className="font-bold text-slate-800">Ready-to-Send SMS Template:</p>
+                <p className="italic text-slate-600">
+                  &ldquo;Maayong adlaw {fallbackTech.displayName}, nakita nako imong profile sa
+                  TrabahoNow. Magpa-check unta ko og {fallbackTech.category} diri sa{' '}
+                  {fallbackTech.baseMunicipality}.&rdquo;
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <a
+                  href={`tel:${fallbackTech.phone}`}
+                  className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <Phone className="w-3.5 h-3.5 text-amber-300" />
+                  <span>Call Now</span>
+                </a>
+                <a
+                  href={`sms:${fallbackTech.phone}?body=${encodeURIComponent(
+                    `Maayong adlaw ${fallbackTech.displayName}, nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og ${fallbackTech.category} diri sa ${fallbackTech.baseMunicipality}.`
+                  )}`}
+                  className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                >
+                  <Smartphone className="w-3.5 h-3.5" />
+                  <span>Send SMS</span>
+                </a>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => handleCopySms(fallbackTech)}
+                className="w-full py-2 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                {copiedSms ? (
+                  <>
+                    <Check className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>Copied SMS Text!</span>
+                  </>
+                ) : (
+                  <>
+                    <Copy className="w-3.5 h-3.5" />
+                    <span>Copy SMS Message</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: POST A JOB (EMPLOYER)
+           ==================================================================== */}
+        {showPostJobModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handlePublishJobPost}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">Post a Job Opening</h3>
+                  <p className="text-xs text-slate-500">
+                    Hire clerks, riders, helpers, or skilled workers in Bukidnon.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowPostJobModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Job Type</label>
+                  <select
+                    value={jobForm.jobType}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, jobType: e.target.value }))}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Full-Time">Full-Time</option>
+                    <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                    <option value="Pakyaw / Daily">Pakyaw / Daily</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Municipality
+                  </label>
+                  <select
+                    value={jobForm.municipality}
+                    onChange={(e) =>
+                      setJobForm((prev) => ({ ...prev, municipality: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((town) => (
+                      <option key={town} value={town}>
+                        {town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">Job Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={jobForm.title}
+                  onChange={(e) => setJobForm((prev) => ({ ...prev, title: e.target.value }))}
+                  placeholder="e.g., Store Cashier / Delivery Rider"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Business / Employer Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={jobForm.companyName}
+                  onChange={(e) =>
+                    setJobForm((prev) => ({ ...prev, companyName: e.target.value }))
+                  }
+                  placeholder="e.g., Quezon Agri-Vet Supply"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Pay Rate *</label>
+                  <input
+                    type="text"
+                    required
+                    value={jobForm.payRate}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, payRate: e.target.value }))}
+                    placeholder="e.g., ₱450 / adlaw"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Barangay</label>
+                  <input
+                    type="text"
+                    value={jobForm.barangay}
+                    onChange={(e) => setJobForm((prev) => ({ ...prev, barangay: e.target.value }))}
+                    placeholder="e.g., Poblacion"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Contact Mobile Number *
+                </label>
+                <input
+                  type="tel"
+                  required
+                  value={jobForm.contactPhone}
+                  onChange={(e) =>
+                    setJobForm((prev) => ({ ...prev, contactPhone: e.target.value }))
+                  }
+                  placeholder="0917-xxx-xxxx"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Publish Job Opening
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: POST LOCAL BUSINESS AD (GCASH SELF-SERVE)
+           ==================================================================== */}
+        {showAdModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <form
+              onSubmit={handleSubmitLocalAd}
+              className="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 max-h-[88vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Promote Your Business in Bukidnon
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Featured in Local Partners carousel with town-first priority.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAdModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs space-y-1">
+                <p className="font-extrabold text-emerald-950 flex items-center gap-1.5">
+                  <Banknote className="w-4 h-4 text-emerald-700" />
+                  <span>GCash Payment: {OWNER_GCASH_NUMBER}</span>
+                </p>
+                <p className="text-[11px] text-slate-700">
+                  Send <strong>₱150 (1 Week)</strong> or <strong>₱399 (1 Month)</strong> via GCash,
+                  then enter your GCash Reference # below.
+                </p>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Business / Shop Name *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adForm.businessName}
+                  onChange={(e) =>
+                    setAdForm((prev) => ({ ...prev, businessName: e.target.value }))
+                  }
+                  placeholder="e.g., Bukidnon Builders & Hardware"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Business Category
+                  </label>
+                  <select
+                    value={adForm.categoryLabel}
+                    onChange={(e) =>
+                      setAdForm((prev) => ({ ...prev, categoryLabel: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    {BUSINESS_AD_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Ad Plan</label>
+                  <select
+                    value={adForm.planTier}
+                    onChange={(e) => setAdForm((prev) => ({ ...prev, planTier: e.target.value }))}
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="₱150 / Week">₱150 / Week</option>
+                    <option value="₱399 / Month">₱399 / Month</option>
+                  </select>
+                </div>
+              </div>
+
+              {adForm.categoryLabel === 'Others' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Specify Business Type *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={adForm.customCategory}
+                    onChange={(e) =>
+                      setAdForm((prev) => ({ ...prev, customCategory: e.target.value }))
+                    }
+                    placeholder="e.g., Laundry Shop, Water Refilling, Bakery..."
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              )}
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Town / Address *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adForm.towns}
+                  onChange={(e) => setAdForm((prev) => ({ ...prev, towns: e.target.value }))}
+                  placeholder="e.g., Poblacion, Quezon & Maramag"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Promo / Offer Details *
+                </label>
+                <textarea
+                  rows={2}
+                  required
+                  value={adForm.tagline}
+                  onChange={(e) => setAdForm((prev) => ({ ...prev, tagline: e.target.value }))}
+                  placeholder="e.g., 10% OFF sa tanang hardware supplies karong semana!"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Promo Code</label>
+                  <input
+                    type="text"
+                    value={adForm.promoCode}
+                    onChange={(e) => setAdForm((prev) => ({ ...prev, promoCode: e.target.value }))}
+                    placeholder="e.g., TRABAHO10"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Shop Contact # *
+                  </label>
+                  <input
+                    type="tel"
+                    required
+                    value={adForm.contact}
+                    onChange={(e) => setAdForm((prev) => ({ ...prev, contact: e.target.value }))}
+                    placeholder="0917-xxx-xxxx"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  GCash Reference # *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={adForm.paymentRef}
+                  onChange={(e) => setAdForm((prev) => ({ ...prev, paymentRef: e.target.value }))}
+                  placeholder="Enter 13-digit GCash Ref #"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                />
+              </div>
+
+              <button
+                type="submit"
+                className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+              >
+                Submit Ad for Verification
+              </button>
+            </form>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: QR CODE & SHORT BOND PAPER (8.5" x 11") FLYER
+           ==================================================================== */}
+        {showQrModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5 max-h-[90vh] overflow-y-auto">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    Share &amp; Print TrabahoNow
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Formatted for Short Bond Paper (8.5&quot; × 11&quot;)
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowQrModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 bg-stone-100 p-1 rounded-2xl border border-stone-200 text-xs font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setQrTab('scan')}
+                  className={`py-1.5 rounded-xl cursor-pointer ${
+                    qrTab === 'scan' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Scan QR
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setQrTab('poster')}
+                  className={`py-1.5 rounded-xl cursor-pointer ${
+                    qrTab === 'poster' ? 'bg-emerald-800 text-white' : 'text-slate-600'
+                  }`}
+                >
+                  Short Bond Flyer (8.5&quot;×11&quot;)
+                </button>
+              </div>
+
+              {qrTab === 'scan' ? (
+                <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-center space-y-3">
+                  <img
+                    src={QR_IMAGE_URL}
+                    alt="TrabahoNow QR Code"
+                    className="w-44 h-44 mx-auto rounded-2xl border border-stone-200 bg-white p-2"
+                  />
+                  <p className="text-xs font-extrabold text-slate-800">{APP_URL}</p>
+                  <button
+                    type="button"
+                    onClick={handleCopyAppLink}
+                    className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    {copiedLink ? (
+                      <>
+                        <Check className="w-4 h-4 text-amber-300" />
+                        <span>Link Copied!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-4 h-4 text-amber-300" />
+                        <span>Copy App Link</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <div
+                    id="short-bond-flyer"
+                    className="bg-[#FFFDF7] border-4 border-emerald-900 rounded-2xl overflow-hidden shadow-sm text-slate-900"
+                  >
+                    <div className="bg-emerald-950 text-white px-4 py-3.5 border-b-4 border-amber-400 flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-2.5">
+                        <TrabahoNowLogo className="w-10 h-10 shrink-0" />
+                        <div>
+                          <p className="text-[9px] font-black tracking-wider text-amber-400 uppercase">
+                            Bukidnon Micro-Jobs &amp; Local Pros
+                          </p>
+                          <h4 className="font-black text-lg leading-tight">
+                            Trabaho<span className="text-amber-400">Now</span>
+                          </h4>
+                          <p className="text-[10px] text-emerald-200">
+                            Paspas • Kasaligan • Duol sa Imong Barangay
+                          </p>
+                        </div>
+                      </div>
+                      <span className="bg-amber-400 text-emerald-950 text-[9px] font-black px-2 py-1 rounded-full uppercase">
+                        Short Bond (8.5&quot;×11&quot;)
+                      </span>
+                    </div>
+
+                    <div className="p-4 space-y-3">
+                      <div className="text-center">
+                        <h5 className="font-black text-sm text-emerald-950">
+                          NANGITA OG TRABAHO O KASALIGAN NGA TRABAHANTE?
+                        </h5>
+                        <p className="text-[10px] font-semibold text-slate-600 mt-0.5">
+                          Aircon &amp; Ref • Electrical &amp; Solar • Plumbing • Auto &amp; Motor •
+                          Welding • Appliances
+                        </p>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+                        <div className="sm:col-span-7 space-y-2">
+                          <div className="bg-emerald-50/90 border border-emerald-200 rounded-xl p-2.5 text-[11px] space-y-1">
+                            <p className="font-black text-emerald-950 text-[10px] uppercase">
+                              Para sa mga Kustomer
+                            </p>
+                            <p>✓ Pangita og duol nga Pro sa imong lungsod</p>
+                            <p>✓ Klaro nga starting rates &amp; Verified ID badges</p>
+                            <p>✓ Book online o direkta Call / SMS — 100% Libre</p>
+                          </div>
+
+                          <div className="bg-amber-50/90 border border-amber-200 rounded-xl p-2.5 text-[11px] space-y-1">
+                            <p className="font-black text-amber-950 text-[10px] uppercase">
+                              Para sa Skilled Pros &amp; Local Shops
+                            </p>
+                            <p>✓ I-lista imong serbisyo sulod sa 2 minutos</p>
+                            <p>
+                              ✓ Makit-an sa Quezon, Maramag, Valencia, Malaybalay, Don Carlos &amp;
+                              tibuok Bukidnon
+                            </p>
+                            <p>✓ I-promote imong tindahan o local promo</p>
+                          </div>
+                        </div>
+
+                        <div className="sm:col-span-5 bg-white border-2 border-emerald-900 rounded-xl p-2.5 flex flex-col items-center justify-center text-center space-y-1.5">
+                          <p className="text-[10px] font-black text-emerald-950 uppercase">
+                            I-Scan Diri
+                          </p>
+                          <img
+                            src={QR_IMAGE_URL}
+                            alt="Scan TrabahoNow"
+                            className="w-28 h-28 object-contain"
+                          />
+                          <p className="text-[9px] font-bold text-slate-600">
+                            Phone Camera o Install App
+                          </p>
+                          <span className="bg-amber-400 text-emerald-950 font-black text-[10px] px-2.5 py-1 rounded-lg">
+                            trabaho-now.online
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="bg-emerald-950 text-white px-3 py-2 text-[9px] font-bold flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-amber-300">
+                        I-print ug ipapilit sa tindahan, barangay hall, o terminal!
+                      </span>
+                      <span className="text-emerald-200">
+                        Bisaya • Ilonggo • Maranaw • Tagalog • English
+                      </span>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={handleDownloadShortBondFlyer}
+                      className="py-2.5 px-3 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Download PNG</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="py-2.5 px-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Printer className="w-3.5 h-3.5 text-amber-300" />
+                      <span>Print Short Bond</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleCopyAppLink}
+                      className="py-2.5 px-3 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: INSTALL APP GUIDE
+           ==================================================================== */}
+        {showInstallGuide && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3 text-xs">
+              <div className="flex items-center justify-between">
+                <h3 className="font-extrabold text-base text-slate-900">
+                  Install TrabahoNow App
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setShowInstallGuide(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+              <p className="text-slate-600">
+                1. Sa <strong>Android / Chrome / Edge</strong>: I-tap ang browser menu (⋮) ug pili-a
+                ang <strong>&ldquo;Install App&rdquo;</strong> o{' '}
+                <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+              </p>
+              <p className="text-slate-600">
+                2. Sa <strong>iPhone / Safari</strong>: I-tap ang <strong>Share</strong> button ug
+                pili-a ang <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowInstallGuide(false)}
+                className="w-full py-2 bg-emerald-800 text-white font-extrabold rounded-xl cursor-pointer"
+              >
+                Got it
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
+            MODAL: SIGN IN / REGISTER
+           ==================================================================== */}
+        {showAuthModal && (
+          <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
+            <div className="bg-white w-full max-w-sm rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-3.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h3 className="font-extrabold text-base text-slate-900">
+                    {authMode === 'signup' ? 'Create TrabahoNow Account' : 'Sign In to TrabahoNow'}
+                  </h3>
+                  <p className="text-xs text-slate-500">
+                    Save bookings, worker profiles, and business ads.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowAuthModal(false)}
+                  className="text-slate-400 hover:text-slate-700 cursor-pointer"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {authError && (
+                <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-2.5 text-xs flex items-center gap-1.5">
+                  <AlertCircle className="w-4 h-4 shrink-0" />
+                  <span>{authError}</span>
+                </div>
+              )}
+
+              {authStep === 'choose' ? (
+                <div className="space-y-2.5">
+                  {GOOGLE_CLIENT_ID ? (
+                    <div ref={googleBtnRef} className="flex justify-center" />
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleOAuthLogin('google')}
+                      className="w-full py-2.5 bg-white hover:bg-stone-50 text-slate-800 border border-stone-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                    >
+                      <span>Continue with Google</span>
+                    </button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleOAuthLogin('facebook')}
+                    className="w-full py-2.5 bg-[#1877F2] hover:bg-[#166FE5] text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>Continue with Facebook</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setAuthStep('email')}
+                    className="w-full py-2.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                  >
+                    <Mail className="w-4 h-4 text-emerald-800" />
+                    <span>Continue with Email</span>
+                  </button>
+                </div>
+              ) : (
+                <form onSubmit={handleEmailAuthSubmit} className="space-y-2.5">
+                  {authMode === 'signup' && (
+                    <>
+                      <input
+                        type="text"
+                        required
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
+                        placeholder="Full Name"
+                        className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                      <input
+                        type="tel"
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                        placeholder="Mobile Number (Optional)"
+                        className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                    </>
+                  )}
+                  <input
+                    type="email"
+                    required
+                    value={authEmail}
+                    onChange={(e) => setAuthEmail(e.target.value)}
+                    placeholder="Email address"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                  <input
+                    type="password"
+                    required
+                    value={authPassword}
+                    onChange={(e) => setAuthPassword(e.target.value)}
+                    placeholder="Password"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer disabled:opacity-50"
+                  >
+                    {authLoading
+                      ? 'Please wait...'
+                      : authMode === 'signup'
+                      ? 'Create Account'
+                      : 'Sign In'}
+                  </button>
+                  <div className="flex items-center justify-between text-[11px] pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setAuthStep('choose')}
+                      className="text-slate-500 hover:underline cursor-pointer"
+                    >
+                      ← Back
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setAuthMode((prev) => (prev === 'login' ? 'signup' : 'login'))
+                      }
+                      className="font-bold text-emerald-800 hover:underline cursor-pointer"
+                    >
+                      {authMode === 'login' ? 'Need an account? Sign up' : 'Already have an account?'}
+                    </button>
+                  </div>
+                </form>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* ====================================================================
             MOBILE-ONLY BOTTOM NAVIGATION BAR (HIDDEN ON DESKTOP lg+)
            ==================================================================== */}
         <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 z-30 flex items-center justify-around">
