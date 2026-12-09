@@ -344,6 +344,11 @@ const buildInitialReviews = (seedIndex, featuredReview) => {
   return items;
 };
 
+// Generates a realistic 10..50 completed jobs count for a new platform's initial Pros
+const buildInitialJobsCompleted = (seedIndex) => {
+  return 10 + ((seedIndex * 11 + 7) % 41);
+};
+
 const BUKIDNON_MUNICIPALITIES = [
   'All Bukidnon',
   'Quezon',
@@ -394,7 +399,7 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA RAC Servicing NC II',
     rating: 4.9,
-    jobsCompleted: 142,
+    jobsCompleted: buildInitialJobsCompleted(1),
     availableToday: true,
     phone: '0917-842-3190',
     bio: 'Window & split-type aircon cleaning, freon charging, and sari-sari store chest freezer repair. Fast response along Sayre Highway.',
@@ -420,7 +425,7 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA EIM NC II',
     rating: 4.9,
-    jobsCompleted: 198,
+    jobsCompleted: buildInitialJobsCompleted(2),
     availableToday: true,
     phone: '0935-610-8821',
     bio: 'House rewiring, breaker box troubleshooting, and hybrid off-grid solar inverter installation for homes and farms.',
@@ -446,7 +451,7 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA Plumbing NC II',
     rating: 4.8,
-    jobsCompleted: 115,
+    jobsCompleted: buildInitialJobsCompleted(3),
     availableToday: true,
     phone: '0926-491-7704',
     bio: 'Specialist in jetmatic & bladder pressure tank pumps, deep well priming, pipe leaks, and CR fixtures around CMU & Maramag.',
@@ -472,7 +477,7 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA Automotive NC II',
     rating: 4.7,
-    jobsCompleted: 89,
+    jobsCompleted: buildInitialJobsCompleted(4),
     availableToday: false,
     phone: '0906-733-5129',
     bio: 'Home-service motorcycle & multicab tune-up, carburetor overhaul, wiring, and roadside battery/tire rescue.',
@@ -494,7 +499,7 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA SMAW Welding NC II',
     rating: 4.8,
-    jobsCompleted: 74,
+    jobsCompleted: buildInitialJobsCompleted(5),
     availableToday: true,
     phone: '0955-209-4418',
     bio: 'Steel gates, window grills, roof leak sealant & gutter replacement for rainy season protection, and general carpentry.',
@@ -516,7 +521,7 @@ const INITIAL_TECHNICIANS = [
     verifiedId: true,
     tesdaBadge: 'TESDA Electronics NC II',
     rating: 4.9,
-    jobsCompleted: 131,
+    jobsCompleted: buildInitialJobsCompleted(6),
     availableToday: true,
     phone: '0916-558-9023',
     bio: 'Automatic washing machine, LED TV, inverter refrigerator, and microwave home repair across Malaybalay and nearby towns.',
