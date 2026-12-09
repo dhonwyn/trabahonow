@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect } from 'react';
+import React, { useState, useMemo, useEffect, useRef } from 'react';
 import {
   MapPin,
   Search,
@@ -67,12 +67,35 @@ const getEnvVar = (key) => {
   return '';
 };
 
-// Connect Supabase Auth: Set VITE_SUPABASE_URL & VITE_SUPABASE_ANON_KEY in Vercel
-// (or paste your Supabase Project URL & anon public key directly below)
+// Connect Supabase Auth & Direct Google Sign-In via Vercel Environment Variables:
+// VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY, and VITE_GOOGLE_CLIENT_ID
 const SUPABASE_URL = (getEnvVar('VITE_SUPABASE_URL') || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY') || '';
+const GOOGLE_CLIENT_ID = getEnvVar('VITE_GOOGLE_CLIENT_ID') || '';
 const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
 const AUTH_STORAGE_KEY = 'trabahonow_auth_session_v1';
+
+// Helper: Generate raw + SHA-256 hashed nonce for secure Direct Google ID Token login
+const generateGoogleNonce = async () => {
+  try {
+    if (typeof window !== 'undefined' && window.crypto && window.crypto.subtle) {
+      const randomBytes = new Uint8Array(16);
+      window.crypto.getRandomValues(randomBytes);
+      const rawNonce = Array.from(randomBytes, (b) => b.toString(16).padStart(2, '0')).join('');
+      const hashBuffer = await window.crypto.subtle.digest(
+        'SHA-256',
+        new TextEncoder().encode(rawNonce)
+      );
+      const hashedNonce = Array.from(new Uint8Array(hashBuffer), (b) =>
+        b.toString(16).padStart(2, '0')
+      ).join('');
+      return { rawNonce, hashedNonce };
+    }
+  } catch {
+    // Fallback if subtle crypto is unavailable
+  }
+  return { rawNonce: '', hashedNonce: '' };
+};
 
 // Supported Languages: Bisaya (Cebuano), Ilonggo (Hiligaynon), Maranaw (Maranao), Tagalog, and English
 const TRANSLATIONS = {
@@ -528,7 +551,7 @@ function TrabahoNowLogo({ className = 'w-10 h-10' }) {
 export default function App() {
   // Navigation & Language State
   const [activeTab, setActiveTab] = useState('directory'); // 'directory' | 'jobs' | 'bookings' | 'join'
-  const [language, setLanguage] = useState('bisaya'); // 'bisaya' | 'tagalog' | 'english'
+  const [language, setLanguage] = useState('bisaya'); // 'bisaya' | 'ilonggo' | 'maranao' | 'tagalog' | 'english'
   const t = TRANSLATIONS[language] || TRANSLATIONS.bisaya;
 
   // Core Marketplace State
@@ -558,7 +581,7 @@ export default function App() {
   const [adminUnlocked, setAdminUnlocked] = useState(false);
   const [toastMessage, setToastMessage] = useState(null);
 
-  // User Login / Auth State (Google, Facebook & Email Sign Up / Login)
+  // User Login / Auth State (Direct Google Sign-In, Facebook & Email via Supabase Auth)
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'signup'
@@ -569,6 +592,9 @@ export default function App() {
   const [authPhone, setAuthPhone] = useState('');
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [googleGsiReady, setGoogleGsiReady] = useState(false);
+  const googleBtnRef = useRef(null);
+  const googleNonceRef = useRef('');
 
   // PWA Install Prompt State (Android Chrome & iOS Helper)
   const [deferredPrompt, setDeferredPrompt] = useState(null);
@@ -764,7 +790,27 @@ export default function App() {
     };
     window.addEventListener('beforeinstallprompt', onBeforeInstallPrompt);
 
-    // 3. Restore Supabase session or complete Google/Facebook OAuth redirect
+    // 3. Load Google Identity Services script for 100% Free Direct Google Sign-In
+    if (GOOGLE_CLIENT_ID) {
+      if (window.google && window.google.accounts && window.google.accounts.id) {
+        setGoogleGsiReady(true);
+      } else {
+        const existingScript = document.getElementById('google-gsi-client');
+        if (!existingScript) {
+          const script = document.createElement('script');
+          script.id = 'google-gsi-client';
+          script.src = 'https://accounts.google.com/gsi/client';
+          script.async = true;
+          script.defer = true;
+          script.onload = () => setGoogleGsiReady(true);
+          document.head.appendChild(script);
+        } else {
+          existingScript.addEventListener('load', () => setGoogleGsiReady(true));
+        }
+      }
+    }
+
+    // 4. Restore Supabase session or complete OAuth redirect
     const initAuth = async () => {
       try {
         const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
@@ -805,7 +851,112 @@ export default function App() {
     };
   }, []);
 
-  // Google & Facebook OAuth Login via Supabase
+  // Exchange Direct Google ID Token with Supabase Auth (no .supabase.co URL shown!)
+  const handleGoogleIdToken = async (response) => {
+    if (!response || !response.credential) {
+      setAuthError('Napakyas ang Google Sign-In. Palihug sulayi pag-usab.');
+      return;
+    }
+    if (!isSupabaseConfigured) {
+      setAuthError(
+        'I-connect una ang VITE_SUPABASE_URL ug VITE_SUPABASE_ANON_KEY sa Vercel.'
+      );
+      return;
+    }
+
+    setAuthLoading(true);
+    setAuthError('');
+    try {
+      const payload = {
+        provider: 'google',
+        id_token: response.credential
+      };
+      if (googleNonceRef.current) {
+        payload.nonce = googleNonceRef.current;
+      }
+
+      const res = await fetch(`${SUPABASE_URL}/auth/v1/token?grant_type=id_token`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          apikey: SUPABASE_ANON_KEY
+        },
+        body: JSON.stringify(payload)
+      });
+
+      const data = await res.json();
+      if (!res.ok) {
+        setAuthError(
+          data.error_description || data.msg || data.message || 'Napakyas ang Google Sign-In.'
+        );
+        setAuthLoading(false);
+        return;
+      }
+
+      const mapped = mapSupabaseUser(data.user, data.access_token);
+      if (mapped) {
+        setCurrentUser(mapped);
+        localStorage.setItem(AUTH_STORAGE_KEY, JSON.stringify(mapped));
+        setShowAuthModal(false);
+        setAuthStep('choose');
+        triggerToast(`Welcome sa TrabahoNow, ${mapped.name}!`);
+      }
+    } catch {
+      setAuthError('Hinay o naputol ang internet connection. Palihug sulayi pag-usab.');
+    } finally {
+      setAuthLoading(false);
+    }
+  };
+
+  // Render Official Direct Google Sign-In Button whenever the Auth Modal opens
+  useEffect(() => {
+    if (
+      !showAuthModal ||
+      currentUser ||
+      authStep !== 'choose' ||
+      !GOOGLE_CLIENT_ID ||
+      !googleGsiReady ||
+      !googleBtnRef.current ||
+      !window.google ||
+      !window.google.accounts ||
+      !window.google.accounts.id
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+    (async () => {
+      const { rawNonce, hashedNonce } = await generateGoogleNonce();
+      if (cancelled || !googleBtnRef.current) return;
+
+      googleNonceRef.current = rawNonce;
+      const initConfig = {
+        client_id: GOOGLE_CLIENT_ID,
+        callback: handleGoogleIdToken,
+        ux_mode: 'popup'
+      };
+      if (hashedNonce) {
+        initConfig.nonce = hashedNonce;
+      }
+
+      window.google.accounts.id.initialize(initConfig);
+      googleBtnRef.current.innerHTML = '';
+      window.google.accounts.id.renderButton(googleBtnRef.current, {
+        type: 'standard',
+        theme: 'outline',
+        size: 'large',
+        shape: 'rectangular',
+        text: authMode === 'signup' ? 'signup_with' : 'continue_with',
+        width: Math.min(336, Math.max(260, googleBtnRef.current.offsetWidth || 320))
+      });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [showAuthModal, currentUser, authStep, authMode, googleGsiReady]);
+
+  // OAuth Login via Supabase (Used for Facebook, or Google fallback if VITE_GOOGLE_CLIENT_ID not yet set)
   const handleOAuthLogin = (provider) => {
     setAuthError('');
     if (!isSupabaseConfigured) {
@@ -2618,7 +2769,7 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: LOGIN & SIGN UP (GOOGLE, FACEBOOK & EMAIL VIA SUPABASE AUTH)
+            MODAL: LOGIN & SIGN UP (DIRECT GOOGLE SIGN-IN, FACEBOOK & EMAIL)
            ==================================================================== */}
         {showAuthModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
@@ -2734,35 +2885,41 @@ export default function App() {
 
                   {authStep === 'choose' ? (
                     <div className="space-y-2.5">
-                      {/* Continue with Google (Real Supabase OAuth) */}
-                      <button
-                        type="button"
-                        disabled={authLoading}
-                        onClick={() => handleOAuthLogin('google')}
-                        className="w-full py-2.5 px-4 bg-white hover:bg-stone-50 disabled:opacity-60 text-slate-800 border border-stone-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all"
-                      >
-                        <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
-                          <path
-                            fill="#4285F4"
-                            d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
-                          />
-                          <path
-                            fill="#34A853"
-                            d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
-                          />
-                          <path
-                            fill="#FBBC05"
-                            d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
-                          />
-                          <path
-                            fill="#EA4335"
-                            d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
-                          />
-                        </svg>
-                        <span>
-                          {authMode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
-                        </span>
-                      </button>
+                      {/* Direct Google Sign-In Button (Shows "Sign in to TrabahoNow" — zero .supabase.co!) */}
+                      {GOOGLE_CLIENT_ID && googleGsiReady ? (
+                        <div className="w-full flex justify-center">
+                          <div ref={googleBtnRef} className="w-full flex justify-center min-h-[40px]" />
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled={authLoading}
+                          onClick={() => handleOAuthLogin('google')}
+                          className="w-full py-2.5 px-4 bg-white hover:bg-stone-50 disabled:opacity-60 text-slate-800 border border-stone-300 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2.5 shadow-xs transition-all"
+                        >
+                          <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                            <path
+                              fill="#4285F4"
+                              d="M23.745 12.27c0-.79-.07-1.54-.19-2.27h-11.3v4.51h6.47c-.29 1.48-1.14 2.73-2.4 3.58v3h3.86c2.26-2.09 3.56-5.17 3.56-8.82z"
+                            />
+                            <path
+                              fill="#34A853"
+                              d="M12.255 24c3.24 0 5.95-1.08 7.93-2.91l-3.86-3c-1.08.72-2.45 1.16-4.07 1.16-3.13 0-5.78-2.11-6.73-4.96h-3.98v3.09C3.515 21.3 7.565 24 12.255 24z"
+                            />
+                            <path
+                              fill="#FBBC05"
+                              d="M5.525 14.29c-.25-.72-.38-1.49-.38-2.29s.14-1.57.38-2.29V6.62h-3.98a11.86 11.86 0 0 0 0 10.76l3.98-3.09z"
+                            />
+                            <path
+                              fill="#EA4335"
+                              d="M12.255 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C18.205 1.19 15.495 0 12.255 0c-4.69 0-8.74 2.7-10.71 6.62l3.98 3.09c.95-2.85 3.6-4.96 6.73-4.96z"
+                            />
+                          </svg>
+                          <span>
+                            {authMode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
+                          </span>
+                        </button>
+                      )}
 
                       {/* Continue with Facebook (Real Supabase OAuth) */}
                       <button
