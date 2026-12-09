@@ -283,6 +283,26 @@ const isValidPhPhone = (phone) => {
   return false;
 };
 
+// Builds a clean slug from first name + family name, e.g., "Junry Magbanua" -> "junry-magbanua"
+const buildProfileSlug = (displayName, fallbackId = 'pro') => {
+  const tokens = String(displayName || '')
+    .replace(/[^a-zA-Z0-9\s-]/g, ' ')
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean);
+
+  if (tokens.length === 0) {
+    return String(fallbackId || 'pro')
+      .toLowerCase()
+      .replace(/[^a-z0-9-]/g, '-');
+  }
+
+  const firstName = tokens[0].toLowerCase();
+  const familyName = (tokens.length > 1 ? tokens[tokens.length - 1] : tokens[0]).toLowerCase();
+  const combined = tokens.length > 1 ? `${firstName}-${familyName}` : firstName;
+  return combined.replace(/[^a-z0-9-]/g, '').replace(/-+/g, '-') || 'pro';
+};
+
 const BUKIDNON_MUNICIPALITIES = [
   'All Bukidnon',
   'Quezon',
@@ -860,10 +880,14 @@ export default function App() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
-      const sharedProId = params.get('pro');
+      const sharedProParam = (params.get('pro') || '').trim().toLowerCase();
       const sharedJobId = params.get('job');
-      if (sharedProId) {
-        const foundTech = technicians.find((item) => item.id === sharedProId);
+      if (sharedProParam) {
+        const foundTech = technicians.find(
+          (item) =>
+            item.id.toLowerCase() === sharedProParam ||
+            buildProfileSlug(item.displayName, item.id) === sharedProParam
+        );
         if (foundTech) {
           setActiveTab('directory');
           setProfileTechId(foundTech.id);
@@ -1197,21 +1221,27 @@ export default function App() {
   };
 
   const handleCopyAppLink = () => {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(APP_URL).catch(() => {});
-    }
+    copyTextToClipboard(APP_URL);
     setCopiedLink(true);
-    triggerToast('Na-copy na ang TrabahoNow link!');
+    triggerToast('Na-copy na ang link sa TrabahoNow!');
     setTimeout(() => setCopiedLink(false), 2500);
   };
 
-  const getProfileShareUrl = (techId) => {
+  const getProfileShareUrl = (techOrId) => {
+    const techObj =
+      typeof techOrId === 'object' && techOrId !== null
+        ? techOrId
+        : technicians.find((item) => item.id === techOrId);
+    const slug = techObj
+      ? buildProfileSlug(techObj.displayName, techObj.id)
+      : buildProfileSlug('', techOrId);
+
     try {
       const url = new URL(window.location.origin + window.location.pathname);
-      url.searchParams.set('pro', techId);
+      url.searchParams.set('pro', slug);
       return url.toString();
     } catch {
-      return `${APP_URL}/?pro=${encodeURIComponent(techId)}`;
+      return `${APP_URL}/?pro=${encodeURIComponent(slug)}`;
     }
   };
 
@@ -3161,7 +3191,7 @@ export default function App() {
                         shareKey: `pro-${profileTech.id}`,
                         title: `${profileTech.displayName} (${profileTech.category}) — TrabahoNow`,
                         text: `Check out ${profileTech.displayName} (${profileTech.category}, ${profileTech.startingRate}) in ${profileTech.baseMunicipality}, Bukidnon on TrabahoNow:`,
-                        url: getProfileShareUrl(profileTech.id)
+                        url: getProfileShareUrl(profileTech)
                       })
                     }
                     className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 text-[11px] font-extrabold transition-colors cursor-pointer"
@@ -3194,7 +3224,7 @@ export default function App() {
                     Unique Profile Link
                   </p>
                   <p className="text-[11px] text-emerald-800 truncate">
-                    {getProfileShareUrl(profileTech.id)}
+                    {getProfileShareUrl(profileTech)}
                   </p>
                 </div>
                 <button
@@ -3204,7 +3234,7 @@ export default function App() {
                       shareKey: `pro-link-${profileTech.id}`,
                       title: `${profileTech.displayName} — TrabahoNow`,
                       text: `Book ${profileTech.displayName} on TrabahoNow:`,
-                      url: getProfileShareUrl(profileTech.id)
+                      url: getProfileShareUrl(profileTech)
                     })
                   }
                   className="shrink-0 px-2.5 py-1 bg-white hover:bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-lg text-[11px] font-extrabold flex items-center gap-1 cursor-pointer"
