@@ -253,7 +253,7 @@ const BUSINESS_AD_CATEGORIES = [
   'Agri-Vet & Farm Supply',
   'Auto & Motor Parts',
   'Clinic, Pharmacy & Salon',
-  'Other Local Business'
+  'Others'
 ];
 
 const INITIAL_TECHNICIANS = [
@@ -625,6 +625,7 @@ export default function App() {
   const [adForm, setAdForm] = useState({
     businessName: '',
     categoryLabel: 'Retail & General Store',
+    customCategory: '',
     tagline: '',
     towns: 'Quezon & Maramag',
     promoCode: '',
@@ -1458,18 +1459,29 @@ export default function App() {
   // Submit Local Business Ad (Pending Verification until GCash is confirmed)
   const handleSubmitLocalAd = (e) => {
     e.preventDefault();
+    const resolvedCategory =
+      adForm.categoryLabel === 'Others'
+        ? adForm.customCategory.trim() || 'Others'
+        : adForm.categoryLabel;
+
     if (
       !adForm.businessName.trim() ||
       !adForm.tagline.trim() ||
       !adForm.contact.trim() ||
-      !adForm.paymentRef.trim()
+      !adForm.paymentRef.trim() ||
+      (adForm.categoryLabel === 'Others' && !adForm.customCategory.trim())
     ) {
-      triggerToast('Palihug isulat ang ngalan sa negosyo, promo, contact #, ug GCash Reference #.');
+      triggerToast(
+        adForm.categoryLabel === 'Others' && !adForm.customCategory.trim()
+          ? 'Palihug isulat ang imong business category sa Others.'
+          : 'Palihug isulat ang ngalan sa negosyo, promo, contact #, ug GCash Reference #.'
+      );
       return;
     }
     if (
       containsBadWords(
         adForm.businessName,
+        resolvedCategory,
         adForm.tagline,
         adForm.towns,
         adForm.promoCode
@@ -1482,7 +1494,7 @@ export default function App() {
     const createdAd = {
       id: `ad-${Date.now()}`,
       businessName: adForm.businessName.trim(),
-      categoryLabel: adForm.categoryLabel,
+      categoryLabel: resolvedCategory,
       tagline: adForm.tagline.trim(),
       towns: adForm.towns.trim() || 'Bukidnon',
       promoCode: adForm.promoCode.trim().toUpperCase() || 'BUKIDNON',
@@ -1508,6 +1520,7 @@ export default function App() {
     setAdForm({
       businessName: '',
       categoryLabel: 'Retail & General Store',
+      customCategory: '',
       tagline: '',
       towns: 'Quezon & Maramag',
       promoCode: '',
@@ -3386,7 +3399,13 @@ export default function App() {
                   </label>
                   <select
                     value={adForm.categoryLabel}
-                    onChange={(e) => setAdForm({ ...adForm, categoryLabel: e.target.value })}
+                    onChange={(e) =>
+                      setAdForm({
+                        ...adForm,
+                        categoryLabel: e.target.value,
+                        customCategory: e.target.value === 'Others' ? adForm.customCategory : ''
+                      })
+                    }
                     className="w-full px-2.5 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
                   >
                     {BUSINESS_AD_CATEGORIES.map((cat) => (
@@ -3410,6 +3429,22 @@ export default function App() {
                   </select>
                 </div>
               </div>
+
+              {adForm.categoryLabel === 'Others' && (
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    Specify Business Category *
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={adForm.customCategory}
+                    onChange={(e) => setAdForm({ ...adForm, customCategory: e.target.value })}
+                    placeholder="e.g., Bakery, Laundry Shop, Water Refilling"
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                  />
+                </div>
+              )}
 
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
