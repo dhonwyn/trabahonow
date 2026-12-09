@@ -303,27 +303,155 @@ const buildProfileSlug = (displayName, fallbackId = 'pro') => {
 };
 
 const SAMPLE_REVIEW_POOL = [
-  { author: 'Marites D. (Butong)', rating: 5, text: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!' },
-  { author: 'Allan P. (Valencia)', rating: 5, text: 'Very neat wiring and explains the load calculation clearly.' },
-  { author: 'Gina L. (Musuan)', rating: 5, text: 'Naayo dayon among water pump nga walay tubig sukad gahapon.' },
-  { author: 'Liza M. (Casisang)', rating: 5, text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!' },
-  { author: 'Jomar B. (Poblacion, Quezon)', rating: 5, text: 'On time niabot ug klaro kaayo mu-explain sa presyo.' },
-  { author: 'Rowena S. (Maramag)', rating: 4, text: 'Maayo ang agi ug matinahuron kaayo makig-istorya.' },
-  { author: 'Dindo R. (Don Carlos)', rating: 5, text: 'Kasaligan kaayo, dili mag-usik og oras sa trabaho.' },
-  { author: 'Sheila V. (Manolo Fortich)', rating: 5, text: 'Sulit kaayo ang bayad, limpyo human sa serbisyo.' },
-  { author: 'Ramon C. (Kibawe)', rating: 4, text: 'Paspas mu-responde bisan busy ang adlaw.' },
-  { author: 'Cherie T. (Lantapan)', rating: 5, text: 'Pulido ang pagkahimo ug klaro ang starting rate.' }
+  {
+    author: 'Marites D. (Butong)',
+    rating: 5,
+    text: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!',
+    translations: {
+      bisaya: 'Limpyo kaayo mutrabaho, bugnaw na balik among aircon!',
+      ilonggo: 'Tinlo gid mag-ubra, bugnaw na liwat ang amon aircon!',
+      maranao: 'Mapiya i galbek, miyabugnaw bo so aircon ami!',
+      tagalog: 'Napakalinis magtrabaho, malamig na ulit ang aircon namin!',
+      english: 'Very clean work, our aircon is ice-cold again!'
+    }
+  },
+  {
+    author: 'Allan P. (Valencia)',
+    rating: 5,
+    text: 'Very neat wiring and explains the load calculation clearly.',
+    translations: {
+      bisaya: 'Hinlo kaayo ang wiring ug klaro mu-explain sa load calculation.',
+      ilonggo: 'Tinlo gid ang wiring kag klaro mag-explain sang load calculation.',
+      maranao: 'Mapiya so wiring ago mapayag so kapaka-explain iyan.',
+      tagalog: 'Napakaayos ng wiring at malinaw magpaliwanag ng load calculation.',
+      english: 'Very neat wiring and explains the load calculation clearly.'
+    }
+  },
+  {
+    author: 'Gina L. (Musuan)',
+    rating: 5,
+    text: 'Naayo dayon among water pump nga walay tubig sukad gahapon.',
+    translations: {
+      bisaya: 'Naayo dayon among water pump nga walay tubig sukad gahapon.',
+      ilonggo: 'Naayo dayon ang amon water pump nga wala tubig halin kahapon.',
+      maranao: 'Miyaompiya baden so water pump ami a da a ig iyan.',
+      tagalog: 'Naayos agad ang water pump namin na walang tubig mula kahapon.',
+      english: 'Fixed our water pump right away after having no water since yesterday.'
+    }
+  },
+  {
+    author: 'Liza M. (Casisang)',
+    rating: 5,
+    text: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!',
+    translations: {
+      bisaya: 'Paspas nakit-an ang guba sa among washing machine, barato ra pud!',
+      ilonggo: 'Dasig nakita ang guba sang amon washing machine, barato pa!',
+      maranao: 'Magaan a miyatoon so guba o washing machine ami, barato pen!',
+      tagalog: 'Mabilis nahanap ang sira ng washing machine namin, mura pa!',
+      english: 'Quickly found the issue with our washing machine, and very affordable too!'
+    }
+  },
+  {
+    author: 'Jomar B. (Poblacion, Quezon)',
+    rating: 5,
+    text: 'On time niabot ug klaro kaayo mu-explain sa presyo.',
+    translations: {
+      bisaya: 'On time niabot ug klaro kaayo mu-explain sa presyo.',
+      ilonggo: 'On time nag-abot kag klaro gid mag-explain sang presyo.',
+      maranao: 'On time a miyakaoma ago mapayag so arga.',
+      tagalog: 'Dumating sa tamang oras at malinaw magpaliwanag ng presyo.',
+      english: 'Arrived right on time and explained the pricing very clearly.'
+    }
+  },
+  {
+    author: 'Rowena S. (Maramag)',
+    rating: 4,
+    text: 'Maayo ang agi ug matinahuron kaayo makig-istorya.',
+    translations: {
+      bisaya: 'Maayo ang agi ug matinahuron kaayo makig-istorya.',
+      ilonggo: 'Maayo ang ubra kag matinahuron gid mag-istorya.',
+      maranao: 'Mapiya so galbek iyan ago magadat makipag-istorya.',
+      tagalog: 'Maganda ang gawa at napakagalang kausap.',
+      english: 'Great workmanship and very polite to talk to.'
+    }
+  },
+  {
+    author: 'Dindo R. (Don Carlos)',
+    rating: 5,
+    text: 'Kasaligan kaayo, dili mag-usik og oras sa trabaho.',
+    translations: {
+      bisaya: 'Kasaligan kaayo, dili mag-usik og oras sa trabaho.',
+      ilonggo: 'Masaligan gid, wala nagausik sang oras sa ubra.',
+      maranao: 'Kasarigan a totoo, di mag-usik sa oras ko galbek.',
+      tagalog: 'Napakamapagkakatiwalaan, hindi nagsasayang ng oras sa trabaho.',
+      english: 'Very reliable and does not waste any time on the job.'
+    }
+  },
+  {
+    author: 'Sheila V. (Manolo Fortich)',
+    rating: 5,
+    text: 'Sulit kaayo ang bayad, limpyo human sa serbisyo.',
+    translations: {
+      bisaya: 'Sulit kaayo ang bayad, limpyo human sa serbisyo.',
+      ilonggo: 'Sulit gid ang bayad, tinlo pagkatapos sang serbisyo.',
+      maranao: 'Sulit so bayad, malimpyo oriyan o serbisyo.',
+      tagalog: 'Sulit na sulit ang bayad, malinis pagkatapos ng serbisyo.',
+      english: 'Great value for money, and left everything clean after the service.'
+    }
+  },
+  {
+    author: 'Ramon C. (Kibawe)',
+    rating: 4,
+    text: 'Paspas mu-responde bisan busy ang adlaw.',
+    translations: {
+      bisaya: 'Paspas mu-responde bisan busy ang adlaw.',
+      ilonggo: 'Dasig mag-responde bisan busy ang adlaw.',
+      maranao: 'Magaan somambag apiya busy so gawii.',
+      tagalog: 'Mabilis mag-reply kahit abala ang araw.',
+      english: 'Responds quickly even on a busy day.'
+    }
+  },
+  {
+    author: 'Cherie T. (Lantapan)',
+    rating: 5,
+    text: 'Pulido ang pagkahimo ug klaro ang starting rate.',
+    translations: {
+      bisaya: 'Pulido ang pagkahimo ug klaro ang starting rate.',
+      ilonggo: 'Pulido ang pagka-ubra kag klaro ang starting rate.',
+      maranao: 'Mapiya so kiyagalbek iyan ago mapayag so starting rate.',
+      tagalog: 'Pulido ang pagkakagawa at malinaw ang starting rate.',
+      english: 'Neat craftsmanship and transparent starting rate.'
+    }
+  }
 ];
+
+const getTranslatedReviewText = (review, lang = 'bisaya') => {
+  if (!review) return '';
+  if (review.translations && review.translations[lang]) {
+    return review.translations[lang];
+  }
+  const matched = SAMPLE_REVIEW_POOL.find(
+    (item) =>
+      item.text === review.text ||
+      (item.translations && Object.values(item.translations).includes(review.text))
+  );
+  if (matched && matched.translations && matched.translations[lang]) {
+    return matched.translations[lang];
+  }
+  return review.text || '';
+};
 
 const buildInitialReviews = (seedIndex, featuredReview) => {
   const count = 5 + ((seedIndex * 3 + 2) % 6);
   const items = [];
   if (featuredReview) {
+    const matchedTpl = SAMPLE_REVIEW_POOL.find((tItem) => tItem.text === featuredReview.text);
     items.push({
       id: `rev-init-${seedIndex}-0`,
       author: featuredReview.author,
       rating: featuredReview.rating || 5,
-      text: featuredReview.text
+      text: featuredReview.text,
+      translations: matchedTpl ? matchedTpl.translations : undefined
     });
   }
   let poolCursor = seedIndex * 2;
@@ -333,7 +461,8 @@ const buildInitialReviews = (seedIndex, featuredReview) => {
       id: `rev-init-${seedIndex}-${items.length}`,
       author: tpl.author,
       rating: tpl.rating,
-      text: tpl.text
+      text: tpl.text,
+      translations: tpl.translations
     });
     poolCursor += 1;
   }
@@ -2757,7 +2886,7 @@ export default function App() {
                                   className="w-full text-left bg-stone-50 hover:bg-emerald-50/50 border border-stone-200/70 rounded-xl px-2.5 py-1.5 text-[11px] text-slate-600 transition-colors cursor-pointer"
                                 >
                                   <span className="font-bold text-slate-800">
-                                    &ldquo;{latestReview.text}&rdquo;
+                                    &ldquo;{getTranslatedReviewText(latestReview, language)}&rdquo;
                                   </span>{' '}
                                   <span className="text-slate-400">— {latestReview.author}</span>
                                 </button>
@@ -3668,7 +3797,9 @@ export default function App() {
                             <span className="font-bold text-slate-800">{rev.author}</span>
                             <span className="font-extrabold text-amber-600">{rev.rating} ★</span>
                           </div>
-                          <p className="text-slate-600">{rev.text}</p>
+                          <p className="text-slate-600">
+                            {getTranslatedReviewText(rev, language)}
+                          </p>
                         </div>
                       ))}
                     </div>
