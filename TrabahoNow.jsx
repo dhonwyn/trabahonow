@@ -20,17 +20,14 @@ import {
   Home,
   X,
   Camera,
-  Navigation,
   Award,
   ChevronLeft,
   ChevronRight,
   Banknote,
   Smartphone,
-  SlidersHorizontal,
   Copy,
   Check,
   QrCode,
-  Share2,
   Briefcase,
   Store,
   Tag,
@@ -72,8 +69,11 @@ const SUPABASE_URL = (getEnvVar('VITE_SUPABASE_URL') || '').replace(/\/$/, '');
 const SUPABASE_ANON_KEY = getEnvVar('VITE_SUPABASE_ANON_KEY') || '';
 const GOOGLE_CLIENT_ID = getEnvVar('VITE_GOOGLE_CLIENT_ID') || '';
 const isSupabaseConfigured = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
+
 const AUTH_STORAGE_KEY = 'trabahonow_auth_session_v1';
 const ADS_STORAGE_KEY = 'trabahonow_local_ads_v1';
+const PROS_STORAGE_KEY = 'trabahonow_pros_v1';
+const BOOKINGS_STORAGE_KEY = 'trabahonow_bookings_v1';
 
 const mapDbRowToAd = (row) => ({
   id: row.id,
@@ -528,8 +528,32 @@ export default function App() {
   const [language, setLanguage] = useState('bisaya');
   const t = TRANSLATIONS[language] || TRANSLATIONS.bisaya;
 
-  const [technicians, setTechnicians] = useState(INITIAL_TECHNICIANS);
-  const [bookings, setBookings] = useState([]);
+  const [technicians, setTechnicians] = useState(() => {
+    try {
+      const saved = localStorage.getItem(PROS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return INITIAL_TECHNICIANS;
+  });
+
+  const [bookings, setBookings] = useState(() => {
+    try {
+      const saved = localStorage.getItem(BOOKINGS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return [];
+  });
+
   const [localAds, setLocalAds] = useState(() => {
     try {
       const saved = localStorage.getItem(ADS_STORAGE_KEY);
@@ -539,6 +563,7 @@ export default function App() {
     }
     return INITIAL_LOCAL_ADS;
   });
+
   const [activeAdIndex, setActiveAdIndex] = useState(0);
   const [hiringPosts] = useState(INITIAL_HIRING_POSTS);
 
@@ -645,7 +670,6 @@ export default function App() {
     }, 3600);
   };
 
-  // Persist ads locally so hiding/approving/submitting survives page refresh
   useEffect(() => {
     try {
       localStorage.setItem(ADS_STORAGE_KEY, JSON.stringify(localAds));
@@ -653,6 +677,22 @@ export default function App() {
       // Ignore storage quota errors
     }
   }, [localAds]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(PROS_STORAGE_KEY, JSON.stringify(technicians));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [technicians]);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(BOOKINGS_STORAGE_KEY, JSON.stringify(bookings));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [bookings]);
 
   // Load ads from Supabase if configured
   useEffect(() => {
@@ -1421,6 +1461,27 @@ export default function App() {
 
   const handleDownloadShortBondFlyer = async () => {
     try {
+      const drawWrappedText = (ctx, text, x, y, maxWidth, lineHeight) => {
+        const words = String(text || '').split(/\s+/).filter(Boolean);
+        let line = '';
+        let currentY = y;
+        for (let i = 0; i < words.length; i += 1) {
+          const testLine = line ? `${line} ${words[i]}` : words[i];
+          if (ctx.measureText(testLine).width > maxWidth && line) {
+            ctx.fillText(line, x, currentY);
+            line = words[i];
+            currentY += lineHeight;
+          } else {
+            line = testLine;
+          }
+        }
+        if (line) {
+          ctx.fillText(line, x, currentY);
+          currentY += lineHeight;
+        }
+        return currentY;
+      };
+
       const canvas = document.createElement('canvas');
       canvas.width = 850;
       canvas.height = 1100;
@@ -1430,6 +1491,7 @@ export default function App() {
         return;
       }
 
+      // Outer & inner short-bond (8.5" x 11") border frames
       ctx.fillStyle = '#FFFDF7';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1441,94 +1503,132 @@ export default function App() {
       ctx.lineWidth = 3;
       ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
 
+      // Top dark emerald header banner
       ctx.fillStyle = '#022c22';
       ctx.fillRect(42, 42, canvas.width - 84, 210);
 
       ctx.fillStyle = '#fbbf24';
       ctx.fillRect(42, 244, canvas.width - 84, 8);
 
+      // Draw brand badge on left of header
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(124, 146, 46, 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFDF7';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#fbbf24';
+      ctx.stroke();
+      ctx.fillStyle = '#022c22';
+      ctx.font = '900 30px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 22px sans-serif';
-      ctx.fillText('BUKIDNON MICRO-JOBS & LOCAL PROS DIRECTORY', canvas.width / 2, 92);
+      ctx.textBaseline = 'middle';
+      ctx.fillText('TN', 124, 147);
+      ctx.restore();
 
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillStyle = '#fbbf24';
+      ctx.font = '900 18px sans-serif';
+      ctx.fillText('BUKIDNON MICRO-JOBS & LOCAL PROS DIRECTORY', canvas.width / 2 + 34, 88);
+
+      ctx.font = '900 62px sans-serif';
+      const brandPrefix = 'Trabaho';
+      const brandSuffix = 'Now';
+      const prefixW = ctx.measureText(brandPrefix).width;
+      const suffixW = ctx.measureText(brandSuffix).width;
+      const startX = canvas.width / 2 + 34 - (prefixW + suffixW) / 2;
+      ctx.textAlign = 'left';
       ctx.fillStyle = '#ffffff';
-      ctx.font = '900 68px sans-serif';
-      ctx.fillText('Trabaho', canvas.width / 2 - 72, 168);
+      ctx.fillText(brandPrefix, startX, 162);
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText('Now', canvas.width / 2 + 152, 168);
+      ctx.fillText(brandSuffix, startX + prefixW, 162);
 
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#d1fae5';
-      ctx.font = '700 23px sans-serif';
+      ctx.font = '700 20px sans-serif';
       ctx.fillText(
         'Paspas • Kasaligan • Duol sa Imong Barangay sa Bukidnon',
-        canvas.width / 2,
-        214
+        canvas.width / 2 + 34,
+        208
       );
 
+      // Main headline & trades strip
       ctx.fillStyle = '#064e3b';
-      ctx.font = '900 34px sans-serif';
-      ctx.fillText('NANGITA OG TRABAHO O TRABAHANTE?', canvas.width / 2, 310);
+      ctx.font = '900 32px sans-serif';
+      ctx.fillText('NANGITA OG TRABAHO O TRABAHANTE?', canvas.width / 2, 306);
 
       ctx.fillStyle = '#475569';
-      ctx.font = '600 21px sans-serif';
+      ctx.font = '600 19px sans-serif';
       ctx.fillText(
         'Aircon • Electrical & Solar • Plumbing • Auto/Motor • Welding • Appliances',
         canvas.width / 2,
-        348
+        342
       );
 
+      // Left Column Card 1: Para sa mga Kustomer
       ctx.fillStyle = '#ecfdf5';
       ctx.strokeStyle = '#a7f3d0';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(70, 382, 385, 225, 20);
+      ctx.roundRect(66, 374, 404, 226, 20);
       ctx.fill();
       ctx.stroke();
 
       ctx.textAlign = 'left';
       ctx.fillStyle = '#064e3b';
-      ctx.font = '900 22px sans-serif';
-      ctx.fillText('PARA SA MGA KUSTOMER', 96, 422);
+      ctx.font = '900 20px sans-serif';
+      ctx.fillText('PARA SA MGA KUSTOMER', 88, 410);
 
       ctx.fillStyle = '#1e293b';
-      ctx.font = '600 18px sans-serif';
-      ctx.fillText('✓ Pangita og duol nga Pro sa inyong lungsod', 96, 460);
-      ctx.fillText('✓ Klaro nga starting rate & Verified ID', 96, 494);
-      ctx.fillText('✓ Book online o direkta Call / SMS', 96, 528);
-      ctx.fillText('✓ 100% LIBRE — walay booking fee', 96, 562);
+      ctx.font = '600 16.5px sans-serif';
+      let kY = 442;
+      kY = drawWrappedText(ctx, '✓ Pangita og duol nga Pro sa inyong lungsod', 88, kY, 362, 23);
+      kY = drawWrappedText(ctx, '✓ Klaro nga starting rate & Verified ID', 88, kY, 362, 23);
+      kY = drawWrappedText(ctx, '✓ Book online o direkta Call / SMS', 88, kY, 362, 23);
+      drawWrappedText(ctx, '✓ 100% LIBRE — walay booking fee', 88, kY, 362, 23);
 
+      // Left Column Card 2: Para sa Pros & Negosyo
       ctx.fillStyle = '#fffbeb';
       ctx.strokeStyle = '#fde68a';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.roundRect(70, 624, 385, 225, 20);
+      ctx.roundRect(66, 618, 404, 236, 20);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = '#78350f';
-      ctx.font = '900 22px sans-serif';
-      ctx.fillText('PARA SA PROS & NEGOSYO', 96, 664);
+      ctx.font = '900 20px sans-serif';
+      ctx.fillText('PARA SA PROS & NEGOSYO', 88, 654);
 
       ctx.fillStyle = '#1e293b';
-      ctx.font = '600 18px sans-serif';
-      ctx.fillText('✓ I-lista imong serbisyo sulod sa 2 minutos', 96, 702);
-      ctx.fillText('✓ Makit-an sa Quezon, Maramag, Valencia,', 96, 736);
-      ctx.fillText('   Malaybalay, Don Carlos & tibuok Bukidnon', 96, 766);
-      ctx.fillText('✓ I-promote imong tindahan o local promo', 96, 800);
+      ctx.font = '600 16.5px sans-serif';
+      let pY = 686;
+      pY = drawWrappedText(ctx, '✓ I-lista imong serbisyo sulod sa 2 minutos', 88, pY, 362, 23);
+      pY = drawWrappedText(
+        ctx,
+        '✓ Makit-an sa Quezon, Maramag, Valencia, Malaybalay, Don Carlos & tibuok Bukidnon',
+        88,
+        pY,
+        362,
+        23
+      );
+      drawWrappedText(ctx, '✓ I-promote imong tindahan o local promo', 88, pY, 362, 23);
 
+      // Right Column QR Card
       ctx.fillStyle = '#ffffff';
       ctx.strokeStyle = '#064e3b';
-      ctx.lineWidth = 3;
+      ctx.lineWidth = 2.5;
       ctx.beginPath();
-      ctx.roundRect(480, 382, 300, 467, 24);
+      ctx.roundRect(492, 374, 292, 480, 24);
       ctx.fill();
       ctx.stroke();
 
+      const qrCenterX = 638;
       ctx.textAlign = 'center';
       ctx.fillStyle = '#064e3b';
-      ctx.font = '900 22px sans-serif';
-      ctx.fillText('I-SCAN DIRI', 630, 422);
+      ctx.font = '900 20px sans-serif';
+      ctx.fillText('I-SCAN DIRI', qrCenterX, 412);
 
       const qrImg = new Image();
       qrImg.crossOrigin = 'anonymous';
@@ -1539,52 +1639,53 @@ export default function App() {
       });
 
       if (qrImg.complete && qrImg.naturalWidth > 0) {
-        ctx.drawImage(qrImg, 515, 442, 230, 230);
+        ctx.drawImage(qrImg, qrCenterX - 108, 430, 216, 216);
       } else {
         ctx.fillStyle = '#f1f5f9';
-        ctx.fillRect(515, 442, 230, 230);
+        ctx.fillRect(qrCenterX - 108, 430, 216, 216);
         ctx.fillStyle = '#064e3b';
-        ctx.font = '800 18px sans-serif';
-        ctx.fillText('QR: trabaho-now.online', 630, 560);
+        ctx.font = '800 17px sans-serif';
+        ctx.fillText('QR: trabaho-now.online', qrCenterX, 540);
       }
 
       ctx.fillStyle = '#0f172a';
-      ctx.font = '800 17px sans-serif';
-      ctx.fillText('Gamita ang Phone Camera', 630, 704);
+      ctx.font = '800 16px sans-serif';
+      ctx.fillText('Gamita ang Phone Camera', qrCenterX, 682);
       ctx.fillStyle = '#475569';
-      ctx.font = '600 15px sans-serif';
-      ctx.fillText('pwede ma-Install sa Home Screen', 630, 730);
+      ctx.font = '600 14px sans-serif';
+      ctx.fillText('pwede ma-Install sa Home Screen', qrCenterX, 708);
 
       ctx.fillStyle = '#fbbf24';
       ctx.beginPath();
-      ctx.roundRect(502, 760, 256, 54, 14);
+      ctx.roundRect(qrCenterX - 122, 742, 244, 52, 14);
       ctx.fill();
 
       ctx.fillStyle = '#022c22';
-      ctx.font = '900 18px sans-serif';
-      ctx.fillText('trabaho-now.online', 630, 793);
+      ctx.font = '900 17px sans-serif';
+      ctx.fillText('trabaho-now.online', qrCenterX, 774);
 
+      // Bottom Footer Banner (fits cleanly inside x: 42..808, width: 766)
       ctx.fillStyle = '#022c22';
       ctx.fillRect(42, 882, canvas.width - 84, 174);
 
       ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 24px sans-serif';
+      ctx.font = '900 19px sans-serif';
       ctx.fillText(
         'I-PRINT SA SHORT BOND PAPER (8.5" x 11") • IPAPILIT SA BARANGAY & TINDAHAN',
         canvas.width / 2,
-        932
+        930
       );
 
       ctx.fillStyle = '#ecfdf5';
-      ctx.font = '600 19px sans-serif';
+      ctx.font = '600 18px sans-serif';
       ctx.fillText(
         'Bisaya • Ilonggo • Maranaw • Tagalog • English',
         canvas.width / 2,
-        974
+        972
       );
 
       ctx.fillStyle = '#a7f3d0';
-      ctx.font = '700 17px sans-serif';
+      ctx.font = '700 15.5px sans-serif';
       ctx.fillText(
         'Website: https://trabaho-now.online  |  Ad & Partner Inquiries: GCash 0995-779-1723',
         canvas.width / 2,
@@ -2357,6 +2458,10 @@ export default function App() {
                         {bk.barangay}, {bk.municipality} ({bk.landmark}) • {bk.date} •{' '}
                         {bk.timeSlot}
                       </p>
+                      <p className="text-[11px] font-semibold text-slate-600">
+                        Payment: {bk.paymentMethod}
+                        {bk.photoAttached ? ' • Photo attached' : ''}
+                      </p>
 
                       {bk.status !== 'Completed' ? (
                         <button
@@ -2603,6 +2708,18 @@ export default function App() {
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
                 />
               </div>
+
+              <label className="flex items-center gap-2 bg-emerald-50/80 border border-emerald-200 rounded-xl p-2.5 text-xs font-bold text-emerald-950 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={proForm.idSubmitted}
+                  onChange={(e) =>
+                    setProForm((prev) => ({ ...prev, idSubmitted: e.target.checked }))
+                  }
+                  className="rounded accent-emerald-800"
+                />
+                <span>Include Verified ID badge (Philippine ID / Barangay / TESDA)</span>
+              </label>
 
               <button
                 type="submit"
@@ -2893,6 +3010,79 @@ export default function App() {
                 />
               </div>
 
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">Schedule</label>
+                  <select
+                    value={bookingForm.date}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, date: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Karon (Today)">Karon (Today)</option>
+                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
+                    <option value="Karong Sabado">Karong Sabado</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-bold text-slate-700 mb-1">
+                    <Clock className="w-3 h-3 inline mr-1" />
+                    Time Slot
+                  </label>
+                  <select
+                    value={bookingForm.timeSlot}
+                    onChange={(e) =>
+                      setBookingForm((prev) => ({ ...prev, timeSlot: e.target.value }))
+                    }
+                    className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs font-semibold"
+                  >
+                    <option value="Buntag (8:00 AM - 12:00 PM)">Buntag (8 AM - 12 PM)</option>
+                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1 PM - 5 PM)</option>
+                    <option value="Bisan unsang oras">Bisan unsang oras</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  Payment Method
+                </label>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBookingForm((prev) => ({
+                        ...prev,
+                        paymentMethod: 'Cash Human sa Trabaho'
+                      }))
+                    }
+                    className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
+                      bookingForm.paymentMethod === 'Cash Human sa Trabaho'
+                        ? 'bg-emerald-800 text-white border-emerald-800'
+                        : 'bg-stone-50 text-slate-700 border-stone-200'
+                    }`}
+                  >
+                    <Banknote className="w-3.5 h-3.5" />
+                    <span>Cash</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBookingForm((prev) => ({ ...prev, paymentMethod: 'GCash' }))
+                    }
+                    className={`py-2 px-2.5 rounded-xl text-[11px] font-bold border flex items-center justify-center gap-1.5 cursor-pointer ${
+                      bookingForm.paymentMethod === 'GCash'
+                        ? 'bg-emerald-800 text-white border-emerald-800'
+                        : 'bg-stone-50 text-slate-700 border-stone-200'
+                    }`}
+                  >
+                    <Smartphone className="w-3.5 h-3.5" />
+                    <span>GCash</span>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   Problem / Service Needed
@@ -2907,6 +3097,19 @@ export default function App() {
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl text-xs"
                 />
               </div>
+
+              <label className="flex items-center gap-2 bg-stone-50 border border-stone-200 rounded-xl p-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={bookingForm.photoAttached}
+                  onChange={(e) =>
+                    setBookingForm((prev) => ({ ...prev, photoAttached: e.target.checked }))
+                  }
+                  className="rounded accent-emerald-800"
+                />
+                <Camera className="w-3.5 h-3.5 text-emerald-800" />
+                <span>I will show photo/video of the unit via SMS/Messenger</span>
+              </label>
 
               <button
                 type="submit"
