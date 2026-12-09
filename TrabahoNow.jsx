@@ -43,7 +43,9 @@ import {
   Upload,
   Share2,
   Printer,
-  Pencil
+  Pencil,
+  RefreshCw,
+  Database
 } from 'lucide-react';
 
 // ============================================================================
@@ -202,6 +204,12 @@ const mapBookingToDbRow = (booking) => ({
   status: booking.status || 'Confirmed',
   reviewed: Boolean(booking.reviewed)
 });
+
+const mergeCloudWithStarter = (cloudItems, starterItems) => {
+  const cloudIds = new Set(cloudItems.map((item) => item.id));
+  const remainingStarters = starterItems.filter((item) => !cloudIds.has(item.id));
+  return [...cloudItems, ...remainingStarters];
+};
 
 const TRANSLATIONS = {
   bisaya: {
@@ -1405,6 +1413,14 @@ export default function App() {
   const [editingJob, setEditingJob] = useState(null);
   const [editingPro, setEditingPro] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
+  const [cloudStatus, setCloudStatus] = useState({
+    checking: false,
+    connected: isSupabaseConfigured,
+    lastSyncedAt: '',
+    lastError: '',
+    counts: { ads: null, workers: null, jobs: null, bookings: null }
+  });
+  const [pushingLocalToCloud, setPushingLocalToCloud] = useState(false);
 
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -1562,161 +1578,228 @@ export default function App() {
     return Boolean(userEmail && ownerEmail && userEmail === ownerEmail);
   };
 
-  // Supabase REST helpers for Workers, Hiring Posts, and Bookings
-  const syncWorkerInsert = (worker) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/workers`, {
+  // Unified Supabase REST helper with live error diagnostics
+  const supabaseRequest = async (path, options = {}) => {
+    if (!isSupabaseConfigured) {
+      const msg = 'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in deployment env.';
+      setCloudStatus((prev) => ({ ...prev, connected: false, lastError: msg }));
+      return { ok: false, error: msg, data: null };
+    }
+
+    try {
+      const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
+        ...options,
+        headers: {
+          apikey: SUPABASE_ANON_KEY,
+          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+          ...(options.headers || {})
+        }
+      });
+
+      const rawText = await res.text();
+      let parsed = null;
+      if (rawText) {
+        try {
+          parsed = JSON.parse(rawText);
+        } catch {
+          parsed = rawText;
+        }
+      }
+
+      if (!res.ok) {
+        const errMsg =
+          (parsed && typeof parsed === 'object' && (parsed.message || parsed.error || parsed.hint)) ||
+          `HTTP ${res.status} ${res.statusText}`;
+        setCloudStatus((prev) => ({ ...prev, connected: false, lastError: errMsg }));
+        return { ok: false, error: errMsg, data: null };
+      }
+
+      return { ok: true, error: '', data: parsed };
+    } catch (err) {
+      const errMsg = err?.message || 'Network error connecting to Supabase.';
+      setCloudStatus((prev) => ({ ...prev, connected: false, lastError: errMsg }));
+      return { ok: false, error: errMsg, data: null };
+    }
+  };
+
+  // Supabase REST helpers (Upsert ensures even edits/reviews on starter records persist in cloud)
+  const syncAdUpsert = (ad) =>
+    supabaseRequest('local_ads?on_conflict=id', {
       method: 'POST',
       headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
+        Prefer: 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(mapAdToDbRow(ad))
+    });
+
+  const syncAdDelete = (adId) =>
+    supabaseRequest(`local_ads?id=eq.${encodeURIComponent(adId)}`, {
+      method: 'DELETE'
+    });
+
+  const syncWorkerUpsert = (worker) =>
+    supabaseRequest('workers?on_conflict=id', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify(mapWorkerToDbRow(worker))
-    }).catch(() => {});
-  };
+    });
 
-  const syncWorkerPatch = (workerId, patchPayload) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/workers?id=eq.${encodeURIComponent(workerId)}`, {
-      method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
-      },
-      body: JSON.stringify(patchPayload)
-    }).catch(() => {});
-  };
+  const syncWorkerDelete = (workerId) =>
+    supabaseRequest(`workers?id=eq.${encodeURIComponent(workerId)}`, {
+      method: 'DELETE'
+    });
 
-  const syncWorkerDelete = (workerId) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/workers?id=eq.${encodeURIComponent(workerId)}`, {
-      method: 'DELETE',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-      }
-    }).catch(() => {});
-  };
-
-  const syncJobInsert = (job) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts`, {
+  const syncJobUpsert = (job) =>
+    supabaseRequest('hiring_posts?on_conflict=id', {
       method: 'POST',
       headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
+        Prefer: 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify(mapJobToDbRow(job))
-    }).catch(() => {});
-  };
+    });
 
-  const syncJobPatch = (jobId, job) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts?id=eq.${encodeURIComponent(jobId)}`, {
-      method: 'PATCH',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-        'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
-      },
-      body: JSON.stringify(mapJobToDbRow(job))
-    }).catch(() => {});
-  };
+  const syncJobDelete = (jobId) =>
+    supabaseRequest(`hiring_posts?id=eq.${encodeURIComponent(jobId)}`, {
+      method: 'DELETE'
+    });
 
-  const syncJobDelete = (jobId) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts?id=eq.${encodeURIComponent(jobId)}`, {
-      method: 'DELETE',
-      headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-      }
-    }).catch(() => {});
-  };
-
-  const syncBookingInsert = (booking) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/bookings`, {
+  const syncBookingUpsert = (booking) =>
+    supabaseRequest('bookings?on_conflict=id', {
       method: 'POST',
       headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         'Content-Type': 'application/json',
-        Prefer: 'return=minimal'
+        Prefer: 'resolution=merge-duplicates,return=minimal'
       },
       body: JSON.stringify(mapBookingToDbRow(booking))
-    }).catch(() => {});
-  };
+    });
 
-  const syncBookingPatch = (bookingId, patchPayload) => {
-    if (!isSupabaseConfigured) return;
-    fetch(`${SUPABASE_URL}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}`, {
+  const syncBookingPatch = (bookingId, patchPayload) =>
+    supabaseRequest(`bookings?id=eq.${encodeURIComponent(bookingId)}`, {
       method: 'PATCH',
       headers: {
-        apikey: SUPABASE_ANON_KEY,
-        Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
         'Content-Type': 'application/json',
         Prefer: 'return=minimal'
       },
       body: JSON.stringify(patchPayload)
-    }).catch(() => {});
+    });
+
+  const refreshFromCloud = async (showToast = false) => {
+    if (!isSupabaseConfigured) {
+      setCloudStatus((prev) => ({
+        ...prev,
+        checking: false,
+        connected: false,
+        lastError: 'Missing VITE_SUPABASE_URL or VITE_SUPABASE_ANON_KEY in deployment env.'
+      }));
+      if (showToast) {
+        triggerToast('Supabase keys not detected in this build.');
+      }
+      return;
+    }
+
+    setCloudStatus((prev) => ({ ...prev, checking: true }));
+
+    const [adsRes, workersRes, jobsRes, bookingsRes] = await Promise.all([
+      supabaseRequest(
+        'local_ads?select=id,business_name,category_label,tagline,towns,promo_code,contact,plan_tier,payment_ref,approved&order=created_at.desc'
+      ),
+      supabaseRequest('workers?select=*&order=created_at.desc'),
+      supabaseRequest('hiring_posts?select=*&order=created_at.desc'),
+      supabaseRequest('bookings?select=id')
+    ]);
+
+    const errors = [
+      !adsRes.ok ? `local_ads: ${adsRes.error}` : '',
+      !workersRes.ok ? `workers: ${workersRes.error}` : '',
+      !jobsRes.ok ? `hiring_posts: ${jobsRes.error}` : '',
+      !bookingsRes.ok ? `bookings: ${bookingsRes.error}` : ''
+    ].filter(Boolean);
+
+    if (adsRes.ok && Array.isArray(adsRes.data) && adsRes.data.length > 0) {
+      setLocalAds(adsRes.data.map(mapDbRowToAd));
+    }
+
+    if (workersRes.ok && Array.isArray(workersRes.data) && workersRes.data.length > 0) {
+      const cloudWorkers = workersRes.data.map(mapDbRowToWorker);
+      const starterWorkers = INITIAL_TECHNICIANS.map((pro, idx) =>
+        normalizeDummyProStats(pro, idx)
+      );
+      setTechnicians(mergeCloudWithStarter(cloudWorkers, starterWorkers));
+    }
+
+    if (jobsRes.ok && Array.isArray(jobsRes.data) && jobsRes.data.length > 0) {
+      const cloudJobs = jobsRes.data.map(mapDbRowToJob);
+      setHiringPosts(mergeCloudWithStarter(cloudJobs, INITIAL_HIRING_POSTS));
+    }
+
+    const nowLabel = new Date().toLocaleTimeString([], {
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit'
+    });
+
+    setCloudStatus({
+      checking: false,
+      connected: errors.length === 0,
+      lastSyncedAt: nowLabel,
+      lastError: errors.join(' | '),
+      counts: {
+        ads: adsRes.ok && Array.isArray(adsRes.data) ? adsRes.data.length : null,
+        workers: workersRes.ok && Array.isArray(workersRes.data) ? workersRes.data.length : null,
+        jobs: jobsRes.ok && Array.isArray(jobsRes.data) ? jobsRes.data.length : null,
+        bookings: bookingsRes.ok && Array.isArray(bookingsRes.data) ? bookingsRes.data.length : null
+      }
+    });
+
+    if (showToast) {
+      if (errors.length === 0) {
+        triggerToast('Synced live data from Supabase Cloud!');
+      } else {
+        triggerToast(`Cloud sync error: ${errors[0]}`);
+      }
+    }
+  };
+
+  const handlePushLocalToCloud = async () => {
+    if (!isSupabaseConfigured) {
+      triggerToast('Supabase keys are missing in this deployment.');
+      return;
+    }
+
+    setPushingLocalToCloud(true);
+    const customJobs = hiringPosts.filter((j) => !/^job-[123]$/.test(String(j.id)));
+    const customWorkers = technicians.filter((w) => !/^tech-([1-9]|1[0-6])$/.test(String(w.id)));
+    const customAds = localAds.filter((a) => a.id !== 'ad-1');
+
+    const results = await Promise.all([
+      ...customJobs.map((j) => syncJobUpsert(j)),
+      ...customWorkers.map((w) => syncWorkerUpsert(w)),
+      ...customAds.map((a) => syncAdUpsert(a))
+    ]);
+
+    const failed = results.find((r) => !r.ok);
+    setPushingLocalToCloud(false);
+
+    if (failed) {
+      triggerToast(`Push failed: ${failed.error}`);
+    } else {
+      const totalPushed = customJobs.length + customWorkers.length + customAds.length;
+      triggerToast(
+        totalPushed > 0
+          ? `Pushed ${totalPushed} local listing(s) to Supabase Cloud!`
+          : 'No unpushed local listings found — refreshing cloud data.'
+      );
+    }
+    await refreshFromCloud(false);
   };
 
   useEffect(() => {
-    if (!isSupabaseConfigured) return;
-    let active = true;
-    const authHeaders = {
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-    };
-
-    // 1. Load live Business Ads
-    fetch(
-      `${SUPABASE_URL}/rest/v1/local_ads?select=id,business_name,category_label,tagline,towns,promo_code,contact,plan_tier,payment_ref,approved&order=created_at.desc`,
-      { headers: authHeaders }
-    )
-      .then((res) => (res.ok ? res.json() : null))
-      .then((rows) => {
-        if (active && Array.isArray(rows) && rows.length > 0) {
-          setLocalAds(rows.map(mapDbRowToAd));
-        }
-      })
-      .catch(() => {});
-
-    // 2. Load live Worker Profiles & Reviews
-    fetch(`${SUPABASE_URL}/rest/v1/workers?select=*&order=created_at.desc`, {
-      headers: authHeaders
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((rows) => {
-        if (active && Array.isArray(rows) && rows.length > 0) {
-          setTechnicians(rows.map(mapDbRowToWorker));
-        }
-      })
-      .catch(() => {});
-
-    // 3. Load live Job Postings
-    fetch(`${SUPABASE_URL}/rest/v1/hiring_posts?select=*&order=created_at.desc`, {
-      headers: authHeaders
-    })
-      .then((res) => (res.ok ? res.json() : null))
-      .then((rows) => {
-        if (active && Array.isArray(rows) && rows.length > 0) {
-          setHiringPosts(rows.map(mapDbRowToJob));
-        }
-      })
-      .catch(() => {});
-
-    return () => {
-      active = false;
-    };
+    refreshFromCloud(false);
   }, []);
 
   useEffect(() => {
@@ -2288,7 +2371,7 @@ export default function App() {
     });
   };
 
-  const handleSubmitProfileReview = (e) => {
+  const handleSubmitProfileReview = async (e) => {
     e.preventDefault();
     if (!profileTech) return;
     if (!profileReviewForm.author.trim() || !profileReviewForm.comment.trim()) {
@@ -2316,32 +2399,30 @@ export default function App() {
       ).toFixed(1)
     );
 
-    setTechnicians((prev) =>
-      prev.map((tech) =>
-        tech.id === profileTech.id
-          ? {
-              ...tech,
-              reviews: updatedReviews,
-              jobsCompleted: newCount,
-              rating: avgRating
-            }
-          : tech
-      )
-    );
-
-    syncWorkerPatch(profileTech.id, {
+    const updatedTech = {
+      ...profileTech,
       reviews: updatedReviews,
-      jobs_completed: newCount,
+      jobsCompleted: newCount,
       rating: avgRating
-    });
+    };
+
+    setTechnicians((prev) =>
+      prev.map((tech) => (tech.id === profileTech.id ? updatedTech : tech))
+    );
 
     setReviewPage(1);
     setShowProfileReviewForm(false);
     setProfileReviewForm({ author: currentUser?.name || '', rating: 5, comment: '' });
-    triggerToast(`Salamat! Na-post na imong review para kang ${profileTech.displayName}.`);
+
+    const syncRes = await syncWorkerUpsert(updatedTech);
+    if (syncRes.ok) {
+      triggerToast(`Salamat! Na-post na sa Cloud imong review para kang ${profileTech.displayName}.`);
+    } else {
+      triggerToast(`Review saved locally — Cloud sync error: ${syncRes.error}`);
+    }
   };
 
-  const handleSubmitBooking = (e) => {
+  const handleSubmitBooking = async (e) => {
     e.preventDefault();
     if (!bookingTech) return;
     if (!bookingForm.customerName.trim() || !bookingForm.customerPhone.trim()) {
@@ -2374,10 +2455,16 @@ export default function App() {
     };
 
     setBookings((prev) => [newBooking, ...prev]);
-    syncBookingInsert(newBooking);
+    const targetName = bookingTech.displayName;
     setBookingTech(null);
     setActiveTab('bookings');
-    triggerToast(`Na-book na si ${bookingTech.displayName}!`);
+
+    const syncRes = await syncBookingUpsert(newBooking);
+    if (syncRes.ok) {
+      triggerToast(`Na-book na si ${targetName} (Synced to Cloud)!`);
+    } else {
+      triggerToast(`Booked locally — Cloud sync error: ${syncRes.error}`);
+    }
   };
 
   const handleCompleteBooking = (bookingId) => {
@@ -2388,7 +2475,7 @@ export default function App() {
     triggerToast('Markahan nga Completed — pwede na ka mu-rate!');
   };
 
-  const handleSubmitReview = (e, booking) => {
+  const handleSubmitReview = async (e, booking) => {
     e.preventDefault();
     if (!reviewForm.comment.trim()) {
       triggerToast('Palihug isulat imong mubo nga review.');
@@ -2407,6 +2494,7 @@ export default function App() {
     };
 
     const targetTech = technicians.find((tItem) => tItem.id === booking.techId);
+    let updatedTech = null;
     if (targetTech) {
       const updatedReviews = [revItem, ...(targetTech.reviews || [])];
       const nextJobs = (targetTech.jobsCompleted || 0) + 1;
@@ -2417,32 +2505,32 @@ export default function App() {
         ).toFixed(1)
       );
 
-      setTechnicians((prev) =>
-        prev.map((tech) =>
-          tech.id === booking.techId
-            ? {
-                ...tech,
-                reviews: updatedReviews,
-                jobsCompleted: nextJobs,
-                rating: avgRating
-              }
-            : tech
-        )
-      );
-
-      syncWorkerPatch(booking.techId, {
+      updatedTech = {
+        ...targetTech,
         reviews: updatedReviews,
-        jobs_completed: nextJobs,
+        jobsCompleted: nextJobs,
         rating: avgRating
-      });
+      };
+
+      setTechnicians((prev) =>
+        prev.map((tech) => (tech.id === booking.techId ? updatedTech : tech))
+      );
     }
 
     setBookings((prev) =>
       prev.map((b) => (b.id === booking.id ? { ...b, reviewed: true } : b))
     );
-    syncBookingPatch(booking.id, { reviewed: true });
     setReviewBookingId(null);
     setReviewForm({ rating: 5, comment: '' });
+
+    syncBookingPatch(booking.id, { reviewed: true });
+    if (updatedTech) {
+      const syncRes = await syncWorkerUpsert(updatedTech);
+      if (!syncRes.ok) {
+        triggerToast(`Review saved locally — Cloud error: ${syncRes.error}`);
+        return;
+      }
+    }
     triggerToast('Salamat sa imong rating ug review!');
   };
 
@@ -2490,19 +2578,6 @@ export default function App() {
 
     setLocalAds((prev) => [newAd, ...prev]);
 
-    if (isSupabaseConfigured) {
-      fetch(`${SUPABASE_URL}/rest/v1/local_ads`, {
-        method: 'POST',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=minimal'
-        },
-        body: JSON.stringify(mapAdToDbRow(newAd))
-      }).catch(() => {});
-    }
-
     setAdForm({
       businessName: '',
       categoryLabel: 'Retail & General Store',
@@ -2515,46 +2590,38 @@ export default function App() {
       paymentRef: ''
     });
     setShowAdModal(false);
-    triggerToast('I-verify sa TrabahoNow ang GCash Ref # para ma-publish imong ad.');
-  };
 
-  const handleToggleAdApproval = (adId) => {
-    setLocalAds((prev) => {
-      const next = prev.map((ad) =>
-        ad.id === adId ? { ...ad, approved: !ad.approved } : ad
-      );
-      const target = next.find((a) => a.id === adId);
-      if (target && isSupabaseConfigured) {
-        fetch(`${SUPABASE_URL}/rest/v1/local_ads?id=eq.${encodeURIComponent(adId)}`, {
-          method: 'PATCH',
-          headers: {
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-            'Content-Type': 'application/json',
-            Prefer: 'return=minimal'
-          },
-          body: JSON.stringify({ approved: target.approved })
-        }).catch(() => {});
-      }
-      return next;
-    });
-  };
-
-  const handleDeleteAd = (adId) => {
-    setLocalAds((prev) => prev.filter((ad) => ad.id !== adId));
-    if (isSupabaseConfigured) {
-      fetch(`${SUPABASE_URL}/rest/v1/local_ads?id=eq.${encodeURIComponent(adId)}`, {
-        method: 'DELETE',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-        }
-      }).catch(() => {});
+    const syncRes = await syncAdUpsert(newAd);
+    if (syncRes.ok) {
+      triggerToast('Na-save sa Cloud! I-verify sa TrabahoNow ang GCash Ref # para ma-publish.');
+      refreshFromCloud(false);
+    } else {
+      triggerToast(`Ad saved locally only — Cloud sync error: ${syncRes.error}`);
     }
-    triggerToast('Na-delete na ang ad.');
   };
 
-  const handleSaveEditedAd = (e) => {
+  const handleToggleAdApproval = async (adId) => {
+    const existing = localAds.find((ad) => ad.id === adId);
+    if (!existing) return;
+    const updatedAd = { ...existing, approved: !existing.approved };
+    setLocalAds((prev) => prev.map((ad) => (ad.id === adId ? updatedAd : ad)));
+    const syncRes = await syncAdUpsert(updatedAd);
+    if (!syncRes.ok) {
+      triggerToast(`Updated locally — Cloud error: ${syncRes.error}`);
+    }
+  };
+
+  const handleDeleteAd = async (adId) => {
+    setLocalAds((prev) => prev.filter((ad) => ad.id !== adId));
+    const syncRes = await syncAdDelete(adId);
+    if (syncRes.ok) {
+      triggerToast('Na-delete na ang ad sa Cloud.');
+    } else {
+      triggerToast(`Deleted locally — Cloud error: ${syncRes.error}`);
+    }
+  };
+
+  const handleSaveEditedAd = async (e) => {
     e.preventDefault();
     if (!editingAdminAd) return;
     if (!editingAdminAd.businessName.trim() || !editingAdminAd.tagline.trim()) {
@@ -2575,35 +2642,31 @@ export default function App() {
     };
 
     setLocalAds((prev) => prev.map((ad) => (ad.id === updatedAd.id ? updatedAd : ad)));
-
-    if (isSupabaseConfigured) {
-      fetch(`${SUPABASE_URL}/rest/v1/local_ads?id=eq.${encodeURIComponent(updatedAd.id)}`, {
-        method: 'PATCH',
-        headers: {
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=minimal'
-        },
-        body: JSON.stringify(mapAdToDbRow(updatedAd))
-      }).catch(() => {});
-    }
-
     setEditingAdminAd(null);
-    triggerToast('Na-update na ang Business Ad!');
+
+    const syncRes = await syncAdUpsert(updatedAd);
+    if (syncRes.ok) {
+      triggerToast('Na-update na sa Cloud ang Business Ad!');
+    } else {
+      triggerToast(`Updated locally — Cloud error: ${syncRes.error}`);
+    }
   };
 
-  const handleDeleteJobPost = (jobId) => {
+  const handleDeleteJobPost = async (jobId) => {
     if (!adminUnlocked) {
       triggerToast('Admin access required to delete a job posting.');
       return;
     }
     setHiringPosts((prev) => prev.filter((job) => job.id !== jobId));
-    syncJobDelete(jobId);
-    triggerToast('Na-delete na ang job posting.');
+    const syncRes = await syncJobDelete(jobId);
+    if (syncRes.ok) {
+      triggerToast('Na-delete na sa Cloud ang job posting.');
+    } else {
+      triggerToast(`Deleted locally — Cloud error: ${syncRes.error}`);
+    }
   };
 
-  const handleSaveEditedJob = (e) => {
+  const handleSaveEditedJob = async (e) => {
     e.preventDefault();
     if (!editingJob) return;
     if (!canManageJob(editingJob)) {
@@ -2642,23 +2705,32 @@ export default function App() {
     };
 
     setHiringPosts((prev) => prev.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
-    syncJobPatch(updatedJob.id, updatedJob);
     setEditingJob(null);
-    triggerToast('Na-update na ang Job Posting!');
+
+    const syncRes = await syncJobUpsert(updatedJob);
+    if (syncRes.ok) {
+      triggerToast('Na-update na sa Cloud ang Job Posting!');
+    } else {
+      triggerToast(`Updated locally — Cloud error: ${syncRes.error}`);
+    }
   };
 
-  const handleDeleteTechnician = (techId) => {
+  const handleDeleteTechnician = async (techId) => {
     if (!adminUnlocked) {
       triggerToast('Admin access required to delete a worker profile.');
       return;
     }
     setTechnicians((prev) => prev.filter((tech) => tech.id !== techId));
-    syncWorkerDelete(techId);
     if (profileTechId === techId) setProfileTechId(null);
-    triggerToast('Na-delete na ang worker profile / user.');
+    const syncRes = await syncWorkerDelete(techId);
+    if (syncRes.ok) {
+      triggerToast('Na-delete na sa Cloud ang worker profile / user.');
+    } else {
+      triggerToast(`Deleted locally — Cloud error: ${syncRes.error}`);
+    }
   };
 
-  const handleSaveEditedPro = (e) => {
+  const handleSaveEditedPro = async (e) => {
     e.preventDefault();
     if (!editingPro) return;
     if (!canManagePro(editingPro)) {
@@ -2692,9 +2764,14 @@ export default function App() {
     };
 
     setTechnicians((prev) => prev.map((tech) => (tech.id === updatedPro.id ? updatedPro : tech)));
-    syncWorkerPatch(updatedPro.id, mapWorkerToDbRow(updatedPro));
     setEditingPro(null);
-    triggerToast(`Na-update na ang profile ni ${cleanName}!`);
+
+    const syncRes = await syncWorkerUpsert(updatedPro);
+    if (syncRes.ok) {
+      triggerToast(`Na-update na sa Cloud ang profile ni ${cleanName}!`);
+    } else {
+      triggerToast(`Updated locally — Cloud error: ${syncRes.error}`);
+    }
   };
 
   const toggleCoveredTown = (town) => {
@@ -2708,7 +2785,7 @@ export default function App() {
     });
   };
 
-  const handleRegisterPro = (e) => {
+  const handleRegisterPro = async (e) => {
     e.preventDefault();
     if (
       !proForm.displayName.trim() ||
@@ -2762,7 +2839,6 @@ export default function App() {
     };
 
     setTechnicians((prev) => [newPro, ...prev]);
-    syncWorkerInsert(newPro);
     setProForm({
       displayName: '',
       photoUrl: '',
@@ -2779,26 +2855,33 @@ export default function App() {
       availableToday: true
     });
     setActiveTab('directory');
-    triggerToast(`Na-publish na imong Worker Profile, ${cleanName}!`);
+
+    const syncRes = await syncWorkerUpsert(newPro);
+    if (syncRes.ok) {
+      triggerToast(`Na-publish na sa Live Cloud imong Worker Profile, ${cleanName}!`);
+      refreshFromCloud(false);
+    } else {
+      triggerToast(`Saved locally only — Cloud sync error: ${syncRes.error}`);
+    }
   };
 
-  const handleToggleProAvailability = (techId) => {
+  const handleToggleProAvailability = async (techId) => {
     const targetTech = technicians.find((tItem) => tItem.id === techId);
     if (!targetTech || !canManagePro(targetTech)) {
       triggerToast('Sign in as the profile owner or Admin to update availability.');
       return;
     }
-    const nextAvailability = !targetTech.availableToday;
-    setTechnicians((prev) =>
-      prev.map((tech) =>
-        tech.id === techId ? { ...tech, availableToday: nextAvailability } : tech
-      )
-    );
-    syncWorkerPatch(techId, { available_today: nextAvailability });
-    triggerToast('Na-update na ang availability status!');
+    const updatedTech = { ...targetTech, availableToday: !targetTech.availableToday };
+    setTechnicians((prev) => prev.map((tech) => (tech.id === techId ? updatedTech : tech)));
+    const syncRes = await syncWorkerUpsert(updatedTech);
+    if (syncRes.ok) {
+      triggerToast('Na-update na sa Cloud ang availability status!');
+    } else {
+      triggerToast(`Updated locally — Cloud error: ${syncRes.error}`);
+    }
   };
 
-  const handlePublishJobPost = (e) => {
+  const handlePublishJobPost = async (e) => {
     e.preventDefault();
     if (
       !jobForm.title.trim() ||
@@ -2850,7 +2933,6 @@ export default function App() {
     };
 
     setHiringPosts((prev) => [newJob, ...prev]);
-    syncJobInsert(newJob);
     setJobForm({
       jobType: 'Full-Time',
       title: '',
@@ -2861,7 +2943,14 @@ export default function App() {
       contactPhone: ''
     });
     setShowPostJobModal(false);
-    triggerToast('Na-post na imong job opening sa Hiring tab!');
+
+    const syncRes = await syncJobUpsert(newJob);
+    if (syncRes.ok) {
+      triggerToast('Na-post na sa Live Cloud & Hiring tab!');
+      refreshFromCloud(false);
+    } else {
+      triggerToast(`Saved locally only — Cloud sync error: ${syncRes.error}`);
+    }
   };
 
   const handleDownloadShortBondFlyer = async () => {
@@ -5191,110 +5280,97 @@ export default function App() {
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {/* Printable Short Bond Preview */}
                   <div
                     id="short-bond-flyer-print"
-                    className="border-4 border-emerald-900 rounded-3xl overflow-hidden bg-[#FFFDF7]"
+                    className="bg-[#FFFDF7] border-4 border-emerald-950 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm"
                   >
-                    <div className="bg-emerald-950 text-white p-5 flex items-center justify-between gap-3 border-b-4 border-amber-400">
-                      <div className="flex items-center gap-3">
-                        <TrabahoNowLogo className="w-12 h-12 shrink-0" />
-                        <div>
-                          <p className="text-[10px] font-black tracking-wider text-amber-400 uppercase">
-                            Bukidnon Micro-Jobs & Local Pros
-                          </p>
-                          <h4 className="font-black text-2xl leading-tight">
-                            Trabaho<span className="text-amber-400">Now</span>
-                          </h4>
-                          <p className="text-[11px] text-emerald-100">
-                            Paspas • Kasaligan • Duol sa Imong Barangay
-                          </p>
-                        </div>
-                      </div>
-                      <span className="bg-amber-400 text-emerald-950 text-[10px] font-black px-2.5 py-1 rounded-full shrink-0">
-                        SHORT BOND (8.5&quot;×11&quot;)
-                      </span>
-                    </div>
-
-                    <div className="p-5 space-y-4">
-                      <div className="text-center">
-                        <h5 className="font-black text-base text-emerald-950">
-                          NANGITA OG TRABAHO O KASALIGAN NGA TRABAHANTE?
-                        </h5>
-                        <p className="text-[11px] text-slate-600">
-                          Aircon & Ref • Electrical & Solar • Plumbing • Auto & Motor • Welding •
-                          Appliances
+                    <div className="bg-emerald-950 text-white rounded-xl p-4 border-b-4 border-amber-400 flex items-center gap-3">
+                      <TrabahoNowLogo className="w-12 h-12 shrink-0" />
+                      <div>
+                        <p className="text-[10px] font-black tracking-wider uppercase text-amber-400">
+                          Bukidnon Micro-Jobs &amp; Local Pros Directory
+                        </p>
+                        <h4 className="font-black text-2xl leading-none mt-0.5">
+                          Trabaho<span className="text-amber-400">Now</span>
+                        </h4>
+                        <p className="text-[11px] text-emerald-200 mt-1">
+                          Paspas • Kasaligan • Duol sa Imong Barangay sa Bukidnon
                         </p>
                       </div>
+                    </div>
 
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div className="space-y-2.5">
-                          <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-[11px] space-y-1">
-                            <p className="font-black text-emerald-900">PARA SA MGA KUSTOMER</p>
-                            <p>✓ Pangita og duol nga Pro sa imong lungsod</p>
-                            <p>✓ Klaro nga starting rate & Verified ID badges</p>
-                            <p>✓ Book online o direkta Call / SMS — 100% Libre</p>
-                          </div>
-                          <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3 text-[11px] space-y-1">
-                            <p className="font-black text-amber-900">
-                              PARA SA SKILLED PROS & LOCAL SHOPS
-                            </p>
-                            <p>✓ I-lista imong serbisyo sulod sa 2 minutos</p>
-                            <p>✓ Quezon, Maramag, Valencia, Malaybalay, Don Carlos & Bukidnon</p>
-                            <p>✓ I-promote imong tindahan o local promo</p>
-                          </div>
-                        </div>
+                    <div className="text-center space-y-1">
+                      <h5 className="font-black text-base text-emerald-950">
+                        NANGITA OG TRABAHO O TRABAHANTE?
+                      </h5>
+                      <p className="text-[11px] font-semibold text-slate-600">
+                        Aircon • Electrical &amp; Solar • Plumbing • Auto/Motor • Welding •
+                        Appliances
+                      </p>
+                    </div>
 
-                        <div className="bg-white border-2 border-emerald-900 rounded-2xl p-3 text-center flex flex-col items-center justify-center gap-1.5">
-                          <p className="text-[11px] font-black text-emerald-950">I-SCAN DIRI</p>
-                          <img
-                            src={QR_IMAGE_URL}
-                            alt="TrabahoNow Flyer QR"
-                            className="w-32 h-32"
-                          />
-                          <p className="text-[10px] font-bold text-slate-600">
-                            Phone Camera o Install App
-                          </p>
-                          <span className="bg-amber-400 text-emerald-950 font-black text-xs px-3 py-1 rounded-full">
-                            trabaho-now.online
-                          </span>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
+                      <div className="space-y-2.5">
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1">
+                          <p className="font-black text-emerald-950">PARA SA MGA KUSTOMER</p>
+                          <p>✓ Pangita og duol nga Pro sa inyong lungsod</p>
+                          <p>✓ Klaro nga starting rate &amp; Verified ID</p>
+                          <p>✓ Book online o direkta Call / SMS</p>
+                          <p>✓ 100% LIBRE — walay booking fee</p>
                         </div>
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
+                          <p className="font-black text-amber-950">PARA SA PROS &amp; NEGOSYO</p>
+                          <p>✓ I-lista imong serbisyo sulod sa 2 minutos</p>
+                          <p>✓ Makit-an sa Quezon, Maramag, Valencia &amp; tibuok Bukidnon</p>
+                          <p>✓ I-promote imong tindahan o local promo</p>
+                        </div>
+                      </div>
+
+                      <div className="bg-white border-2 border-emerald-900 rounded-2xl p-3 flex flex-col items-center justify-center text-center space-y-2">
+                        <p className="text-xs font-black text-emerald-950 uppercase tracking-wider">
+                          I-SCAN DIRI
+                        </p>
+                        <img
+                          src={QR_IMAGE_URL}
+                          alt="Scan TrabahoNow QR"
+                          className="w-36 h-36 mx-auto"
+                        />
+                        <p className="text-[11px] font-bold text-slate-700">
+                          Gamita ang Phone Camera
+                        </p>
+                        <span className="bg-amber-400 text-emerald-950 font-black text-xs px-3 py-1 rounded-lg">
+                          trabaho-now.online
+                        </span>
                       </div>
                     </div>
 
-                    <div className="bg-emerald-950 text-emerald-100 px-4 py-2.5 text-[10px] flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-extrabold text-amber-300">
-                        I-print ug ipapilit sa tindahan, barangay hall, o terminal!
-                      </span>
-                      <span>Bisaya • Ilonggo • Maranaw • Tagalog • English</span>
+                    <div className="bg-emerald-950 text-center text-white rounded-xl p-3 space-y-0.5">
+                      <p className="text-[11px] font-black text-amber-400">
+                        SHORT BOND PAPER (8.5&quot; × 11&quot;) • IPAPILIT SA BARANGAY &amp; TINDAHAN
+                      </p>
+                      <p className="text-[10px] text-emerald-200">
+                        Bisaya • Ilonggo • Maranaw • Tagalog • English | GCash Ads:{' '}
+                        {OWNER_GCASH_NUMBER}
+                      </p>
                     </div>
                   </div>
 
-                  {/* Flyer Action Buttons */}
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <button
                       type="button"
                       onClick={handleDownloadShortBondFlyer}
-                      className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Download className="w-4 h-4" />
-                      <span>Download PNG</span>
+                      <Download className="w-4 h-4 text-amber-300" />
+                      <span>Download Short Bond PNG</span>
                     </button>
                     <button
                       type="button"
                       onClick={() => window.print()}
-                      className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                      className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
                     >
-                      <Printer className="w-4 h-4 text-amber-300" />
-                      <span>Print Short Bond</span>
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleCopyAppLink}
-                      className="py-2.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
-                    >
-                      <Copy className="w-4 h-4" />
-                      <span>{copiedLink ? 'Copied!' : 'Copy Link'}</span>
+                      <Printer className="w-4 h-4" />
+                      <span>Print Flyer (8.5&quot; × 11&quot;)</span>
                     </button>
                   </div>
                 </div>
@@ -5304,7 +5380,7 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: INSTALL APP GUIDE + DIRECT ANDROID APK DOWNLOAD
+            MODAL: INSTALL APP GUIDE (DIRECT ANDROID APK + HOME SCREEN)
            ==================================================================== */}
         {showInstallGuide && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
@@ -5327,7 +5403,7 @@ export default function App() {
                 </button>
               </div>
 
-              <div className="bg-emerald-950 text-white rounded-2xl p-3.5 space-y-2.5">
+              <div className="bg-emerald-950 text-white rounded-2xl p-3.5 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-[10px] font-black uppercase tracking-wider text-amber-400">
                     Option 1 • Direct Android Installer
@@ -5337,8 +5413,8 @@ export default function App() {
                   </span>
                 </div>
                 <p className="text-emerald-100 text-[11px] leading-relaxed">
-                  I-download direkta ang <strong>TrabahoNow.apk</strong> sa imong Android phone.
-                  Kung mangayo og permission, i-allow ang{' '}
+                  I-download direkta ang <strong>TrabahoNow.apk</strong> sa imong Android phone
+                  (sama sa direct app installer). Kung mangayo og permission, i-allow ang{' '}
                   <strong>&ldquo;Install unknown apps&rdquo;</strong> sa Chrome.
                 </p>
                 <a
@@ -5346,7 +5422,7 @@ export default function App() {
                   download="TrabahoNow.apk"
                   onClick={() =>
                     triggerToast(
-                      'Downloading TrabahoNow.apk — siguroa nga na-upload ang TrabahoNow.apk sa public/ folder.'
+                      'Downloading TrabahoNow.apk — i-upload ang TrabahoNow.apk sa public/ folder kung bag-o pa.'
                     )
                   }
                   className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
@@ -5356,29 +5432,28 @@ export default function App() {
                 </a>
               </div>
 
-              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2">
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 space-y-2">
                 <p className="text-[10px] font-black uppercase tracking-wider text-emerald-900">
-                  Option 2 • Instant Home Screen App (No APK Warning)
+                  Option 2 • Instant Install (No APK Warning)
                 </p>
                 {deferredPrompt && (
                   <button
                     type="button"
                     onClick={handleBrowserPromptInstall}
-                    className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
+                    className="w-full py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                   >
-                    Install via Browser Now
+                    Install Directly Now (Chrome / Edge)
                   </button>
                 )}
-                {!isIosDevice && (
-                  <p className="text-slate-600">
-                    <strong>Android (Chrome / Edge):</strong> I-tap ang browser menu (⋮) ug pili-a
-                    ang <strong>&ldquo;Install App&rdquo;</strong> o{' '}
-                    <strong>&ldquo;Add to Home screen&rdquo;</strong>.
-                  </p>
-                )}
+                <p className="text-slate-600">
+                  <strong>Android (Chrome / Edge):</strong> I-tap ang browser menu (⋮) ug pili-a
+                  ang <strong>&ldquo;Install App&rdquo;</strong> o{' '}
+                  <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+                </p>
                 <p className="text-slate-600">
                   <strong>iPhone (Safari):</strong> I-tap ang <strong>Share</strong> button ug
                   pili-a ang <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+                  {isIosDevice ? ' (Detected iPhone/iPad Safari)' : ''}
                 </p>
               </div>
 
@@ -5394,12 +5469,12 @@ export default function App() {
         )}
 
         {/* ====================================================================
-            MODAL: ADMIN MAINTENANCE PANEL (ADS, JOBS, USERS)
+            MODAL: ADMIN MAINTENANCE + LIVE CLOUD SYNC & DIAGNOSTICS
            ==================================================================== */}
         {showAdminModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
             <div className="bg-white w-full max-w-2xl rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
-              <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
                   <Lock className="w-5 h-5 text-emerald-800" />
                   <h3 className="font-black text-base text-slate-900">
@@ -5419,9 +5494,10 @@ export default function App() {
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
-                    if (adminPinInput.trim() === ADMIN_PIN) {
+                    if (adminPinInput === ADMIN_PIN) {
                       setAdminUnlocked(true);
                       setAdminPinInput('');
+                      refreshFromCloud(false);
                     } else {
                       triggerToast('Wrong Admin PIN.');
                     }
@@ -5429,14 +5505,15 @@ export default function App() {
                   className="space-y-3"
                 >
                   <p className="text-xs text-slate-600">
-                    Enter Admin PIN to edit/delete Business Ads, Job Postings, and Users.
+                    Enter Admin PIN to manage Business Ads, Job Postings, Worker Profiles, and
+                    Cloud Sync.
                   </p>
                   <input
                     type="password"
                     value={adminPinInput}
                     onChange={(e) => setAdminPinInput(e.target.value)}
-                    placeholder="Enter PIN"
-                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                    placeholder="Enter Admin PIN"
+                    className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
                   />
                   <button
                     type="submit"
@@ -5447,6 +5524,97 @@ export default function App() {
                 </form>
               ) : (
                 <div className="space-y-4">
+                  {/* Live Cloud Sync & Diagnostics Panel */}
+                  <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2.5 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <Database className="w-4 h-4 text-emerald-800 shrink-0" />
+                        <span className="font-extrabold text-slate-900">
+                          Supabase Cloud Diagnostics
+                        </span>
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                            cloudStatus.connected
+                              ? 'bg-emerald-100 text-emerald-800'
+                              : 'bg-rose-100 text-rose-700'
+                          }`}
+                        >
+                          {cloudStatus.checking
+                            ? 'Checking...'
+                            : cloudStatus.connected
+                            ? '● Connected'
+                            : 'Sync Issue'}
+                        </span>
+                      </div>
+                      {cloudStatus.lastSyncedAt && (
+                        <span className="text-[10px] font-semibold text-slate-500">
+                          Last checked: {cloudStatus.lastSyncedAt}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-2 text-center">
+                      <div className="bg-white border border-stone-200 rounded-xl py-1.5 px-2">
+                        <p className="text-[10px] text-slate-500 font-bold">Cloud Ads</p>
+                        <p className="font-black text-emerald-900">
+                          {cloudStatus.counts.ads ?? '—'}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-stone-200 rounded-xl py-1.5 px-2">
+                        <p className="text-[10px] text-slate-500 font-bold">Cloud Jobs</p>
+                        <p className="font-black text-emerald-900">
+                          {cloudStatus.counts.jobs ?? '—'}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-stone-200 rounded-xl py-1.5 px-2">
+                        <p className="text-[10px] text-slate-500 font-bold">Cloud Workers</p>
+                        <p className="font-black text-emerald-900">
+                          {cloudStatus.counts.workers ?? '—'}
+                        </p>
+                      </div>
+                      <div className="bg-white border border-stone-200 rounded-xl py-1.5 px-2">
+                        <p className="text-[10px] text-slate-500 font-bold">Bookings</p>
+                        <p className="font-black text-emerald-900">
+                          {cloudStatus.counts.bookings ?? '—'}
+                        </p>
+                      </div>
+                    </div>
+
+                    {cloudStatus.lastError && (
+                      <div className="bg-rose-50 border border-rose-200 text-rose-700 rounded-xl p-2 text-[11px] flex items-start gap-1.5">
+                        <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                        <span className="break-all">{cloudStatus.lastError}</span>
+                      </div>
+                    )}
+
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={cloudStatus.checking}
+                        onClick={() => refreshFromCloud(true)}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-stone-100 border border-stone-300 text-slate-800 font-extrabold text-[11px] rounded-xl cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          className={`w-3.5 h-3.5 text-emerald-800 ${
+                            cloudStatus.checking ? 'animate-spin' : ''
+                          }`}
+                        />
+                        <span>Refresh Cloud</span>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={pushingLocalToCloud}
+                        onClick={handlePushLocalToCloud}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px] rounded-xl cursor-pointer disabled:opacity-50"
+                      >
+                        <Upload className="w-3.5 h-3.5 text-amber-300" />
+                        <span>
+                          {pushingLocalToCloud ? 'Pushing...' : 'Push Local Posts to Cloud'}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
                   {/* Maintenance Tabs */}
                   <div className="grid grid-cols-3 bg-stone-100 p-1 rounded-2xl gap-1">
                     <button
