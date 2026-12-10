@@ -166,6 +166,7 @@ const mapDbRowToJob = (row) => ({
   jobType: row.job_type || 'Full-Time',
   title: row.title || '',
   companyName: row.company_name || '',
+  description: row.description || '',
   payRate: row.pay_rate || '',
   barangay: row.barangay || 'Poblacion',
   municipality: row.municipality || 'Quezon',
@@ -178,6 +179,7 @@ const mapJobToDbRow = (job) => ({
   job_type: job.jobType || 'Full-Time',
   title: job.title,
   company_name: job.companyName,
+  description: job.description || '',
   pay_rate: job.payRate,
   barangay: job.barangay || 'Poblacion',
   municipality: job.municipality,
@@ -235,7 +237,42 @@ const TRANSLATIONS = {
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista imong serbisyo sa TrabahoNow sulod sa 2 minutos',
     workerCtaDesc:
-      'Direkta makontak sa mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & tibuok Bukidnon.'
+      'Direkta makontak sa mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & tibuok Bukidnon.',
+    bookModalTitle: 'Book',
+    bookNamePlaceholder: 'Imong Pangalan *',
+    bookPhonePlaceholder: 'Mobile Number *',
+    bookBarangayPlaceholder: 'Barangay / Sitio',
+    bookLandmarkPlaceholder: 'Landmark (e.g., Duol sa Barangay Hall / Highway)',
+    bookDateToday: 'Karon (Today)',
+    bookDateTomorrow: 'Ugma (Tomorrow)',
+    bookDateThisWeek: 'Karong Semana (This Week)',
+    bookTimeMorning: 'Buntag (8:00 AM - 12:00 PM)',
+    bookTimeAfternoon: 'Hapon (1:00 PM - 5:00 PM)',
+    bookTimeAnytime: 'Emergency / Anytime',
+    bookPayCash: 'Cash Human sa Trabaho',
+    bookPayGcash: 'GCash Human sa Trabaho',
+    bookIssuePlaceholder: 'Unsay ipa-ayo o ipa-check? (e.g., Aircon dili na bugnaw)',
+    bookPhotoNote: 'Naa koy photo sa guba (i-send via Messenger / SMS)',
+    bookConfirmBtn: 'Confirm Free Booking',
+    noBookingsTitle: 'Wala pa kay booking karon',
+    noBookingsDesc:
+      'Pangita og duol nga Pro sa Micro-Jobs directory aron maka-book nga libre.',
+    reviewAuthorPlaceholder: 'Imong ngalan ug barangay (e.g., Maria C. - Butong)',
+    reviewCommentPlaceholder: 'Isulat imong review...',
+    bookingFeedbackPlaceholder: 'Kumusta ang serbisyo? Isulat imong feedback...',
+    noReviewsYet: 'Wala pay review karon.',
+    gcashAdNote:
+      'I-send ang ad fee sa GCash ug isulat ang Reference Number sa ubos para ma-verify.',
+    apkDesc:
+      'I-download direkta ang TrabahoNow.apk sa imong Android phone. Kung mangayo og permission, i-allow ang "Install unknown apps" sa Chrome.',
+    installAndroidStep:
+      'I-tap ang browser menu (⋮) ug pili-a ang "Install App" o "Add to Home screen".',
+    installIosStep: 'I-tap ang Share button ug pili-a ang "Add to Home Screen".',
+    smsGreeting: 'Maayong adlaw',
+    smsBodyMid: 'nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og',
+    smsBodyEnd: 'diri sa',
+    jobDescPlaceholder:
+      'Job Description / Requirements (e.g., Oras sa trabaho, buhaton, edad, experience)...'
   },
   ilonggo: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -260,7 +297,42 @@ const TRANSLATIONS = {
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista ang imo serbisyo sa TrabahoNow sa sulod sang 2 minutos',
     workerCtaDesc:
-      'Direkta makontak sang mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & bilog nga Bukidnon.'
+      'Direkta makontak sang mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & bilog nga Bukidnon.',
+    bookModalTitle: 'Book',
+    bookNamePlaceholder: 'Imo Ngalan *',
+    bookPhonePlaceholder: 'Mobile Number *',
+    bookBarangayPlaceholder: 'Barangay / Sitio',
+    bookLandmarkPlaceholder: 'Landmark (e.g., Lapit sa Barangay Hall / Highway)',
+    bookDateToday: 'Subong (Today)',
+    bookDateTomorrow: 'Bwas (Tomorrow)',
+    bookDateThisWeek: 'Subong nga Semana (This Week)',
+    bookTimeMorning: 'Aga (8:00 AM - 12:00 PM)',
+    bookTimeAfternoon: 'Hapon (1:00 PM - 5:00 PM)',
+    bookTimeAnytime: 'Emergency / Anytime',
+    bookPayCash: 'Cash Pagkatapos sang Ubra',
+    bookPayGcash: 'GCash Pagkatapos sang Ubra',
+    bookIssuePlaceholder: 'Ano ang ipa-ayo ukon ipa-check? (e.g., Aircon indi na bugnaw)',
+    bookPhotoNote: 'May photo ako sang guba (i-send via Messenger / SMS)',
+    bookConfirmBtn: 'Confirm Free Booking',
+    noBookingsTitle: 'Wala ka pa sang booking subong',
+    noBookingsDesc:
+      'Pangita sang lapit nga Pro sa Micro-Jobs directory para maka-book nga libre.',
+    reviewAuthorPlaceholder: 'Imo ngalan kag barangay (e.g., Maria C. - Butong)',
+    reviewCommentPlaceholder: 'Isulat ang imo review...',
+    bookingFeedbackPlaceholder: 'Kamusta ang serbisyo? Isulat ang imo feedback...',
+    noReviewsYet: 'Wala pa review subong.',
+    gcashAdNote:
+      'I-send ang ad fee sa GCash kag isulat ang Reference Number sa idalom para ma-verify.',
+    apkDesc:
+      'I-download direkta ang TrabahoNow.apk sa imo Android phone. Kon mangayo sang permission, i-allow ang "Install unknown apps" sa Chrome.',
+    installAndroidStep:
+      'I-tap ang browser menu (⋮) kag pilia ang "Install App" ukon "Add to Home screen".',
+    installIosStep: 'I-tap ang Share button kag pilia ang "Add to Home Screen".',
+    smsGreeting: 'Maayong adlaw',
+    smsBodyMid: 'nakita ko ang imo profile sa TrabahoNow. Mapa-check tani ako sang',
+    smsBodyEnd: 'diri sa',
+    jobDescPlaceholder:
+      'Job Description / Requirements (e.g., Oras sang ubra, ubrahon, edad, experience)...'
   },
   maranao: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -285,7 +357,42 @@ const TRANSLATIONS = {
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista so serbisyo ka ko TrabahoNow ko 2 minutos',
     workerCtaDesc:
-      'Makontak o mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & langon a Bukidnon.'
+      'Makontak o mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & langon a Bukidnon.',
+    bookModalTitle: 'Book',
+    bookNamePlaceholder: 'Ngaran Ka *',
+    bookPhonePlaceholder: 'Mobile Number *',
+    bookBarangayPlaceholder: 'Barangay / Sitio',
+    bookLandmarkPlaceholder: 'Landmark (e.g., Obay sa Barangay Hall / Highway)',
+    bookDateToday: 'Imanto (Today)',
+    bookDateTomorrow: 'Amag (Tomorrow)',
+    bookDateThisWeek: 'Giya a Semana (This Week)',
+    bookTimeMorning: 'Kapipita (8:00 AM - 12:00 PM)',
+    bookTimeAfternoon: 'Kagabi (1:00 PM - 5:00 PM)',
+    bookTimeAnytime: 'Emergency / Anytime',
+    bookPayCash: 'Cash Oriyan o Galbek',
+    bookPayGcash: 'GCash Oriyan o Galbek',
+    bookIssuePlaceholder: 'Antonaa so ipa-ompiya o ipa-check? (e.g., Aircon di bugnaw)',
+    bookPhotoNote: 'Aden a photo aken ko guba (i-send via Messenger / SMS)',
+    bookConfirmBtn: 'Confirm Free Booking',
+    noBookingsTitle: 'Da pen a booking ka imanto',
+    noBookingsDesc:
+      'Panganak sa marani a Pro ko Micro-Jobs directory para maka-book a libre.',
+    reviewAuthorPlaceholder: 'Ngaran ka ago barangay (e.g., Maria C. - Butong)',
+    reviewCommentPlaceholder: 'Isorat so review ka...',
+    bookingFeedbackPlaceholder: 'Antonaa so serbisyo? Isorat so feedback ka...',
+    noReviewsYet: 'Da pen a review imanto.',
+    gcashAdNote:
+      'I-send so ad fee sa GCash ago isorat so Reference Number sa baba para ma-verify.',
+    apkDesc:
+      'I-download direkta so TrabahoNow.apk sa Android phone ka. Amay ka mangni sa permission, i-allow so "Install unknown apps" sa Chrome.',
+    installAndroidStep:
+      'I-tap so browser menu (⋮) ago pilia so "Install App" o "Add to Home screen".',
+    installIosStep: 'I-tap so Share button ago pilia so "Add to Home Screen".',
+    smsGreeting: 'Assalamu Alaikum',
+    smsBodyMid: 'miyailay aken so profile ka sa TrabahoNow. Mapa-check ako bo sa',
+    smsBodyEnd: 'sii sa',
+    jobDescPlaceholder:
+      'Job Description / Requirements (e.g., Oras o galbek, mga kailangan, experience)...'
   },
   tagalog: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -310,7 +417,42 @@ const TRANSLATIONS = {
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista ang iyong serbisyo sa TrabahoNow sa loob ng 2 minuto',
     workerCtaDesc:
-      'Direktang makokontak ng mga customer sa Quezon, Maramag, Valencia, Malaybalay at buong Bukidnon.'
+      'Direktang makokontak ng mga customer sa Quezon, Maramag, Valencia, Malaybalay at buong Bukidnon.',
+    bookModalTitle: 'Mag-book kay',
+    bookNamePlaceholder: 'Iyong Pangalan *',
+    bookPhonePlaceholder: 'Mobile Number *',
+    bookBarangayPlaceholder: 'Barangay / Sitio',
+    bookLandmarkPlaceholder: 'Landmark (hal., Malapit sa Barangay Hall / Highway)',
+    bookDateToday: 'Ngayon (Today)',
+    bookDateTomorrow: 'Bukas (Tomorrow)',
+    bookDateThisWeek: 'Ngayong Linggo (This Week)',
+    bookTimeMorning: 'Umaga (8:00 AM - 12:00 PM)',
+    bookTimeAfternoon: 'Hapon (1:00 PM - 5:00 PM)',
+    bookTimeAnytime: 'Emergency / Kahit Anong Oras',
+    bookPayCash: 'Cash Pagkatapos ng Trabaho',
+    bookPayGcash: 'GCash Pagkatapos ng Trabaho',
+    bookIssuePlaceholder: 'Ano ang ipapaayos o ipapa-check? (hal., Aircon hindi lumalamig)',
+    bookPhotoNote: 'May larawan ako ng sira (ise-send via Messenger / SMS)',
+    bookConfirmBtn: 'Confirm Free Booking',
+    noBookingsTitle: 'Wala ka pang booking ngayon',
+    noBookingsDesc:
+      'Maghanap ng malapit na Pro sa Micro-Jobs directory para makapag-book nang libre.',
+    reviewAuthorPlaceholder: 'Iyong pangalan at barangay (hal., Maria C. - Butong)',
+    reviewCommentPlaceholder: 'Isulat ang iyong review...',
+    bookingFeedbackPlaceholder: 'Kamusta ang serbisyo? Isulat ang iyong feedback...',
+    noReviewsYet: 'Wala pang review sa ngayon.',
+    gcashAdNote:
+      'I-send ang ad fee sa GCash at ilagay ang Reference Number sa ibaba para ma-verify.',
+    apkDesc:
+      'I-download nang direkta ang TrabahoNow.apk sa iyong Android phone. Kung humingi ng pahintulot, i-allow ang "Install unknown apps" sa Chrome.',
+    installAndroidStep:
+      'I-tap ang browser menu (⋮) at piliin ang "Install App" o "Add to Home screen".',
+    installIosStep: 'I-tap ang Share button at piliin ang "Add to Home Screen".',
+    smsGreeting: 'Magandang araw',
+    smsBodyMid: 'nakita ko ang profile mo sa TrabahoNow. Magpapa-check sana ako ng',
+    smsBodyEnd: 'dito sa',
+    jobDescPlaceholder:
+      'Job Description / Requirements (hal., Oras ng trabaho, gawain, qualifications)...'
   },
   english: {
     subtitle: 'Micro-Jobs in Bukidnon',
@@ -335,7 +477,42 @@ const TRANSLATIONS = {
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'List your service on TrabahoNow in 2 minutes',
     workerCtaDesc:
-      'Get contacted directly by customers in Quezon, Maramag, Valencia, Malaybalay & across Bukidnon.'
+      'Get contacted directly by customers in Quezon, Maramag, Valencia, Malaybalay & across Bukidnon.',
+    bookModalTitle: 'Book',
+    bookNamePlaceholder: 'Your Full Name *',
+    bookPhonePlaceholder: 'Mobile Number *',
+    bookBarangayPlaceholder: 'Barangay / Sitio',
+    bookLandmarkPlaceholder: 'Landmark (e.g., Near Barangay Hall / Highway)',
+    bookDateToday: 'Today',
+    bookDateTomorrow: 'Tomorrow',
+    bookDateThisWeek: 'This Week',
+    bookTimeMorning: 'Morning (8:00 AM - 12:00 PM)',
+    bookTimeAfternoon: 'Afternoon (1:00 PM - 5:00 PM)',
+    bookTimeAnytime: 'Emergency / Anytime',
+    bookPayCash: 'Cash After Service',
+    bookPayGcash: 'GCash After Service',
+    bookIssuePlaceholder: 'What needs to be fixed or checked? (e.g., Aircon not cooling)',
+    bookPhotoNote: 'I have a photo of the issue (to send via Messenger / SMS)',
+    bookConfirmBtn: 'Confirm Free Booking',
+    noBookingsTitle: 'You have no bookings yet',
+    noBookingsDesc:
+      'Browse nearby Pros in the Micro-Jobs directory to book a service for free.',
+    reviewAuthorPlaceholder: 'Your name and barangay (e.g., Maria C. - Butong)',
+    reviewCommentPlaceholder: 'Write your review...',
+    bookingFeedbackPlaceholder: 'How was the service? Share your feedback...',
+    noReviewsYet: 'No reviews yet.',
+    gcashAdNote:
+      'Send the ad fee via GCash and enter your Reference Number below for verification.',
+    apkDesc:
+      'Download TrabahoNow.apk directly to your Android phone. If prompted for permission, allow "Install unknown apps" for Chrome.',
+    installAndroidStep:
+      'Tap the browser menu (⋮) and choose "Install App" or "Add to Home screen".',
+    installIosStep: 'Tap the Share button and choose "Add to Home Screen".',
+    smsGreeting: 'Hello',
+    smsBodyMid: 'I saw your profile on TrabahoNow. I would like to inquire about',
+    smsBodyEnd: 'here in',
+    jobDescPlaceholder:
+      'Job Description / Requirements (e.g., Work schedule, duties, qualifications)...'
   }
 };
 
@@ -1160,6 +1337,8 @@ const INITIAL_HIRING_POSTS = [
     jobType: 'Full-Time',
     title: 'Sales Clerk / Cashier',
     companyName: 'Quezon Agri-Vet & Farm Supply',
+    description:
+      'Assist walk-in customers, handle daily cash sales, and help organize store inventory. Mon–Sat, 7:30 AM–5:00 PM.',
     payRate: '₱450 / adlaw',
     barangay: 'Poblacion',
     municipality: 'Quezon',
@@ -1170,6 +1349,8 @@ const INITIAL_HIRING_POSTS = [
     jobType: 'Part-Time / On-Call',
     title: 'Delivery & Pabili Rider (With Own Motor)',
     companyName: 'Maramag Express Padala',
+    description:
+      'Pick up and deliver parcels, groceries, and food orders around Maramag & nearby towns. Must have own motorcycle and valid license.',
     payRate: '₱500–₱800 / adlaw',
     barangay: 'South Poblacion',
     municipality: 'Maramag',
@@ -1180,6 +1361,8 @@ const INITIAL_HIRING_POSTS = [
     jobType: 'Full-Time',
     title: 'Hardware Helper / Stockman',
     companyName: 'Valencia Central Lumber & Hardware',
+    description:
+      'Load/unload construction supplies, arrange warehouse stocks, and assist delivery trucks. Honest and physically fit.',
     payRate: '₱460 / adlaw',
     barangay: 'Poblacion',
     municipality: 'Valencia City',
@@ -1377,6 +1560,7 @@ export default function App() {
     jobType: 'Full-Time',
     title: '',
     companyName: '',
+    description: '',
     payRate: '',
     barangay: '',
     municipality: 'Quezon',
@@ -1450,10 +1634,27 @@ export default function App() {
     landmark: '',
     issue: '',
     photoAttached: false,
-    date: 'Ugma (Tomorrow)',
-    timeSlot: 'Buntag (8:00 AM - 12:00 PM)',
-    paymentMethod: 'Cash Human sa Trabaho'
+    date: 'tomorrow',
+    timeSlot: 'morning',
+    paymentMethod: 'cash'
   });
+
+  const bookingDateLabels = {
+    today: t.bookDateToday,
+    tomorrow: t.bookDateTomorrow,
+    this_week: t.bookDateThisWeek
+  };
+
+  const bookingTimeLabels = {
+    morning: t.bookTimeMorning,
+    afternoon: t.bookTimeAfternoon,
+    anytime: t.bookTimeAnytime
+  };
+
+  const bookingPaymentLabels = {
+    cash: t.bookPayCash,
+    gcash: t.bookPayGcash
+  };
 
   const [reviewForm, setReviewForm] = useState({
     rating: 5,
@@ -2447,9 +2648,9 @@ export default function App() {
       landmark: bookingForm.landmark.trim() || 'Near Highway',
       issue: bookingForm.issue.trim() || 'Service check-up & repair',
       photoAttached: bookingForm.photoAttached,
-      date: bookingForm.date,
-      timeSlot: bookingForm.timeSlot,
-      paymentMethod: bookingForm.paymentMethod,
+      date: bookingDateLabels[bookingForm.date] || bookingForm.date,
+      timeSlot: bookingTimeLabels[bookingForm.timeSlot] || bookingForm.timeSlot,
+      paymentMethod: bookingPaymentLabels[bookingForm.paymentMethod] || bookingForm.paymentMethod,
       status: 'Confirmed',
       reviewed: false
     };
@@ -2690,6 +2891,10 @@ export default function App() {
       triggerToast('Palihug isulat ang tinuod nga job title ug employer name.');
       return;
     }
+    if (containsBadWords(editingJob.title, editingJob.companyName, editingJob.description)) {
+      triggerToast('Palihug gamita ang limpyo ug matinahuron nga pulong.');
+      return;
+    }
     if (!isValidPhPhone(editingJob.contactPhone)) {
       triggerToast('Palihug ilagay ang sakto nga 11-digit PH mobile number.');
       return;
@@ -2699,6 +2904,7 @@ export default function App() {
       ...editingJob,
       title: editingJob.title.trim(),
       companyName: editingJob.companyName.trim(),
+      description: (editingJob.description || '').trim(),
       payRate: editingJob.payRate.trim(),
       barangay: editingJob.barangay.trim() || 'Poblacion',
       contactPhone: editingJob.contactPhone.trim()
@@ -2893,7 +3099,13 @@ export default function App() {
       return;
     }
     if (
-      containsBadWords(jobForm.title, jobForm.companyName, jobForm.payRate, jobForm.barangay)
+      containsBadWords(
+        jobForm.title,
+        jobForm.companyName,
+        jobForm.description,
+        jobForm.payRate,
+        jobForm.barangay
+      )
     ) {
       triggerToast('Palihug gamita ang limpyo ug matinahuron nga pulong.');
       return;
@@ -2925,6 +3137,7 @@ export default function App() {
       jobType: jobForm.jobType,
       title: jobForm.title.trim(),
       companyName: jobForm.companyName.trim(),
+      description: jobForm.description.trim(),
       payRate: jobForm.payRate.trim(),
       barangay: jobForm.barangay.trim() || 'Poblacion',
       municipality: jobForm.municipality,
@@ -2937,6 +3150,7 @@ export default function App() {
       jobType: 'Full-Time',
       title: '',
       companyName: '',
+      description: '',
       payRate: '',
       barangay: '',
       municipality: 'Quezon',
@@ -3189,13 +3403,14 @@ export default function App() {
     }
   };
 
+  const buildSmsMessage = (tech) =>
+    `${t.smsGreeting} ${tech.displayName}, ${t.smsBodyMid} ${tech.category} ${t.smsBodyEnd} ${tech.baseMunicipality}.`;
+
   const handleCopySms = (tech) => {
-    const smsText = `Maayong adlaw ${tech.displayName}, nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og ${tech.category} diri sa ${tech.baseMunicipality}.`;
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(smsText).catch(() => {});
-    }
+    const smsText = buildSmsMessage(tech);
+    copyTextToClipboard(smsText);
     setCopiedSms(true);
-    triggerToast('Na-copy na ang SMS template!');
+    triggerToast(language === 'english' ? 'SMS template copied!' : 'Na-copy na ang SMS template!');
     setTimeout(() => setCopiedSms(false), 2500);
   };
 
@@ -4020,6 +4235,12 @@ export default function App() {
                           <p className="text-xs font-bold text-emerald-800">{job.companyName}</p>
                         </div>
 
+                        {job.description && (
+                          <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                            {job.description}
+                          </p>
+                        )}
+
                         <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-xs space-y-1">
                           <p className="font-black text-emerald-950">{job.payRate}</p>
                           <p className="text-[11px] text-slate-600 flex items-center gap-1">
@@ -4074,10 +4295,10 @@ export default function App() {
                 <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center space-y-3">
                   <ClipboardList className="w-10 h-10 text-emerald-700 mx-auto" />
                   <h3 className="font-extrabold text-sm text-slate-900">
-                    Wala pa kay booking karon
+                    {t.noBookingsTitle}
                   </h3>
                   <p className="text-xs text-slate-500">
-                    Pangita og duol nga Pro sa Micro-Jobs directory aron maka-book nga libre.
+                    {t.noBookingsDesc}
                   </p>
                   <button
                     type="button"
@@ -4209,7 +4430,7 @@ export default function App() {
                             onChange={(e) =>
                               setReviewForm((p) => ({ ...p, comment: e.target.value }))
                             }
-                            placeholder="Kumusta ang serbisyo? Isulat imong feedback..."
+                            placeholder={t.bookingFeedbackPlaceholder}
                             className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
                           />
                           <button
@@ -4729,7 +4950,7 @@ export default function App() {
                       onChange={(e) =>
                         setProfileReviewForm((p) => ({ ...p, author: e.target.value }))
                       }
-                      placeholder="Imong ngalan ug barangay (e.g., Maria C. - Butong)"
+                      placeholder={t.reviewAuthorPlaceholder}
                       className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
                     />
                     <div className="flex items-center gap-1.5 text-xs">
@@ -4756,7 +4977,7 @@ export default function App() {
                       onChange={(e) =>
                         setProfileReviewForm((p) => ({ ...p, comment: e.target.value }))
                       }
-                      placeholder="Isulat imong review..."
+                      placeholder={t.reviewCommentPlaceholder}
                       className="w-full px-3 py-2 bg-white border border-stone-200 rounded-xl text-xs"
                     />
                     <button
@@ -4769,7 +4990,7 @@ export default function App() {
                 )}
 
                 {paginatedProfileReviews.length === 0 ? (
-                  <p className="text-xs text-slate-500">Wala pay review karon.</p>
+                  <p className="text-xs text-slate-500">{t.noReviewsYet}</p>
                 ) : (
                   <div className="space-y-2">
                     {paginatedProfileReviews.map((rev, idx) => (
@@ -4851,7 +5072,7 @@ export default function App() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-black text-base text-slate-900">
-                    Book {bookingTech.displayName}
+                    {t.bookModalTitle} {bookingTech.displayName}
                   </h3>
                   <p className="text-xs text-emerald-800 font-bold">
                     {bookingTech.category} • {bookingTech.startingRate}
@@ -4875,7 +5096,7 @@ export default function App() {
                     onChange={(e) =>
                       setBookingForm((p) => ({ ...p, customerName: e.target.value }))
                     }
-                    placeholder="Imong Pangalan *"
+                    placeholder={t.bookNamePlaceholder}
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                   <input
@@ -4885,7 +5106,7 @@ export default function App() {
                     onChange={(e) =>
                       setBookingForm((p) => ({ ...p, customerPhone: e.target.value }))
                     }
-                    placeholder="Mobile Number *"
+                    placeholder={t.bookPhonePlaceholder}
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                 </div>
@@ -4910,7 +5131,7 @@ export default function App() {
                     onChange={(e) =>
                       setBookingForm((p) => ({ ...p, barangay: e.target.value }))
                     }
-                    placeholder="Barangay / Sitio"
+                    placeholder={t.bookBarangayPlaceholder}
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                 </div>
@@ -4919,7 +5140,7 @@ export default function App() {
                   type="text"
                   value={bookingForm.landmark}
                   onChange={(e) => setBookingForm((p) => ({ ...p, landmark: e.target.value }))}
-                  placeholder="Landmark (e.g., Duol sa Barangay Hall / Highway)"
+                  placeholder={t.bookLandmarkPlaceholder}
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                 />
 
@@ -4929,9 +5150,9 @@ export default function App() {
                     onChange={(e) => setBookingForm((p) => ({ ...p, date: e.target.value }))}
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                   >
-                    <option value="Karon (Today)">Karon (Today)</option>
-                    <option value="Ugma (Tomorrow)">Ugma (Tomorrow)</option>
-                    <option value="Karong Semana (This Week)">Karong Semana (This Week)</option>
+                    <option value="today">{t.bookDateToday}</option>
+                    <option value="tomorrow">{t.bookDateTomorrow}</option>
+                    <option value="this_week">{t.bookDateThisWeek}</option>
                   </select>
                   <select
                     value={bookingForm.timeSlot}
@@ -4940,9 +5161,9 @@ export default function App() {
                     }
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                   >
-                    <option value="Buntag (8:00 AM - 12:00 PM)">Buntag (8:00 AM - 12:00 PM)</option>
-                    <option value="Hapon (1:00 PM - 5:00 PM)">Hapon (1:00 PM - 5:00 PM)</option>
-                    <option value="Emergency / Anytime">Emergency / Anytime</option>
+                    <option value="morning">{t.bookTimeMorning}</option>
+                    <option value="afternoon">{t.bookTimeAfternoon}</option>
+                    <option value="anytime">{t.bookTimeAnytime}</option>
                   </select>
                 </div>
 
@@ -4953,15 +5174,15 @@ export default function App() {
                   }
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                 >
-                  <option value="Cash Human sa Trabaho">Cash Human sa Trabaho</option>
-                  <option value="GCash Human sa Trabaho">GCash Human sa Trabaho</option>
+                  <option value="cash">{t.bookPayCash}</option>
+                  <option value="gcash">{t.bookPayGcash}</option>
                 </select>
 
                 <textarea
                   rows={2}
                   value={bookingForm.issue}
                   onChange={(e) => setBookingForm((p) => ({ ...p, issue: e.target.value }))}
-                  placeholder="Unsay ipa-ayo o ipa-check? (e.g., Aircon dili na bugnaw)"
+                  placeholder={t.bookIssuePlaceholder}
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                 />
 
@@ -4974,14 +5195,14 @@ export default function App() {
                     }
                     className="w-4 h-4 accent-emerald-800"
                   />
-                  <span>Naa koy photo sa guba (i-send via Messenger / SMS)</span>
+                  <span>{t.bookPhotoNote}</span>
                 </label>
 
                 <button
                   type="submit"
                   className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
                 >
-                  Confirm Free Booking
+                  {t.bookConfirmBtn}
                 </button>
               </form>
             </div>
@@ -5034,6 +5255,13 @@ export default function App() {
                   value={jobForm.companyName}
                   onChange={(e) => setJobForm((p) => ({ ...p, companyName: e.target.value }))}
                   placeholder="Shop / Business / Employer Name *"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <textarea
+                  rows={3}
+                  value={jobForm.description}
+                  onChange={(e) => setJobForm((p) => ({ ...p, description: e.target.value }))}
+                  placeholder={t.jobDescPlaceholder}
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                 />
                 <input
@@ -5189,9 +5417,7 @@ export default function App() {
                   <p className="font-extrabold text-emerald-950">
                     GCash Payment: {OWNER_GCASH_NUMBER}
                   </p>
-                  <p className="text-[11px] text-emerald-800">
-                    I-send ang ad fee sa GCash ug isulat ang Reference Number sa ubos para ma-verify.
-                  </p>
+                  <p className="text-[11px] text-emerald-800">{t.gcashAdNote}</p>
                 </div>
 
                 <input
@@ -5412,17 +5638,15 @@ export default function App() {
                     Android .APK
                   </span>
                 </div>
-                <p className="text-emerald-100 text-[11px] leading-relaxed">
-                  I-download direkta ang <strong>TrabahoNow.apk</strong> sa imong Android phone
-                  (sama sa direct app installer). Kung mangayo og permission, i-allow ang{' '}
-                  <strong>&ldquo;Install unknown apps&rdquo;</strong> sa Chrome.
-                </p>
+                <p className="text-emerald-100 text-[11px] leading-relaxed">{t.apkDesc}</p>
                 <a
                   href={APK_DOWNLOAD_URL}
                   download="TrabahoNow.apk"
                   onClick={() =>
                     triggerToast(
-                      'Downloading TrabahoNow.apk — i-upload ang TrabahoNow.apk sa public/ folder kung bag-o pa.'
+                      language === 'english'
+                        ? 'Downloading TrabahoNow.apk — make sure TrabahoNow.apk is uploaded to your public/ folder.'
+                        : 'Downloading TrabahoNow.apk — i-upload ang TrabahoNow.apk sa public/ folder kung bag-o pa.'
                     )
                   }
                   className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
@@ -5446,13 +5670,10 @@ export default function App() {
                   </button>
                 )}
                 <p className="text-slate-600">
-                  <strong>Android (Chrome / Edge):</strong> I-tap ang browser menu (⋮) ug pili-a
-                  ang <strong>&ldquo;Install App&rdquo;</strong> o{' '}
-                  <strong>&ldquo;Add to Home screen&rdquo;</strong>.
+                  <strong>Android (Chrome / Edge):</strong> {t.installAndroidStep}
                 </p>
                 <p className="text-slate-600">
-                  <strong>iPhone (Safari):</strong> I-tap ang <strong>Share</strong> button ug
-                  pili-a ang <strong>&ldquo;Add to Home Screen&rdquo;</strong>.
+                  <strong>iPhone (Safari):</strong> {t.installIosStep}
                   {isIosDevice ? ' (Detected iPhone/iPad Safari)' : ''}
                 </p>
               </div>
@@ -5939,6 +6160,13 @@ export default function App() {
                   placeholder="Employer / Business Name"
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
+                <textarea
+                  rows={3}
+                  value={editingJob.description || ''}
+                  onChange={(e) => setEditingJob((p) => ({ ...p, description: e.target.value }))}
+                  placeholder={t.jobDescPlaceholder}
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                />
                 <input
                   type="text"
                   required
@@ -6166,7 +6394,7 @@ export default function App() {
                 </a>
                 <a
                   href={`sms:${fallbackTech.phone}?body=${encodeURIComponent(
-                    `Maayong adlaw ${fallbackTech.displayName}, nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og ${fallbackTech.category} diri sa ${fallbackTech.baseMunicipality}.`
+                    buildSmsMessage(fallbackTech)
                   )}`}
                   className="py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold rounded-xl flex items-center justify-center gap-1.5"
                 >
