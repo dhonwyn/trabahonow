@@ -48,7 +48,8 @@ import {
   RefreshCw,
   Database,
   Navigation,
-  LocateFixed
+  LocateFixed,
+  ExternalLink
 } from 'lucide-react';
 
 // ============================================================================
@@ -174,10 +175,13 @@ const mapDbRowToJob = (row) => ({
   title: row.title || '',
   companyName: row.company_name || '',
   description: row.description || '',
-  payRate: row.pay_rate || '',
+  payRate: row.pay_rate || 'See job details',
   barangay: row.barangay || 'Poblacion',
   municipality: row.municipality || 'Quezon',
   contactPhone: row.contact_phone || '',
+  applyUrl: row.apply_url || '',
+  sourceName: row.source_name || (row.apply_url ? 'Online Portal' : 'Direct Employer'),
+  expiresAt: row.expires_at || null,
   ownerEmail: row.owner_email || '',
   mapUrl: row.map_url || ''
 });
@@ -188,10 +192,13 @@ const mapJobToDbRow = (job) => ({
   title: job.title,
   company_name: job.companyName,
   description: job.description || '',
-  pay_rate: job.payRate,
+  pay_rate: job.payRate || 'See job details',
   barangay: job.barangay || 'Poblacion',
   municipality: job.municipality,
-  contact_phone: job.contactPhone,
+  contact_phone: job.contactPhone || '',
+  apply_url: job.applyUrl || '',
+  source_name: job.sourceName || (job.applyUrl ? 'Online Portal' : 'Direct Employer'),
+  expires_at: job.expiresAt || null,
   owner_email: job.ownerEmail || '',
   map_url: job.mapUrl || ''
 });
@@ -1608,6 +1615,8 @@ export default function App() {
     return INITIAL_HIRING_POSTS;
   });
   const [showPostJobModal, setShowPostJobModal] = useState(false);
+  const [jobSourceFilter, setJobSourceFilter] = useState('all');
+  const [syncingWebJobs, setSyncingWebJobs] = useState(false);
   const [jobForm, setJobForm] = useState({
     jobType: 'Full-Time',
     title: '',
@@ -1617,6 +1626,8 @@ export default function App() {
     barangay: '',
     municipality: 'Quezon',
     contactPhone: '',
+    applyUrl: '',
+    sourceName: 'Direct Employer',
     mapUrl: ''
   });
 
@@ -2012,8 +2023,18 @@ export default function App() {
     }
 
     if (jobsRes.ok && Array.isArray(jobsRes.data) && jobsRes.data.length > 0) {
-      const cloudJobs = jobsRes.data.map(mapDbRowToJob);
-      setHiringPosts(mergeCloudWithStarter(cloudJobs, INITIAL_HIRING_POSTS));
+      const nowMs = Date.now();
+      const cloudJobs = jobsRes.data
+        .map(mapDbRowToJob)
+        .filter((job) => !job.expiresAt || new Date(job.expiresAt).getTime() > nowMs);
+      // Keep Direct Bukidnon employer posts first, followed by auto-synced online portal jobs
+      const mergedJobs = mergeCloudWithStarter(cloudJobs, INITIAL_HIRING_POSTS).sort((a, b) => {
+        const aExternal = Boolean(a.applyUrl && !a.contactPhone);
+        const bExternal = Boolean(b.applyUrl && !b.contactPhone);
+        if (aExternal === bExternal) return 0;
+        return aExternal ? 1 : -1;
+      });
+      setHiringPosts(mergedJobs);
     }
 
     const nowLabel = new Date().toLocaleTimeString([], {
@@ -2075,6 +2096,36 @@ export default function App() {
       );
     }
     await refreshFromCloud(false);
+  };
+
+  // Triggers the Vercel /api/sync-jobs backend route to fetch fresh Bukidnon jobs from Google Jobs
+  const handleSyncExternalJobs = async () => {
+    setSyncingWebJobs(true);
+    try {
+      const res = await fetch('/api/sync-jobs', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-admin-pin': ADMIN_PIN
+        }
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        triggerToast(
+          data.error ||
+            'Sync endpoint not configured yet — add RAPIDAPI_KEY or SERPAPI_KEY in Vercel.'
+        );
+      } else {
+        triggerToast(
+          `Synced ${data.syncedCount ?? 0} fresh Bukidnon web job(s) via ${data.provider || 'API'}!`
+        );
+        await refreshFromCloud(false);
+      }
+    } catch {
+      triggerToast('Could not reach /api/sync-jobs. Deploy api/sync-jobs.js to Vercel first.');
+    } finally {
+      setSyncingWebJobs(false);
+    }
   };
 
   useEffect(() => {
@@ -2956,13 +3007,14 @@ export default function App() {
       setEditingJob(null);
       return;
     }
+    const cleanPhone = (editingJob.contactPhone || '').trim();
+    const cleanApplyUrl = (editingJob.applyUrl || '').trim();
     if (
       !editingJob.title.trim() ||
       !editingJob.companyName.trim() ||
-      !editingJob.payRate.trim() ||
-      !editingJob.contactPhone.trim()
+      (!cleanPhone && !cleanApplyUrl)
     ) {
-      triggerToast('Palihug pun-i ang tanang required fields sa job posting.');
+      triggerToast('Palihug pun-i ang job title, employer, ug contact # o Apply URL.');
       return;
     }
     if (
@@ -2976,8 +3028,12 @@ export default function App() {
       triggerToast('Palihug gamita ang limpyo ug matinahuron nga pulong.');
       return;
     }
-    if (!isValidPhPhone(editingJob.contactPhone)) {
+    if (cleanPhone && !isValidPhPhone(cleanPhone)) {
       triggerToast('Palihug ilagay ang sakto nga 11-digit PH mobile number.');
+      return;
+    }
+    if (cleanApplyUrl && !/^https?:\/\//i.test(cleanApplyUrl)) {
+      triggerToast('Apply URL must start with https:// or http://');
       return;
     }
 
@@ -2986,9 +3042,11 @@ export default function App() {
       title: editingJob.title.trim(),
       companyName: editingJob.companyName.trim(),
       description: (editingJob.description || '').trim(),
-      payRate: editingJob.payRate.trim(),
+      payRate: (editingJob.payRate || '').trim() || 'See job details',
       barangay: editingJob.barangay.trim() || 'Poblacion',
-      contactPhone: editingJob.contactPhone.trim(),
+      contactPhone: cleanPhone,
+      applyUrl: cleanApplyUrl,
+      sourceName: (editingJob.sourceName || '').trim() || (cleanApplyUrl && !cleanPhone ? 'Online Portal' : 'Direct Employer'),
       mapUrl: (editingJob.mapUrl || '').trim()
     };
 
@@ -3174,13 +3232,14 @@ export default function App() {
 
   const handlePublishJobPost = async (e) => {
     e.preventDefault();
+    const cleanPhone = (jobForm.contactPhone || '').trim();
+    const cleanApplyUrl = (jobForm.applyUrl || '').trim();
     if (
       !jobForm.title.trim() ||
       !jobForm.companyName.trim() ||
-      !jobForm.payRate.trim() ||
-      !jobForm.contactPhone.trim()
+      (!cleanPhone && !cleanApplyUrl)
     ) {
-      triggerToast('Palihug pun-i ang job title, business/employer, pay rate, ug contact #.');
+      triggerToast('Palihug pun-i ang job title, employer, ug contact # o online Apply URL.');
       return;
     }
     if (
@@ -3208,12 +3267,16 @@ export default function App() {
       triggerToast('Palihug ilagay ang sakto nga barangay o sitio.');
       return;
     }
-    if (!/\d/.test(jobForm.payRate)) {
+    if (jobForm.payRate.trim() && !/\d/.test(jobForm.payRate) && !cleanApplyUrl) {
       triggerToast('Palihug ilagay ang klaro nga rate o sweldo (pananglitan: ₱450 / adlaw).');
       return;
     }
-    if (!isValidPhPhone(jobForm.contactPhone)) {
+    if (cleanPhone && !isValidPhPhone(cleanPhone)) {
       triggerToast('Palihug ilagay ang sakto nga 11-digit PH mobile number (e.g., 0917-xxx-xxxx).');
+      return;
+    }
+    if (cleanApplyUrl && !/^https?:\/\//i.test(cleanApplyUrl)) {
+      triggerToast('Online Apply URL must start with https:// or http://');
       return;
     }
 
@@ -3223,10 +3286,13 @@ export default function App() {
       title: jobForm.title.trim(),
       companyName: jobForm.companyName.trim(),
       description: jobForm.description.trim(),
-      payRate: jobForm.payRate.trim(),
+      payRate: jobForm.payRate.trim() || 'See job details',
       barangay: jobForm.barangay.trim() || 'Poblacion',
       municipality: jobForm.municipality,
-      contactPhone: jobForm.contactPhone.trim(),
+      contactPhone: cleanPhone,
+      applyUrl: cleanApplyUrl,
+      sourceName: cleanApplyUrl && !cleanPhone ? 'Online Portal' : 'Direct Employer',
+      expiresAt: null,
       ownerEmail: (currentUser?.email || '').trim().toLowerCase(),
       mapUrl: (jobForm.mapUrl || '').trim()
     };
@@ -3241,6 +3307,8 @@ export default function App() {
       barangay: '',
       municipality: 'Quezon',
       contactPhone: '',
+      applyUrl: '',
+      sourceName: 'Direct Employer',
       mapUrl: ''
     });
     setShowPostJobModal(false);
@@ -4280,7 +4348,7 @@ export default function App() {
                     Local Hiring & Micro-Jobs sa Bukidnon
                   </h2>
                   <p className="text-xs text-slate-600">
-                    Looking for workers? Post a job opening directly for applicants in Bukidnon.
+                    Direct local shops in Bukidnon plus auto-synced openings from online job portals.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -4301,10 +4369,45 @@ export default function App() {
                 </div>
               </div>
 
+              {/* Filter Pills: All Jobs / Direct Bukidnon / Online Portals */}
+              <div className="flex flex-wrap items-center gap-2">
+                {[
+                  { id: 'all', label: `All Jobs (${hiringPosts.length})` },
+                  {
+                    id: 'direct',
+                    label: `Direct Bukidnon (${hiringPosts.filter((j) => Boolean(j.contactPhone)).length})`
+                  },
+                  {
+                    id: 'external',
+                    label: `Online Portals (${hiringPosts.filter((j) => Boolean(j.applyUrl && !j.contactPhone)).length})`
+                  }
+                ].map((tab) => (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setJobSourceFilter(tab.id)}
+                    className={`px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+                      jobSourceFilter === tab.id
+                        ? 'bg-emerald-900 text-white shadow-xs'
+                        : 'bg-white text-slate-700 border border-stone-200 hover:bg-stone-100'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                ))}
+              </div>
+
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {hiringPosts.map((job) => {
+                {hiringPosts
+                  .filter((job) => {
+                    if (jobSourceFilter === 'direct') return Boolean(job.contactPhone);
+                    if (jobSourceFilter === 'external') return Boolean(job.applyUrl && !job.contactPhone);
+                    return true;
+                  })
+                  .map((job) => {
                   const jobUrl = getJobShareUrl(job.id);
                   const shareKey = `job-${job.id}`;
+                  const isExternalOnly = Boolean(job.applyUrl && !job.contactPhone);
                   return (
                     <article
                       key={job.id}
@@ -4312,10 +4415,17 @@ export default function App() {
                     >
                       <div className="space-y-2">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="inline-block text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
-                            {job.jobType}
-                          </span>
-                          <div className="flex items-center gap-1">
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <span className="inline-block text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                              {job.jobType}
+                            </span>
+                            {job.sourceName && job.sourceName !== 'Direct Employer' && (
+                              <span className="inline-block text-[10px] font-extrabold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
+                                Via {job.sourceName}
+                              </span>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-1 shrink-0">
                             <button
                               type="button"
                               onClick={() =>
@@ -4354,7 +4464,7 @@ export default function App() {
                         </div>
 
                         {job.description && (
-                          <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line">
+                          <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line line-clamp-3">
                             {job.description}
                           </p>
                         )}
@@ -4365,7 +4475,8 @@ export default function App() {
                             <p className="text-[11px] text-slate-600 flex items-center gap-1">
                               <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
                               <span>
-                                {job.barangay}, {job.municipality}
+                                {job.barangay ? `${job.barangay}, ` : ''}
+                                {job.municipality}
                               </span>
                             </p>
                             {buildDirectionsUrl(job.mapUrl) && (
@@ -4383,23 +4494,46 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-2 gap-2 pt-1">
-                        <a
-                          href={`tel:${job.contactPhone}`}
-                          className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
-                        >
-                          <Phone className="w-3.5 h-3.5 text-amber-300" />
-                          <span>Call Employer</span>
-                        </a>
-                        <a
-                          href={`sms:${job.contactPhone}?body=${encodeURIComponent(
-                            `Maayong adlaw! Nakita nako ang job posting para sa ${job.title} (${job.companyName}) sa TrabahoNow. Interesado unta ko mu-apply.`
-                          )}`}
-                          className="py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
-                        >
-                          <Smartphone className="w-3.5 h-3.5 text-emerald-800" />
-                          <span>SMS Apply</span>
-                        </a>
+                      <div className="space-y-2 pt-1">
+                        {job.contactPhone && (
+                          <div className="grid grid-cols-2 gap-2">
+                            <a
+                              href={`tel:${job.contactPhone}`}
+                              className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                            >
+                              <Phone className="w-3.5 h-3.5 text-amber-300" />
+                              <span>Call Employer</span>
+                            </a>
+                            <a
+                              href={`sms:${job.contactPhone}?body=${encodeURIComponent(
+                                `Maayong adlaw! Nakita nako ang job posting para sa ${job.title} (${job.companyName}) sa TrabahoNow. Interesado unta ko mu-apply.`
+                              )}`}
+                              className="py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                            >
+                              <Smartphone className="w-3.5 h-3.5 text-emerald-800" />
+                              <span>SMS Apply</span>
+                            </a>
+                          </div>
+                        )}
+                        {job.applyUrl && (
+                          <a
+                            href={job.applyUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className={`w-full py-2 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 ${
+                              isExternalOnly
+                                ? 'bg-emerald-800 hover:bg-emerald-900 text-white'
+                                : 'bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900'
+                            }`}
+                          >
+                            <ExternalLink
+                              className={`w-3.5 h-3.5 ${isExternalOnly ? 'text-amber-300' : 'text-sky-700'}`}
+                            />
+                            <span>
+                              Apply Online{job.sourceName && job.sourceName !== 'Direct Employer' ? ` (${job.sourceName})` : ''}
+                            </span>
+                          </a>
+                        )}
                       </div>
                     </article>
                   );
@@ -5437,10 +5571,9 @@ export default function App() {
                 />
                 <input
                   type="text"
-                  required
                   value={jobForm.payRate}
                   onChange={(e) => setJobForm((p) => ({ ...p, payRate: e.target.value }))}
-                  placeholder="Pay Rate (e.g., ₱450 / adlaw) *"
+                  placeholder="Pay Rate (e.g., ₱450 / adlaw)"
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                 />
                 <div className="grid grid-cols-2 gap-2.5">
@@ -5465,10 +5598,16 @@ export default function App() {
                 </div>
                 <input
                   type="tel"
-                  required
                   value={jobForm.contactPhone}
                   onChange={(e) => setJobForm((p) => ({ ...p, contactPhone: e.target.value }))}
-                  placeholder="Contact Mobile # (e.g., 0917-xxx-xxxx) *"
+                  placeholder="Contact Mobile # (e.g., 0917-xxx-xxxx)"
+                  className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <input
+                  type="url"
+                  value={jobForm.applyUrl}
+                  onChange={(e) => setJobForm((p) => ({ ...p, applyUrl: e.target.value }))}
+                  placeholder="Online Application Link (Optional — https://...)"
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                 />
                 <div className="space-y-1">
@@ -6059,6 +6198,19 @@ export default function App() {
                           {pushingLocalToCloud ? 'Pushing...' : 'Push Local Posts to Cloud'}
                         </span>
                       </button>
+                      <button
+                        type="button"
+                        disabled={syncingWebJobs}
+                        onClick={handleSyncExternalJobs}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-[11px] rounded-xl cursor-pointer disabled:opacity-50"
+                      >
+                        <Globe
+                          className={`w-3.5 h-3.5 ${syncingWebJobs ? 'animate-spin' : ''}`}
+                        />
+                        <span>
+                          {syncingWebJobs ? 'Syncing Bukidnon Jobs...' : 'Sync Web Jobs Now'}
+                        </span>
+                      </button>
                     </div>
                   </div>
 
@@ -6449,12 +6601,20 @@ export default function App() {
                 </div>
                 <input
                   type="tel"
-                  required
-                  value={editingJob.contactPhone}
+                  value={editingJob.contactPhone || ''}
                   onChange={(e) =>
                     setEditingJob((p) => ({ ...p, contactPhone: e.target.value }))
                   }
                   placeholder="Contact Mobile #"
+                  className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                />
+                <input
+                  type="url"
+                  value={editingJob.applyUrl || ''}
+                  onChange={(e) =>
+                    setEditingJob((p) => ({ ...p, applyUrl: e.target.value }))
+                  }
+                  placeholder="Online Apply Link (https://...)"
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
                 <div className="flex gap-2">
