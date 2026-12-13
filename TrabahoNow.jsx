@@ -3175,6 +3175,14 @@ export default function App() {
 
   const handleRegisterPro = async (e) => {
     e.preventDefault();
+    if (!currentUser) {
+      setAuthError('');
+      setAuthStep('choose');
+      setAuthMode('signup');
+      setShowAuthModal(true);
+      triggerToast('Please sign in or create an account first to build your profile.');
+      return;
+    }
     if (
       !proForm.displayName.trim() ||
       !proForm.phone.trim() ||
@@ -3244,7 +3252,7 @@ export default function App() {
       availableToday: true,
       mapUrl: ''
     });
-    setActiveTab('directory');
+    setShowAddAnotherProfile(false);
 
     const syncRes = await syncWorkerUpsert(newPro);
     if (syncRes.ok) {
@@ -4759,6 +4767,57 @@ export default function App() {
              ================================================================== */}
           {activeTab === 'join' && (
             <section className="max-w-3xl mx-auto space-y-6">
+              {/* Require Sign In / Account Creation first before building a profile */}
+              {!currentUser && (
+                <div className="bg-white rounded-3xl border border-stone-200 p-6 sm:p-8 shadow-xs text-center space-y-4 max-w-xl mx-auto">
+                  <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-800 flex items-center justify-center mx-auto">
+                    <UserPlus className="w-7 h-7" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-300 px-3 py-0.5 rounded-full">
+                      Step 1 of 2 • Account Required
+                    </span>
+                    <h2 className="font-black text-xl text-slate-900">
+                      Sign In First to Build Your Profile
+                    </h2>
+                    <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
+                      Create a free account or sign in first so your service profile is saved to
+                      you—letting you switch between <strong>Available / Busy</strong>, edit your
+                      rates, and manage <strong>Your Profile</strong> anytime.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1 max-w-md mx-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError('');
+                        setAuthStep('choose');
+                        setAuthMode('login');
+                        setShowAuthModal(true);
+                      }}
+                      className="py-3 px-4 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    >
+                      <LogIn className="w-4 h-4 text-amber-300" />
+                      <span>Sign In to Your Account</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAuthError('');
+                        setAuthStep('email');
+                        setAuthMode('signup');
+                        setShowAuthModal(true);
+                      }}
+                      className="py-3 px-4 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                    >
+                      <UserPlus className="w-4 h-4" />
+                      <span>Create Free Account</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* If logged-in user already built their profile, show "Your Profile" first */}
               {hasBuiltProfile && (
                 <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
@@ -4870,8 +4929,8 @@ export default function App() {
                 </div>
               )}
 
-              {/* Build Your Profile Form (shown by default if not yet built, or when adding another) */}
-              {(!hasBuiltProfile || showAddAnotherProfile) && (
+              {/* Build Your Profile Form (only shown once signed in) */}
+              {currentUser && (!hasBuiltProfile || showAddAnotherProfile) && (
                 <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-5">
                   <div>
                     <h2 className="font-black text-lg text-slate-900">
@@ -4885,38 +4944,14 @@ export default function App() {
                     </p>
                   </div>
 
-                  {!currentUser ? (
-                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <div className="flex items-center gap-2 text-amber-950">
-                        <LogIn className="w-4 h-4 text-amber-700 shrink-0" />
-                        <span>
-                          <strong>Tip:</strong> Sign in first so your profile links to your account
-                          and turns into <strong>Your Profile</strong> for easy editing anytime.
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setAuthError('');
-                          setAuthStep('choose');
-                          setAuthMode('login');
-                          setShowAuthModal(true);
-                        }}
-                        className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shrink-0"
-                      >
-                        Sign In / Create Account
-                      </button>
+                  {!hasBuiltProfile && (
+                    <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 flex items-center gap-2">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                      <span>
+                        Signed in as <strong>{currentUser.name}</strong> ({currentUser.email}) —
+                        once saved, this tab automatically becomes <strong>Your Profile</strong>.
+                      </span>
                     </div>
-                  ) : (
-                    !hasBuiltProfile && (
-                      <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 flex items-center gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                        <span>
-                          Signed in as <strong>{currentUser.name}</strong> ({currentUser.email}) —
-                          once saved, this tab automatically becomes <strong>Your Profile</strong>.
-                        </span>
-                      </div>
-                    )
                   )}
 
                   <form onSubmit={handleRegisterPro} className="space-y-4">
