@@ -2109,20 +2109,33 @@ export default function App() {
           'x-admin-pin': ADMIN_PIN
         }
       });
-      const data = await res.json().catch(() => ({}));
+      const rawText = await res.text();
+      let data = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        data = {};
+      }
+
       if (!res.ok) {
-        triggerToast(
+        const detailedError =
           data.error ||
-            'Sync endpoint not configured yet — add RAPIDAPI_KEY or SERPAPI_KEY in Vercel.'
-        );
+          (res.status === 404
+            ? 'HTTP 404: /api/sync-jobs not found — push api/sync-jobs.js to the root api/ folder and redeploy Vercel.'
+            : `HTTP ${res.status}: ${rawText.replace(/<[^>]+>/g, ' ').trim().slice(0, 140) || 'Sync function failed.'}`);
+        setCloudStatus((prev) => ({ ...prev, lastError: detailedError }));
+        triggerToast(detailedError);
       } else {
+        setCloudStatus((prev) => ({ ...prev, lastError: '' }));
         triggerToast(
           `Synced ${data.syncedCount ?? 0} fresh Bukidnon web job(s) via ${data.provider || 'API'}!`
         );
         await refreshFromCloud(false);
       }
-    } catch {
-      triggerToast('Could not reach /api/sync-jobs. Deploy api/sync-jobs.js to Vercel first.');
+    } catch (err) {
+      const netErr = err?.message || 'Could not reach /api/sync-jobs. Deploy api/sync-jobs.js to Vercel first.';
+      setCloudStatus((prev) => ({ ...prev, lastError: netErr }));
+      triggerToast(netErr);
     } finally {
       setSyncingWebJobs(false);
     }
