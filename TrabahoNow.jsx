@@ -23,6 +23,7 @@ import {
   Award,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Banknote,
   Smartphone,
   Copy,
@@ -45,7 +46,9 @@ import {
   Printer,
   Pencil,
   RefreshCw,
-  Database
+  Database,
+  Navigation,
+  LocateFixed
 } from 'lucide-react';
 
 // ============================================================================
@@ -97,7 +100,8 @@ const mapDbRowToAd = (row) => ({
   contact: row.contact || '',
   planTier: row.plan_tier || '₱150 / Week',
   paymentRef: row.payment_ref || '',
-  approved: Boolean(row.approved)
+  approved: Boolean(row.approved),
+  mapUrl: row.map_url || ''
 });
 
 const mapAdToDbRow = (ad) => ({
@@ -110,7 +114,8 @@ const mapAdToDbRow = (ad) => ({
   contact: ad.contact,
   plan_tier: ad.planTier,
   payment_ref: ad.paymentRef,
-  approved: Boolean(ad.approved)
+  approved: Boolean(ad.approved),
+  map_url: ad.mapUrl || ''
 });
 
 const mapDbRowToWorker = (row) => ({
@@ -134,7 +139,8 @@ const mapDbRowToWorker = (row) => ({
   phone: row.phone || '',
   bio: row.bio || '',
   reviews: Array.isArray(row.reviews) ? row.reviews : [],
-  ownerEmail: row.owner_email || ''
+  ownerEmail: row.owner_email || '',
+  mapUrl: row.map_url || ''
 });
 
 const mapWorkerToDbRow = (worker) => ({
@@ -158,7 +164,8 @@ const mapWorkerToDbRow = (worker) => ({
   phone: worker.phone,
   bio: worker.bio || '',
   reviews: Array.isArray(worker.reviews) ? worker.reviews : [],
-  owner_email: worker.ownerEmail || ''
+  owner_email: worker.ownerEmail || '',
+  map_url: worker.mapUrl || ''
 });
 
 const mapDbRowToJob = (row) => ({
@@ -171,7 +178,8 @@ const mapDbRowToJob = (row) => ({
   barangay: row.barangay || 'Poblacion',
   municipality: row.municipality || 'Quezon',
   contactPhone: row.contact_phone || '',
-  ownerEmail: row.owner_email || ''
+  ownerEmail: row.owner_email || '',
+  mapUrl: row.map_url || ''
 });
 
 const mapJobToDbRow = (job) => ({
@@ -184,7 +192,8 @@ const mapJobToDbRow = (job) => ({
   barangay: job.barangay || 'Poblacion',
   municipality: job.municipality,
   contact_phone: job.contactPhone,
-  owner_email: job.ownerEmail || ''
+  owner_email: job.ownerEmail || '',
+  map_url: job.mapUrl || ''
 });
 
 const mapBookingToDbRow = (booking) => ({
@@ -211,6 +220,14 @@ const mergeCloudWithStarter = (cloudItems, starterItems) => {
   const cloudIds = new Set(cloudItems.map((item) => item.id));
   const remainingStarters = starterItems.filter((item) => !cloudIds.has(item.id));
   return [...cloudItems, ...remainingStarters];
+};
+
+// Converts a Google Maps link, GPS coordinates, or landmark address into a clickable Google Maps Directions URL
+const buildDirectionsUrl = (mapUrl) => {
+  const raw = String(mapUrl || '').trim();
+  if (!raw) return '';
+  if (/^https?:\/\//i.test(raw)) return raw;
+  return `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(raw)}`;
 };
 
 const TRANSLATIONS = {
@@ -272,7 +289,11 @@ const TRANSLATIONS = {
     smsBodyMid: 'nakita nako imong profile sa TrabahoNow. Magpa-check unta ko og',
     smsBodyEnd: 'diri sa',
     jobDescPlaceholder:
-      'Job Description / Requirements (e.g., Oras sa trabaho, buhaton, edad, experience)...'
+      'Job Description / Requirements (e.g., Oras sa trabaho, buhaton, edad, experience)...',
+    directionsBtn: 'Directions',
+    shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
+    shopMapPlaceholder: 'Paste Google Maps link, landmark, o i-tap ang Pin My GPS',
+    useGpsBtn: 'Pin My GPS'
   },
   ilonggo: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -332,7 +353,11 @@ const TRANSLATIONS = {
     smsBodyMid: 'nakita ko ang imo profile sa TrabahoNow. Mapa-check tani ako sang',
     smsBodyEnd: 'diri sa',
     jobDescPlaceholder:
-      'Job Description / Requirements (e.g., Oras sang ubra, ubrahon, edad, experience)...'
+      'Job Description / Requirements (e.g., Oras sang ubra, ubrahon, edad, experience)...',
+    directionsBtn: 'Directions',
+    shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
+    shopMapPlaceholder: 'Paste Google Maps link, landmark, ukon i-tap ang Pin My GPS',
+    useGpsBtn: 'Pin My GPS'
   },
   maranao: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -392,7 +417,11 @@ const TRANSLATIONS = {
     smsBodyMid: 'miyailay aken so profile ka sa TrabahoNow. Mapa-check ako bo sa',
     smsBodyEnd: 'sii sa',
     jobDescPlaceholder:
-      'Job Description / Requirements (e.g., Oras o galbek, mga kailangan, experience)...'
+      'Job Description / Requirements (e.g., Oras o galbek, mga kailangan, experience)...',
+    directionsBtn: 'Directions',
+    shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
+    shopMapPlaceholder: 'Paste Google Maps link, landmark, o i-tap so Pin My GPS',
+    useGpsBtn: 'Pin My GPS'
   },
   tagalog: {
     subtitle: 'Micro-Jobs sa Bukidnon',
@@ -452,7 +481,11 @@ const TRANSLATIONS = {
     smsBodyMid: 'nakita ko ang profile mo sa TrabahoNow. Magpapa-check sana ako ng',
     smsBodyEnd: 'dito sa',
     jobDescPlaceholder:
-      'Job Description / Requirements (hal., Oras ng trabaho, gawain, qualifications)...'
+      'Job Description / Requirements (hal., Oras ng trabaho, gawain, qualifications)...',
+    directionsBtn: 'Directions',
+    shopMapLabel: 'Lokasyon ng Shop / Tindahan sa Map (Optional)',
+    shopMapPlaceholder: 'I-paste ang Google Maps link, landmark, o i-tap ang Pin My GPS',
+    useGpsBtn: 'Pin My GPS'
   },
   english: {
     subtitle: 'Micro-Jobs in Bukidnon',
@@ -512,7 +545,11 @@ const TRANSLATIONS = {
     smsBodyMid: 'I saw your profile on TrabahoNow. I would like to inquire about',
     smsBodyEnd: 'here in',
     jobDescPlaceholder:
-      'Job Description / Requirements (e.g., Work schedule, duties, qualifications)...'
+      'Job Description / Requirements (e.g., Work schedule, duties, qualifications)...',
+    directionsBtn: 'Get Directions',
+    shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
+    shopMapPlaceholder: 'Paste Google Maps link, address, or tap Pin My GPS',
+    useGpsBtn: 'Pin My GPS'
   }
 };
 
@@ -877,9 +914,22 @@ const BUKIDNON_MUNICIPALITIES = [
   'Don Carlos',
   'Malaybalay City',
   'Manolo Fortich',
-  'Pangantucan',
+  'Baungon',
+  'Cabanglasan',
+  'Damulog',
+  'Dangcagan',
+  'Impasugong',
+  'Kadingilan',
+  'Kalilangan',
+  'Kibawe',
+  'Kitaotao',
   'Lantapan',
-  'Kibawe'
+  'Libona',
+  'Malitbog',
+  'Pangantucan',
+  'San Fernando',
+  'Sumilao',
+  'Talakag'
 ];
 
 const SERVICE_CATEGORIES = [
@@ -1327,7 +1377,8 @@ const INITIAL_LOCAL_ADS = [
     contact: '0917-550-2411',
     planTier: '₱399 / Month',
     paymentRef: 'VERIFIED-PARTNER',
-    approved: true
+    approved: true,
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Poblacion+Quezon+Bukidnon'
   }
 ];
 
@@ -1342,7 +1393,8 @@ const INITIAL_HIRING_POSTS = [
     payRate: '₱450 / adlaw',
     barangay: 'Poblacion',
     municipality: 'Quezon',
-    contactPhone: '0917-624-8890'
+    contactPhone: '0917-624-8890',
+    mapUrl: 'https://www.google.com/maps/search/?api=1&query=Poblacion+Quezon+Bukidnon'
   },
   {
     id: 'job-2',
@@ -1564,7 +1616,8 @@ export default function App() {
     payRate: '',
     barangay: '',
     municipality: 'Quezon',
-    contactPhone: ''
+    contactPhone: '',
+    mapUrl: ''
   });
 
   const [selectedMunicipality, setSelectedMunicipality] = useState('All Bukidnon');
@@ -1605,6 +1658,7 @@ export default function App() {
     counts: { ads: null, workers: null, jobs: null, bookings: null }
   });
   const [pushingLocalToCloud, setPushingLocalToCloud] = useState(false);
+  const [capturingGps, setCapturingGps] = useState(false);
 
   const [currentUser, setCurrentUser] = useState(null);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -1670,7 +1724,8 @@ export default function App() {
     promoCode: '',
     contact: '',
     planTier: '₱150 / Week',
-    paymentRef: ''
+    paymentRef: '',
+    mapUrl: ''
   });
 
   const [proForm, setProForm] = useState({
@@ -1686,7 +1741,8 @@ export default function App() {
     tesdaBadge: '',
     bio: '',
     idSubmitted: true,
-    availableToday: true
+    availableToday: true,
+    mapUrl: ''
   });
 
   const navItems = [
@@ -1701,6 +1757,30 @@ export default function App() {
     setTimeout(() => {
       setToastMessage((prev) => (prev === msg ? null : prev));
     }, 3600);
+  };
+
+  // Captures the user's current GPS coordinates and creates a direct Google Maps Directions URL
+  const handleCaptureGpsLocation = (onPicked) => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      triggerToast('GPS is not supported on this browser. Paste a Google Maps link instead.');
+      return;
+    }
+    setCapturingGps(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = pos.coords.latitude.toFixed(6);
+        const lng = pos.coords.longitude.toFixed(6);
+        const mapsLink = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+        onPicked(mapsLink);
+        setCapturingGps(false);
+        triggerToast('GPS shop location pinned! Customers can now tap Get Directions.');
+      },
+      () => {
+        setCapturingGps(false);
+        triggerToast('Allow Location permission or paste a Google Maps link manually.');
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
   };
 
   useEffect(() => {
@@ -1906,9 +1986,7 @@ export default function App() {
     setCloudStatus((prev) => ({ ...prev, checking: true }));
 
     const [adsRes, workersRes, jobsRes, bookingsRes] = await Promise.all([
-      supabaseRequest(
-        'local_ads?select=id,business_name,category_label,tagline,towns,promo_code,contact,plan_tier,payment_ref,approved&order=created_at.desc'
-      ),
+      supabaseRequest('local_ads?select=*&order=created_at.desc'),
       supabaseRequest('workers?select=*&order=created_at.desc'),
       supabaseRequest('hiring_posts?select=*&order=created_at.desc'),
       supabaseRequest('bookings?select=id')
@@ -2774,7 +2852,8 @@ export default function App() {
       contact: adForm.contact.trim(),
       planTier: adForm.planTier,
       paymentRef: adForm.paymentRef.trim(),
-      approved: false
+      approved: false,
+      mapUrl: (adForm.mapUrl || '').trim()
     };
 
     setLocalAds((prev) => [newAd, ...prev]);
@@ -2788,7 +2867,8 @@ export default function App() {
       promoCode: '',
       contact: '',
       planTier: '₱150 / Week',
-      paymentRef: ''
+      paymentRef: '',
+      mapUrl: ''
     });
     setShowAdModal(false);
 
@@ -2839,7 +2919,8 @@ export default function App() {
       promoCode: editingAdminAd.promoCode.trim().toUpperCase() || 'BUKIDNON',
       contact: editingAdminAd.contact.trim(),
       planTier: editingAdminAd.planTier.trim() || '₱150 / Week',
-      paymentRef: editingAdminAd.paymentRef.trim()
+      paymentRef: editingAdminAd.paymentRef.trim(),
+      mapUrl: (editingAdminAd.mapUrl || '').trim()
     };
 
     setLocalAds((prev) => prev.map((ad) => (ad.id === updatedAd.id ? updatedAd : ad)));
@@ -2907,7 +2988,8 @@ export default function App() {
       description: (editingJob.description || '').trim(),
       payRate: editingJob.payRate.trim(),
       barangay: editingJob.barangay.trim() || 'Poblacion',
-      contactPhone: editingJob.contactPhone.trim()
+      contactPhone: editingJob.contactPhone.trim(),
+      mapUrl: (editingJob.mapUrl || '').trim()
     };
 
     setHiringPosts((prev) => prev.map((job) => (job.id === updatedJob.id ? updatedJob : job)));
@@ -2966,7 +3048,8 @@ export default function App() {
         : `Starts at ${editingPro.startingRate.trim()}`,
       phone: editingPro.phone.trim(),
       tesdaBadge: editingPro.tesdaBadge.trim(),
-      bio: editingPro.bio.trim()
+      bio: editingPro.bio.trim(),
+      mapUrl: (editingPro.mapUrl || '').trim()
     };
 
     setTechnicians((prev) => prev.map((tech) => (tech.id === updatedPro.id ? updatedPro : tech)));
@@ -3041,7 +3124,8 @@ export default function App() {
         proForm.bio.trim() ||
         `Kasaligan nga ${proForm.category} service provider sa ${proForm.baseMunicipality}, Bukidnon.`,
       reviews: [],
-      ownerEmail: (currentUser?.email || '').trim().toLowerCase()
+      ownerEmail: (currentUser?.email || '').trim().toLowerCase(),
+      mapUrl: (proForm.mapUrl || '').trim()
     };
 
     setTechnicians((prev) => [newPro, ...prev]);
@@ -3058,7 +3142,8 @@ export default function App() {
       tesdaBadge: '',
       bio: '',
       idSubmitted: true,
-      availableToday: true
+      availableToday: true,
+      mapUrl: ''
     });
     setActiveTab('directory');
 
@@ -3142,7 +3227,8 @@ export default function App() {
       barangay: jobForm.barangay.trim() || 'Poblacion',
       municipality: jobForm.municipality,
       contactPhone: jobForm.contactPhone.trim(),
-      ownerEmail: (currentUser?.email || '').trim().toLowerCase()
+      ownerEmail: (currentUser?.email || '').trim().toLowerCase(),
+      mapUrl: (jobForm.mapUrl || '').trim()
     };
 
     setHiringPosts((prev) => [newJob, ...prev]);
@@ -3154,7 +3240,8 @@ export default function App() {
       payRate: '',
       barangay: '',
       municipality: 'Quezon',
-      contactPhone: ''
+      contactPhone: '',
+      mapUrl: ''
     });
     setShowPostJobModal(false);
 
@@ -3438,9 +3525,22 @@ export default function App() {
           <Tag className="w-3 h-3 text-amber-600" />
           Code: {ad.promoCode}
         </span>
-        <span className="font-bold text-emerald-900">
-          {ad.towns} • Contact: {ad.contact}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="font-bold text-emerald-900">
+            {ad.towns} • Contact: {ad.contact}
+          </span>
+          {buildDirectionsUrl(ad.mapUrl) && (
+            <a
+              href={buildDirectionsUrl(ad.mapUrl)}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-[11px]"
+            >
+              <Navigation className="w-3 h-3 text-amber-300" />
+              <span>{t.directionsBtn}</span>
+            </a>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -3606,33 +3706,40 @@ export default function App() {
 
           {/* Language Bar + Content Font Size Controls (-A / +A) */}
           <div className="bg-emerald-900/90 border-t border-emerald-800/80">
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2 overflow-x-auto min-w-0">
-                <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-200 shrink-0">
+            <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <label
+                  htmlFor="language-select"
+                  className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-wider text-emerald-200 shrink-0"
+                >
                   <Globe className="w-3.5 h-3.5 text-amber-400" />
                   <span>{t.langLabel}</span>
-                </span>
-                <div className="flex items-center gap-1 shrink-0">
-                  {[
-                    { id: 'bisaya', label: 'Bisaya' },
-                    { id: 'ilonggo', label: 'Ilonggo' },
-                    { id: 'maranao', label: 'Maranaw' },
-                    { id: 'tagalog', label: 'Tagalog' },
-                    { id: 'english', label: 'English' }
-                  ].map((langItem) => (
-                    <button
-                      key={langItem.id}
-                      type="button"
-                      onClick={() => setLanguage(langItem.id)}
-                      className={`px-2.5 py-0.5 rounded-full text-[11px] font-extrabold transition-colors cursor-pointer ${
-                        language === langItem.id
-                          ? 'bg-amber-400 text-emerald-950'
-                          : 'text-emerald-100 hover:bg-emerald-800'
-                      }`}
-                    >
-                      {langItem.label}
-                    </button>
-                  ))}
+                </label>
+                <div className="relative">
+                  <select
+                    id="language-select"
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value)}
+                    aria-label="Select Language"
+                    className="appearance-none bg-emerald-950/85 hover:bg-emerald-950 text-amber-300 border border-emerald-700/80 rounded-full pl-3 pr-7 py-1 text-[11px] font-extrabold focus:outline-none focus:ring-2 focus:ring-amber-400/50 cursor-pointer transition-colors"
+                  >
+                    <option value="bisaya" className="bg-emerald-950 text-white">
+                      Bisaya
+                    </option>
+                    <option value="ilonggo" className="bg-emerald-950 text-white">
+                      Ilonggo
+                    </option>
+                    <option value="maranao" className="bg-emerald-950 text-white">
+                      Maranaw
+                    </option>
+                    <option value="tagalog" className="bg-emerald-950 text-white">
+                      Tagalog
+                    </option>
+                    <option value="english" className="bg-emerald-950 text-white">
+                      English
+                    </option>
+                  </select>
+                  <ChevronDown className="w-3.5 h-3.5 text-amber-400 absolute right-2 top-1/2 -translate-y-1/2 pointer-events-none" />
                 </div>
               </div>
 
@@ -4033,6 +4140,17 @@ export default function App() {
                                   <p className="text-[10px] text-slate-500">
                                     {tech.baseMunicipality}
                                   </p>
+                                  {buildDirectionsUrl(tech.mapUrl) && (
+                                    <a
+                                      href={buildDirectionsUrl(tech.mapUrl)}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="inline-flex items-center gap-1 mt-1 text-[10px] font-extrabold text-emerald-800 hover:text-emerald-950 underline underline-offset-2"
+                                    >
+                                      <Navigation className="w-3 h-3" />
+                                      <span>{t.directionsBtn}</span>
+                                    </a>
+                                  )}
                                 </div>
                               </div>
 
@@ -4241,14 +4359,27 @@ export default function App() {
                           </p>
                         )}
 
-                        <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-xs space-y-1">
+                        <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-xs space-y-1.5">
                           <p className="font-black text-emerald-950">{job.payRate}</p>
-                          <p className="text-[11px] text-slate-600 flex items-center gap-1">
-                            <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                            <span>
-                              {job.barangay}, {job.municipality}
-                            </span>
-                          </p>
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <p className="text-[11px] text-slate-600 flex items-center gap-1">
+                              <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              <span>
+                                {job.barangay}, {job.municipality}
+                              </span>
+                            </p>
+                            {buildDirectionsUrl(job.mapUrl) && (
+                              <a
+                                href={buildDirectionsUrl(job.mapUrl)}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[10px] font-extrabold text-emerald-800"
+                              >
+                                <Navigation className="w-3 h-3" />
+                                <span>{t.directionsBtn}</span>
+                              </a>
+                            )}
+                          </div>
                         </div>
                       </div>
 
@@ -4677,6 +4808,35 @@ export default function App() {
                     />
                   </div>
 
+                  {/* Physical Shop / Store Map Location */}
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-extrabold text-slate-700">
+                      {t.shopMapLabel}
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={proForm.mapUrl}
+                        onChange={(e) => setProForm((p) => ({ ...p, mapUrl: e.target.value }))}
+                        placeholder={t.shopMapPlaceholder}
+                        className="flex-1 px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                      />
+                      <button
+                        type="button"
+                        disabled={capturingGps}
+                        onClick={() =>
+                          handleCaptureGpsLocation((url) =>
+                            setProForm((p) => ({ ...p, mapUrl: url }))
+                          )
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                      >
+                        <LocateFixed className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>{capturingGps ? 'Locating...' : t.useGpsBtn}</span>
+                      </button>
+                    </div>
+                  </div>
+
                   <div>
                     <label className="block text-xs font-extrabold text-slate-700 mb-1">
                       Services Offered / Bio
@@ -4921,6 +5081,17 @@ export default function App() {
                   Covered Towns: <strong>{profileTech.coveredTowns.join(', ')}</strong>
                 </p>
                 <p className="text-[11px] text-slate-500">{profileTech.travelFee}</p>
+                {buildDirectionsUrl(profileTech.mapUrl) && (
+                  <a
+                    href={buildDirectionsUrl(profileTech.mapUrl)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="mt-2 inline-flex items-center justify-center gap-1.5 w-full py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold text-xs rounded-xl"
+                  >
+                    <Navigation className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>{t.directionsBtn} (Google Maps)</span>
+                  </a>
+                )}
               </div>
 
               {/* Reviews Section (5 per page + Translated) */}
@@ -5300,6 +5471,33 @@ export default function App() {
                   placeholder="Contact Mobile # (e.g., 0917-xxx-xxxx) *"
                   className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                 />
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600">
+                    {t.shopMapLabel}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={jobForm.mapUrl}
+                      onChange={(e) => setJobForm((p) => ({ ...p, mapUrl: e.target.value }))}
+                      placeholder={t.shopMapPlaceholder}
+                      className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      disabled={capturingGps}
+                      onClick={() =>
+                        handleCaptureGpsLocation((url) =>
+                          setJobForm((p) => ({ ...p, mapUrl: url }))
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      <LocateFixed className="w-3.5 h-3.5" />
+                      <span>{t.useGpsBtn}</span>
+                    </button>
+                  </div>
+                </div>
                 <button
                   type="submit"
                   className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
@@ -5411,6 +5609,34 @@ export default function App() {
                     <option value="₱150 / Week">₱150 / Week</option>
                     <option value="₱399 / Month">₱399 / Month</option>
                   </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="block text-[11px] font-bold text-slate-600">
+                    {t.shopMapLabel}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={adForm.mapUrl}
+                      onChange={(e) => setAdForm((p) => ({ ...p, mapUrl: e.target.value }))}
+                      placeholder={t.shopMapPlaceholder}
+                      className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                    <button
+                      type="button"
+                      disabled={capturingGps}
+                      onClick={() =>
+                        handleCaptureGpsLocation((url) =>
+                          setAdForm((p) => ({ ...p, mapUrl: url }))
+                        )
+                      }
+                      className="inline-flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                    >
+                      <LocateFixed className="w-3.5 h-3.5" />
+                      <span>{t.useGpsBtn}</span>
+                    </button>
+                  </div>
                 </div>
 
                 <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 space-y-1">
@@ -6107,6 +6333,30 @@ export default function App() {
                     className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                   />
                 </div>
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={editingAdminAd.mapUrl || ''}
+                    onChange={(e) =>
+                      setEditingAdminAd((p) => ({ ...p, mapUrl: e.target.value }))
+                    }
+                    placeholder={t.shopMapPlaceholder}
+                    className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    disabled={capturingGps}
+                    onClick={() =>
+                      handleCaptureGpsLocation((url) =>
+                        setEditingAdminAd((p) => ({ ...p, mapUrl: url }))
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" />
+                    <span>{t.useGpsBtn}</span>
+                  </button>
+                </div>
                 <button
                   type="submit"
                   className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
@@ -6207,6 +6457,30 @@ export default function App() {
                   placeholder="Contact Mobile #"
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={editingJob.mapUrl || ''}
+                    onChange={(e) =>
+                      setEditingJob((p) => ({ ...p, mapUrl: e.target.value }))
+                    }
+                    placeholder={t.shopMapPlaceholder}
+                    className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    disabled={capturingGps}
+                    onClick={() =>
+                      handleCaptureGpsLocation((url) =>
+                        setEditingJob((p) => ({ ...p, mapUrl: url }))
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" />
+                    <span>{t.useGpsBtn}</span>
+                  </button>
+                </div>
                 <button
                   type="submit"
                   className="w-full py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer"
@@ -6306,6 +6580,30 @@ export default function App() {
                   placeholder="TESDA / Certificate"
                   className="w-full px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
                 />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={editingPro.mapUrl || ''}
+                    onChange={(e) =>
+                      setEditingPro((p) => ({ ...p, mapUrl: e.target.value }))
+                    }
+                    placeholder={t.shopMapPlaceholder}
+                    className="flex-1 px-3 py-2 bg-stone-50 border border-stone-200 rounded-xl"
+                  />
+                  <button
+                    type="button"
+                    disabled={capturingGps}
+                    onClick={() =>
+                      handleCaptureGpsLocation((url) =>
+                        setEditingPro((p) => ({ ...p, mapUrl: url }))
+                      )
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-2 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                  >
+                    <LocateFixed className="w-3.5 h-3.5" />
+                    <span>{t.useGpsBtn}</span>
+                  </button>
+                </div>
                 <textarea
                   rows={2}
                   value={editingPro.bio}
