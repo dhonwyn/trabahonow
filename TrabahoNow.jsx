@@ -251,10 +251,11 @@ const TRANSLATIONS = {
     busy: 'Busy Karon',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring',
+    navJobs: 'Serbisyo & Pros',
+    navHiring: 'Hiring / Apply Now',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile',
+    navJoinCreate: 'Build Your Profile',
+    navJoinManage: 'Your Profile',
     showingProsPrefix: 'Showing',
     showingProsSuffix: 'Pros sa Bukidnon',
     localPartnersTitle: 'Local Partners sa Bukidnon',
@@ -280,7 +281,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Wala pa kay booking karon',
     noBookingsDesc:
-      'Pangita og duol nga Pro sa Micro-Jobs directory aron maka-book nga libre.',
+      'Pangita og duol nga Pro sa Serbisyo & Pros directory aron maka-book nga libre.',
     reviewAuthorPlaceholder: 'Imong ngalan ug barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isulat imong review...',
     bookingFeedbackPlaceholder: 'Kumusta ang serbisyo? Isulat imong feedback...',
@@ -315,10 +316,11 @@ const TRANSLATIONS = {
     busy: 'Busy Subong',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring',
+    navJobs: 'Serbisyo & Pros',
+    navHiring: 'Hiring / Apply Now',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile',
+    navJoinCreate: 'Build Your Profile',
+    navJoinManage: 'Your Profile',
     showingProsPrefix: 'Showing',
     showingProsSuffix: 'Pros sa Bukidnon',
     localPartnersTitle: 'Local Partners sa Bukidnon',
@@ -344,7 +346,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Wala ka pa sang booking subong',
     noBookingsDesc:
-      'Pangita sang lapit nga Pro sa Micro-Jobs directory para maka-book nga libre.',
+      'Pangita sang lapit nga Pro sa Serbisyo & Pros directory para maka-book nga libre.',
     reviewAuthorPlaceholder: 'Imo ngalan kag barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isulat ang imo review...',
     bookingFeedbackPlaceholder: 'Kamusta ang serbisyo? Isulat ang imo feedback...',
@@ -379,10 +381,11 @@ const TRANSLATIONS = {
     busy: 'Busy Imanto',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring',
+    navJobs: 'Serbisyo & Pros',
+    navHiring: 'Hiring / Apply Now',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile',
+    navJoinCreate: 'Build Your Profile',
+    navJoinManage: 'Your Profile',
     showingProsPrefix: 'Showing',
     showingProsSuffix: 'Pros sa Bukidnon',
     localPartnersTitle: 'Local Partners sa Bukidnon',
@@ -408,7 +411,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Da pen a booking ka imanto',
     noBookingsDesc:
-      'Panganak sa marani a Pro ko Micro-Jobs directory para maka-book a libre.',
+      'Panganak sa marani a Pro ko Serbisyo & Pros directory para maka-book a libre.',
     reviewAuthorPlaceholder: 'Ngaran ka ago barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isorat so review ka...',
     bookingFeedbackPlaceholder: 'Antonaa so serbisyo? Isorat so feedback ka...',
@@ -443,10 +446,11 @@ const TRANSLATIONS = {
     busy: 'Abala Ngayon',
     bookService: 'Mag-book',
     smsCall: 'SMS / Tawag',
-    navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring',
+    navJobs: 'Serbisyo & Pros',
+    navHiring: 'Hiring / Apply Now',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile',
+    navJoinCreate: 'Build Your Profile',
+    navJoinManage: 'Your Profile',
     showingProsPrefix: 'Showing',
     showingProsSuffix: 'Pros sa Bukidnon',
     localPartnersTitle: 'Local Partners sa Bukidnon',
@@ -472,7 +476,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Wala ka pang booking ngayon',
     noBookingsDesc:
-      'Maghanap ng malapit na Pro sa Micro-Jobs directory para makapag-book nang libre.',
+      'Maghanap ng malapit na Pro sa Serbisyo & Pros directory para makapag-book nang libre.',
     reviewAuthorPlaceholder: 'Iyong pangalan at barangay (hal., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isulat ang iyong review...',
     bookingFeedbackPlaceholder: 'Kamusta ang serbisyo? Isulat ang iyong feedback...',
@@ -507,10 +511,11 @@ const TRANSLATIONS = {
     busy: 'Busy Now',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Micro-Jobs',
-    navHiring: 'Hiring',
+    navJobs: 'Services & Pros',
+    navHiring: 'Hiring / Apply Now',
     navBookings: 'My Bookings',
-    navJoin: 'Worker Profile',
+    navJoinCreate: 'Build Your Profile',
+    navJoinManage: 'Your Profile',
     showingProsPrefix: 'Showing',
     showingProsSuffix: 'Pros in Bukidnon',
     localPartnersTitle: 'Local Partners in Bukidnon',
@@ -536,7 +541,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'You have no bookings yet',
     noBookingsDesc:
-      'Browse nearby Pros in the Micro-Jobs directory to book a service for free.',
+      'Browse nearby Pros in the Services & Pros directory to book a service for free.',
     reviewAuthorPlaceholder: 'Your name and barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Write your review...',
     bookingFeedbackPlaceholder: 'How was the service? Share your feedback...',
@@ -1755,12 +1760,35 @@ export default function App() {
     availableToday: true,
     mapUrl: ''
   });
+  const [showAddAnotherProfile, setShowAddAnotherProfile] = useState(false);
+
+  const currentUserProfiles = useMemo(() => {
+    const userEmail = (currentUser?.email || '').trim().toLowerCase();
+    if (!userEmail) return [];
+    return technicians.filter(
+      (tech) => (tech.ownerEmail || '').trim().toLowerCase() === userEmail
+    );
+  }, [technicians, currentUser]);
+
+  const hasBuiltProfile = Boolean(currentUser && currentUserProfiles.length > 0);
+  const joinTabLabel = hasBuiltProfile ? t.navJoinManage : t.navJoinCreate;
+
+  useEffect(() => {
+    if (currentUser) {
+      setProForm((prev) => ({
+        ...prev,
+        displayName: prev.displayName || currentUser.name || '',
+        phone: prev.phone || currentUser.phone || ''
+      }));
+    }
+    setShowAddAnotherProfile(false);
+  }, [currentUser, hasBuiltProfile]);
 
   const navItems = [
     { id: 'directory', label: t.navJobs, icon: Home },
     { id: 'jobs', label: t.navHiring, icon: Briefcase },
     { id: 'bookings', label: t.navBookings, icon: ClipboardList, badge: bookings.length },
-    { id: 'join', label: t.navJoin, icon: UserPlus }
+    { id: 'join', label: joinTabLabel, icon: hasBuiltProfile ? User : UserPlus }
   ];
 
   const triggerToast = (msg) => {
@@ -4342,7 +4370,7 @@ export default function App() {
                       onClick={() => setActiveTab('join')}
                       className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer transition-colors"
                     >
-                      {t.navJoin}
+                      {joinTabLabel}
                     </button>
                   </div>
                 </aside>
@@ -4351,14 +4379,14 @@ export default function App() {
           )}
 
           {/* ==================================================================
-              TAB 2: LOCAL HIRING & JOB POSTINGS
+              TAB 2: HIRING / APPLY NOW
              ================================================================== */}
           {activeTab === 'jobs' && (
             <section className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="font-black text-lg text-slate-900">
-                    Local Hiring & Micro-Jobs sa Bukidnon
+                    Hiring / Apply Now sa Bukidnon
                   </h2>
                   <p className="text-xs text-slate-600">
                     Direct local shops in Bukidnon plus auto-synced openings from online job portals.
@@ -4583,7 +4611,7 @@ export default function App() {
                     onClick={() => setActiveTab('directory')}
                     className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                   >
-                    Browse Micro-Jobs
+                    Browse {t.navJobs}
                   </button>
                 </div>
               ) : (
@@ -4727,43 +4755,193 @@ export default function App() {
           )}
 
           {/* ==================================================================
-              TAB 4: WORKER PROFILE (CREATE + MANAGE AVAILABILITY / EDIT)
+              TAB 4: BUILD YOUR PROFILE / YOUR PROFILE
              ================================================================== */}
           {activeTab === 'join' && (
             <section className="max-w-3xl mx-auto space-y-6">
-              <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-5">
-                <div>
-                  <h2 className="font-black text-lg text-slate-900">
-                    Your Worker Profile (2 Minutes)
-                  </h2>
-                  <p className="text-xs text-slate-500">
-                    Build your service profile with your photo, starting rate, availability, and
-                    covered towns across Bukidnon.
-                  </p>
-                </div>
-
-                <form onSubmit={handleRegisterPro} className="space-y-4">
-                  {/* Profile Photo Upload */}
-                  <div className="flex items-center gap-4 p-3.5 bg-stone-50 border border-stone-200 rounded-2xl">
-                    {proForm.photoUrl ? (
-                      <img
-                        src={proForm.photoUrl}
-                        alt="Worker preview"
-                        className="w-16 h-16 rounded-2xl object-cover border border-stone-300 shrink-0"
-                      />
-                    ) : (
-                      <div className="w-16 h-16 rounded-2xl bg-emerald-900 text-amber-400 flex items-center justify-center shrink-0">
-                        <Camera className="w-7 h-7" />
-                      </div>
-                    )}
-                    <div className="space-y-1.5">
-                      <p className="text-xs font-extrabold text-slate-900">Profile Photo</p>
-                      <p className="text-[11px] text-slate-500">
-                        Upload a clear photo of yourself or your shop/equipment.
+              {/* If logged-in user already built their profile, show "Your Profile" first */}
+              {hasBuiltProfile && (
+                <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                      <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full mb-1">
+                        ● Active Worker Profile
+                      </span>
+                      <h2 className="font-black text-lg text-slate-900">Your Profile</h2>
+                      <p className="text-xs text-slate-500">
+                        Manage your availability status, edit your service details, or share your
+                        direct profile link.
                       </p>
-                      <div className="flex flex-wrap items-center gap-2">
-                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer">
-                          <Upload className="w-3.5 h-3.5 text-amber-300" />
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setShowAddAnotherProfile((prev) => !prev)}
+                      className="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
+                    >
+                      {showAddAnotherProfile ? 'Hide New Profile Form' : '+ Add Another Service'}
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {currentUserProfiles.map((tech) => {
+                      const shareKey = `my-pro-${tech.id}`;
+                      const shareUrl = getProfileShareUrl(tech);
+                      return (
+                        <div
+                          key={tech.id}
+                          className="bg-stone-50 border border-stone-200 rounded-2xl p-4 space-y-3"
+                        >
+                          <div className="flex flex-wrap items-start justify-between gap-3">
+                            <div className="flex items-center gap-3 min-w-0">
+                              <TechAvatar tech={tech} sizeClass="w-14 h-14 text-base" />
+                              <div className="min-w-0">
+                                <h3 className="font-black text-base text-slate-900 truncate">
+                                  {tech.displayName}
+                                </h3>
+                                <p className="text-xs font-bold text-emerald-800">
+                                  {tech.category} • {tech.startingRate}
+                                </p>
+                                <p className="text-[11px] text-slate-600">
+                                  {tech.baseBarangay}, {tech.baseMunicipality} • ★ {tech.rating} (
+                                  {tech.jobsCompleted} jobs)
+                                </p>
+                              </div>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => handleToggleProAvailability(tech.id)}
+                              className={`px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer border ${
+                                tech.availableToday
+                                  ? 'bg-emerald-800 text-white border-emerald-800'
+                                  : 'bg-stone-200 text-slate-700 border-stone-300'
+                              }`}
+                            >
+                              {tech.availableToday ? '● Available Now' : 'Busy Now'}
+                            </button>
+                          </div>
+
+                          {tech.bio && (
+                            <p className="text-xs text-slate-600 leading-relaxed">{tech.bio}</p>
+                          )}
+
+                          <div className="flex flex-wrap items-center gap-2 pt-1">
+                            <button
+                              type="button"
+                              onClick={() => setEditingPro({ ...tech })}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                            >
+                              <Pencil className="w-3.5 h-3.5 text-amber-300" />
+                              <span>Edit Your Profile</span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handleShareItem({
+                                  shareKey,
+                                  title: `${tech.displayName} — ${tech.category} | TrabahoNow`,
+                                  text: `Book ${tech.displayName} (${tech.category}, ${tech.startingRate}) on TrabahoNow Bukidnon!`,
+                                  url: shareUrl
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
+                            >
+                              {copiedShareKey === shareKey ? (
+                                <Check className="w-3.5 h-3.5" />
+                              ) : (
+                                <Share2 className="w-3.5 h-3.5" />
+                              )}
+                              <span>
+                                {copiedShareKey === shareKey ? 'Link Copied!' : 'Share Profile'}
+                              </span>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openProfileModal(tech.id)}
+                              className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-stone-100 border border-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
+                            >
+                              <span>Preview Public Card</span>
+                            </button>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Build Your Profile Form (shown by default if not yet built, or when adding another) */}
+              {(!hasBuiltProfile || showAddAnotherProfile) && (
+                <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-5">
+                  <div>
+                    <h2 className="font-black text-lg text-slate-900">
+                      {hasBuiltProfile
+                        ? 'Add Another Service Profile'
+                        : 'Build Your Profile (2 Minutes)'}
+                    </h2>
+                    <p className="text-xs text-slate-500">
+                      List your skill or service with your photo, starting rate, availability, and
+                      covered towns across Bukidnon.
+                    </p>
+                  </div>
+
+                  {!currentUser ? (
+                    <div className="bg-amber-50 border border-amber-200 rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <div className="flex items-center gap-2 text-amber-950">
+                        <LogIn className="w-4 h-4 text-amber-700 shrink-0" />
+                        <span>
+                          <strong>Tip:</strong> Sign in first so your profile links to your account
+                          and turns into <strong>Your Profile</strong> for easy editing anytime.
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setAuthError('');
+                          setAuthStep('choose');
+                          setAuthMode('login');
+                          setShowAuthModal(true);
+                        }}
+                        className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shrink-0"
+                      >
+                        Sign In / Create Account
+                      </button>
+                    </div>
+                  ) : (
+                    !hasBuiltProfile && (
+                      <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-xs text-emerald-950 flex items-center gap-2">
+                        <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                        <span>
+                          Signed in as <strong>{currentUser.name}</strong> ({currentUser.email}) —
+                          once saved, this tab automatically becomes <strong>Your Profile</strong>.
+                        </span>
+                      </div>
+                    )
+                  )}
+
+                  <form onSubmit={handleRegisterPro} className="space-y-4">
+                    {/* Profile Photo Upload */}
+                    <div className="flex items-center gap-3.5 p-3 bg-stone-50 border border-stone-200 rounded-2xl">
+                      {proForm.photoUrl ? (
+                        <img
+                          src={proForm.photoUrl}
+                          alt="Profile preview"
+                          className="w-14 h-14 rounded-2xl object-cover border border-stone-300 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-2xl bg-emerald-800 text-white font-black text-base flex items-center justify-center shrink-0">
+                          {(proForm.displayName || 'TN').slice(0, 2).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 space-y-1">
+                        <p className="text-xs font-extrabold text-slate-800">
+                          Profile Photo (Optional)
+                        </p>
+                        <p className="text-[11px] text-slate-500">
+                          Clear face or shop photo helps build trust with Bukidnon customers.
+                        </p>
+                        <label className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white hover:bg-stone-100 border border-stone-300 rounded-xl text-[11px] font-extrabold text-emerald-900 cursor-pointer">
+                          <Camera className="w-3.5 h-3.5 text-emerald-700" />
                           <span>{proForm.photoUrl ? 'Change Photo' : 'Upload Photo'}</span>
                           <input
                             type="file"
@@ -4772,149 +4950,156 @@ export default function App() {
                             className="hidden"
                           />
                         </label>
-                        {proForm.photoUrl && (
-                          <button
-                            type="button"
-                            onClick={() => setProForm((p) => ({ ...p, photoUrl: '' }))}
-                            className="px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs rounded-xl cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        )}
                       </div>
                     </div>
-                  </div>
 
-                  {/* Basic Info */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                    <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Full Name / Nickname *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={proForm.displayName}
-                        onChange={(e) =>
-                          setProForm((p) => ({ ...p, displayName: e.target.value }))
-                        }
-                        placeholder="e.g., Dodong Reyes"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                      />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Full Name / Shop Name *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={proForm.displayName}
+                          onChange={(e) =>
+                            setProForm((p) => ({ ...p, displayName: e.target.value }))
+                          }
+                          placeholder="e.g., Junry Magbanua"
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Mobile Number (Call / SMS) *
+                        </label>
+                        <input
+                          type="tel"
+                          required
+                          value={proForm.phone}
+                          onChange={(e) => setProForm((p) => ({ ...p, phone: e.target.value }))}
+                          placeholder="e.g., 0917-842-3190"
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Primary Trade / Skill *
-                      </label>
-                      <select
-                        value={proForm.category}
-                        onChange={(e) => setProForm((p) => ({ ...p, category: e.target.value }))}
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
-                      >
-                        {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
-                          <option key={c.id} value={c.id}>
-                            {c.label}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Base Municipality *
-                      </label>
-                      <select
-                        value={proForm.baseMunicipality}
-                        onChange={(e) =>
-                          setProForm((p) => ({ ...p, baseMunicipality: e.target.value }))
-                        }
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
-                      >
-                        {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
-                          <option key={m} value={m}>
-                            {m}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Barangay / Sitio *
-                      </label>
-                      <input
-                        type="text"
-                        value={proForm.baseBarangay}
-                        onChange={(e) =>
-                          setProForm((p) => ({ ...p, baseBarangay: e.target.value }))
-                        }
-                        placeholder="e.g., Brgy. Butong / Poblacion"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Starting Rate *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={proForm.startingRate}
-                        onChange={(e) =>
-                          setProForm((p) => ({ ...p, startingRate: e.target.value }))
-                        }
-                        placeholder="e.g., ₱400 or Starts at ₱400"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Mobile / SMS Number *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={proForm.phone}
-                        onChange={(e) => setProForm((p) => ({ ...p, phone: e.target.value }))}
-                        placeholder="0917-xxx-xxxx"
-                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
-                      />
-                    </div>
-                  </div>
 
-                  {/* Worker Availability Status */}
-                  <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                    <div>
-                      <p className="text-xs font-extrabold text-slate-800">
-                        Current Availability Status
-                      </p>
-                      <p className="text-[11px] text-slate-500">
-                        Let customers know if you can accept jobs today.
-                      </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Service Category *
+                        </label>
+                        <select
+                          value={proForm.category}
+                          onChange={(e) =>
+                            setProForm((p) => ({ ...p, category: e.target.value }))
+                          }
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
+                        >
+                          {SERVICE_CATEGORIES.filter((c) => c.id !== 'All Trades').map((c) => (
+                            <option key={c.id} value={c.id}>
+                              {c.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Base Municipality / City *
+                        </label>
+                        <select
+                          value={proForm.baseMunicipality}
+                          onChange={(e) =>
+                            setProForm((p) => ({ ...p, baseMunicipality: e.target.value }))
+                          }
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs font-bold"
+                        >
+                          {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                            <option key={m} value={m}>
+                              {m}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
-                    <div className="flex items-center gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => setProForm((p) => ({ ...p, availableToday: true }))}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-                          proForm.availableToday
-                            ? 'bg-emerald-800 text-white'
-                            : 'bg-white text-slate-600 border border-stone-200'
-                        }`}
-                      >
-                        ● Available Now
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setProForm((p) => ({ ...p, availableToday: false }))}
-                        className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-                          !proForm.availableToday
-                            ? 'bg-slate-700 text-white'
-                            : 'bg-white text-slate-600 border border-stone-200'
-                        }`}
-                      >
-                        Busy Now
-                      </button>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Base Barangay
+                        </label>
+                        <input
+                          type="text"
+                          value={proForm.baseBarangay}
+                          onChange={(e) =>
+                            setProForm((p) => ({ ...p, baseBarangay: e.target.value }))
+                          }
+                          placeholder="e.g., Brgy. Butong / Poblacion"
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Starting Rate *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={proForm.startingRate}
+                          onChange={(e) =>
+                            setProForm((p) => ({ ...p, startingRate: e.target.value }))
+                          }
+                          placeholder="e.g., Starts at ₱400"
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                        />
+                      </div>
                     </div>
-                  </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Travel / Call-Out Fee Note
+                        </label>
+                        <input
+                          type="text"
+                          value={proForm.travelFee}
+                          onChange={(e) =>
+                            setProForm((p) => ({ ...p, travelFee: e.target.value }))
+                          }
+                          placeholder="e.g., +₱100 gawas sa Poblacion"
+                          className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                          Current Availability
+                        </label>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setProForm((p) => ({ ...p, availableToday: true }))}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                              proForm.availableToday
+                                ? 'bg-emerald-800 text-white'
+                                : 'bg-white text-slate-600 border border-stone-200'
+                            }`}
+                          >
+                            ● Available Now
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setProForm((p) => ({ ...p, availableToday: false }))}
+                            className={`px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
+                              !proForm.availableToday
+                                ? 'bg-slate-700 text-white'
+                                : 'bg-white text-slate-600 border border-stone-200'
+                            }`}
+                          >
+                            Busy Now
+                          </button>
+                        </div>
+                      </div>
+                    </div>
 
                   {/* Covered Towns */}
                   <div>
@@ -5013,109 +5198,66 @@ export default function App() {
                     type="submit"
                     className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
-                    Save Worker Profile Now
+                    Publish Your Profile Now
                   </button>
                 </form>
               </div>
+              )}
 
-              {/* Manage Existing Worker Profiles (Owner / Admin Only) */}
-              <div className="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3">
-                <div className="flex flex-wrap items-center justify-between gap-2">
+              {/* Admin-Only Management List (when Admin PIN is unlocked) */}
+              {adminUnlocked && (
+                <div className="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3">
                   <div>
                     <h3 className="font-extrabold text-sm text-slate-900">
-                      {adminUnlocked
-                        ? 'Manage All Worker Profiles (Admin)'
-                        : 'Manage Your Worker Profile'}
+                      Manage All Worker Profiles (Admin)
                     </h3>
                     <p className="text-xs text-slate-500">
-                      Only the signed-in profile owner or Admin can change availability or edit
-                      details.
+                      Admin view to update availability or edit any worker listing.
                     </p>
                   </div>
-                  {!currentUser && !adminUnlocked && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setAuthError('');
-                        setAuthStep('choose');
-                        setAuthMode('login');
-                        setShowAuthModal(true);
-                      }}
-                      className="px-3.5 py-1.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
-                    >
-                      Sign In to Manage
-                    </button>
-                  )}
-                </div>
-
-                {(() => {
-                  const managedPros = technicians.filter((tech) => canManagePro(tech));
-                  if (!currentUser && !adminUnlocked) {
-                    return (
-                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs text-slate-600 flex items-center gap-2">
-                        <Lock className="w-4 h-4 text-emerald-800 shrink-0" />
-                        <span>
-                          Sign in before saving your Worker Profile so only you can edit your
-                          details or switch between <strong>Available Now</strong> and{' '}
-                          <strong>Busy Now</strong>.
-                        </span>
-                      </div>
-                    );
-                  }
-                  if (managedPros.length === 0) {
-                    return (
-                      <div className="bg-stone-50 border border-stone-200 rounded-2xl p-4 text-xs text-slate-600">
-                        Signed in as <strong>{currentUser?.email}</strong>. Any Worker Profile you
-                        create with this account will appear here for quick editing and
-                        availability updates.
-                      </div>
-                    );
-                  }
-                  return (
-                    <div className="space-y-2">
-                      {managedPros.map((tech) => (
-                        <div
-                          key={tech.id}
-                          className="flex flex-wrap items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
-                        >
-                          <div className="flex items-center gap-2.5 min-w-0">
-                            <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
-                            <div className="min-w-0">
-                              <p className="font-extrabold text-xs text-slate-900 truncate">
-                                {tech.displayName}
-                              </p>
-                              <p className="text-[11px] text-slate-500">
-                                {tech.category} • {tech.baseMunicipality}
-                              </p>
-                            </div>
-                          </div>
-                          <div className="flex items-center gap-1.5">
-                            <button
-                              type="button"
-                              onClick={() => handleToggleProAvailability(tech.id)}
-                              className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
-                                tech.availableToday
-                                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
-                                  : 'bg-stone-200 text-slate-700 border-stone-300'
-                              }`}
-                            >
-                              {tech.availableToday ? '● Available Now' : 'Busy Now'}
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => setEditingPro({ ...tech })}
-                              className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-slate-700 cursor-pointer"
-                            >
-                              <Pencil className="w-3 h-3" />
-                              <span>Edit</span>
-                            </button>
+                  <div className="space-y-2">
+                    {technicians.map((tech) => (
+                      <div
+                        key={tech.id}
+                        className="flex flex-wrap items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <TechAvatar tech={tech} sizeClass="w-10 h-10 text-xs" />
+                          <div className="min-w-0">
+                            <p className="font-extrabold text-xs text-slate-900 truncate">
+                              {tech.displayName}
+                            </p>
+                            <p className="text-[11px] text-slate-500">
+                              {tech.category} • {tech.baseMunicipality}
+                            </p>
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  );
-                })()}
-              </div>
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => handleToggleProAvailability(tech.id)}
+                            className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold cursor-pointer border ${
+                              tech.availableToday
+                                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                : 'bg-stone-200 text-slate-700 border-stone-300'
+                            }`}
+                          >
+                            {tech.availableToday ? '● Available Now' : 'Busy Now'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setEditingPro({ ...tech })}
+                            className="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-[11px] font-extrabold text-slate-700 cursor-pointer"
+                          >
+                            <Pencil className="w-3 h-3" />
+                            <span>Edit</span>
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
             </section>
           )}
         </main>
