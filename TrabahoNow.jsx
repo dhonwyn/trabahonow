@@ -240,7 +240,7 @@ const buildDirectionsUrl = (mapUrl) => {
 const TRANSLATIONS = {
   bisaya: {
     subtitle: 'Paspas • Kasaligan • Trabaho & Serbisyo',
-    langLabel: 'PINULONGAN / LANGUAGE:',
+    langLabel: 'Language',
     login: 'Login',
     account: 'Account',
     allLgus: 'Tibuok Bukidnon (All LGUs)',
@@ -305,7 +305,7 @@ const TRANSLATIONS = {
   },
   ilonggo: {
     subtitle: 'Dasig • Masaligan • Ubra & Serbisyo',
-    langLabel: 'HAMBAL / LANGUAGE:',
+    langLabel: 'Language',
     login: 'Login',
     account: 'Account',
     allLgus: 'Bilog nga Bukidnon (All LGUs)',
@@ -370,7 +370,7 @@ const TRANSLATIONS = {
   },
   maranao: {
     subtitle: 'Magaan • Kasarigan • Galbek & Serbisyo',
-    langLabel: 'BASA / LANGUAGE:',
+    langLabel: 'Language',
     login: 'Login',
     account: 'Account',
     allLgus: 'Langon a Bukidnon (All LGUs)',
@@ -435,7 +435,7 @@ const TRANSLATIONS = {
   },
   tagalog: {
     subtitle: 'Mabilis • Maasahan • Trabaho & Serbisyo',
-    langLabel: 'WIKA / LANGUAGE:',
+    langLabel: 'Language',
     login: 'Login',
     account: 'Account',
     allLgus: 'Buong Bukidnon (All LGUs)',
@@ -500,7 +500,7 @@ const TRANSLATIONS = {
   },
   english: {
     subtitle: 'Fast • Reliable • Jobs & Local Services',
-    langLabel: 'LANGUAGE:',
+    langLabel: 'Language',
     login: 'Login',
     account: 'Account',
     allLgus: 'All Bukidnon (All LGUs)',
