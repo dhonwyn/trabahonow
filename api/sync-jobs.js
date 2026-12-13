@@ -73,22 +73,50 @@ function summarizeDescription(text = '') {
   return compact.length > 240 ? `${compact.slice(0, 237)}...` : compact;
 }
 
+// Strips accidental labels/quotes if user copied "X-RapidAPI-Key (749ca...)"
+function sanitizeApiKey(raw = '') {
+  return String(raw)
+    .replace(/^x-rapidapi-key\s*[:=(]?\s*/i, '')
+    .replace(/^["'({\s]+|["')}\s]+$/g, '')
+    .trim();
+}
+
 // Fetch from JSearch (RapidAPI) — pulls live Google Jobs results
 async function fetchFromJSearch(rapidApiKey) {
-  const url =
-    'https://jsearch.p.rapidapi.com/search?query=Bukidnon%20Philippines&page=1&num_pages=2&date_posted=month&country=ph';
-  const res = await fetch(url, {
-    headers: {
-      'x-rapidapi-key': rapidApiKey,
-      'x-rapidapi-host': 'jsearch.p.rapidapi.com'
+  const endpoints = [
+    'https://jsearch.p.rapidapi.com/search?query=Bukidnon%20Philippines&page=1&num_pages=1&country=ph',
+    'https://jsearch.p.rapidapi.com/search-v2?query=Bukidnon%20Philippines&page=1&num_pages=1&country=ph'
+  ];
+
+  let res = null;
+  let lastErrText = '';
+
+  for (const url of endpoints) {
+    res = await fetch(url, {
+      headers: {
+        'x-rapidapi-key': rapidApiKey,
+        'x-rapidapi-host': 'jsearch.p.rapidapi.com'
+      }
+    });
+    if (res.ok) break;
+    lastErrText = await res.text();
+    if (res.status !== 404) {
+      throw new Error(`JSearch API error (${res.status}): ${lastErrText.slice(0, 180)}`);
     }
-  });
-  if (!res.ok) {
-    const errText = await res.text();
-    throw new Error(`JSearch API error (${res.status}): ${errText.slice(0, 160)}`);
   }
+
+  if (!res || !res.ok) {
+    throw new Error(
+      'Your RAPIDAPI_KEY is active, but JSearch returned 404. Open https://rapidapi.com/letscrape-6bRBa3QguO5/api/jsearch and click "Subscribe to Test" → Basic ($0.00/mo) (uses your same key—no Vercel change needed).'
+    );
+  }
+
   const json = await res.json();
-  const rows = Array.isArray(json.data) ? json.data : [];
+  const rows = Array.isArray(json.data)
+    ? json.data
+    : Array.isArray(json.data?.jobs)
+    ? json.data.jobs
+    : [];
 
   const expiresDate = new Date(Date.now() + 21 * 24 * 60 * 60 * 1000).toISOString();
 
@@ -136,7 +164,6 @@ async function fetchFromJSearch(rapidApiKey) {
 
 // Fetch from SerpApi (Google Jobs engine)
 async function fetchFromSerpApi(serpApiKey) {
-  // Use "Philippines" for SerpApi's canonical location list and target Bukidnon in the query
   const url = `https://serpapi.com/search.json?engine=google_jobs&q=Bukidnon+hiring&location=Philippines&hl=en&gl=ph&api_key=${encodeURIComponent(
     serpApiKey
   )}`;
@@ -188,7 +215,6 @@ async function fetchFromSerpApi(serpApiKey) {
 
 export default async function handler(req, res) {
   try {
-    // Allow Vercel Cron (GET with CRON_SECRET or Vercel Cron User-Agent) OR Admin Panel (POST with x-admin-pin)
     const adminPin = process.env.ADMIN_PIN || '2026';
     const cronSecret = process.env.CRON_SECRET || '';
     const authHeader = req.headers.authorization || '';
@@ -215,17 +241,16 @@ export default async function handler(req, res) {
       });
     }
 
-    const rapidApiKey = process.env.RAPIDAPI_KEY || '';
-    const serpApiKey = process.env.SERPAPI_KEY || '';
+    const rapidApiKey = sanitizeApiKey(process.env.RAPIDAPI_KEY || '');
+    const serpApiKey = sanitizeApiKey(process.env.SERPAPI_KEY || '');
 
     if (!rapidApiKey && !serpApiKey) {
       return res.status(400).json({
         error:
-          'Add either RAPIDAPI_KEY (JSearch free tier) or SERPAPI_KEY (SerpApi free tier) in Vercel Environment Variables.'
+          'RAPIDAPI_KEY is not loaded on this deployment yet. Save RAPIDAPI_KEY for Production in Vercel and trigger Redeploy.'
       });
     }
 
-    // 1. Fetch fresh Bukidnon jobs from configured provider
     let jobs = [];
     let provider = '';
     if (rapidApiKey) {
@@ -233,17 +258,21 @@ export default async function handler(req, res) {
       jobs = await fetchFromJSearch(rapidApiKey);
     } else {
       provider = 'SerpApi (Google Jobs)';
-      jobs = await fetchFromSerpApi(serpApiKey);
+      try {
+        jobs = await fetchFromSerpApi(serpApiKey);
+      } catch (serpErr) {
+        throw new Error(
+          `RAPIDAPI_KEY is still empty on this Vercel build (fell back to SERPAPI_KEY). Save RAPIDAPI_KEY for Production in Vercel, delete SERPAPI_KEY, and click Redeploy. (${serpErr.message})`
+        );
+      }
     }
 
-    // Deduplicate by ID before upserting
     const uniqueJobsMap = new Map();
     for (const job of jobs) {
       uniqueJobsMap.set(job.id, job);
     }
     const uniqueJobs = Array.from(uniqueJobsMap.values()).slice(0, 25);
 
-    // 2. Clean up expired auto-synced jobs from Supabase
     const nowIso = new Date().toISOString();
     await fetch(
       `${supabaseUrl}/rest/v1/hiring_posts?owner_email=eq.auto-sync@trabaho-now.online&expires_at=lt.${encodeURIComponent(
@@ -258,7 +287,6 @@ export default async function handler(req, res) {
       }
     );
 
-    // 3. Upsert fresh jobs into Supabase hiring_posts
     if (uniqueJobs.length > 0) {
       const upsertRes = await fetch(`${supabaseUrl}/rest/v1/hiring_posts?on_conflict=id`, {
         method: 'POST',
