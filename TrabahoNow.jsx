@@ -239,7 +239,7 @@ const buildDirectionsUrl = (mapUrl) => {
 
 const TRANSLATIONS = {
   bisaya: {
-    subtitle: 'Micro-Jobs sa Bukidnon',
+    subtitle: 'Paspas • Kasaligan • Trabaho & Serbisyo',
     langLabel: 'PINULONGAN / LANGUAGE:',
     login: 'Login',
     account: 'Account',
@@ -303,7 +303,7 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   ilonggo: {
-    subtitle: 'Micro-Jobs sa Bukidnon',
+    subtitle: 'Dasig • Masaligan • Ubra & Serbisyo',
     langLabel: 'HAMBAL / LANGUAGE:',
     login: 'Login',
     account: 'Account',
@@ -367,7 +367,7 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   maranao: {
-    subtitle: 'Micro-Jobs sa Bukidnon',
+    subtitle: 'Magaan • Kasarigan • Galbek & Serbisyo',
     langLabel: 'BASA / LANGUAGE:',
     login: 'Login',
     account: 'Account',
@@ -431,7 +431,7 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   tagalog: {
-    subtitle: 'Micro-Jobs sa Bukidnon',
+    subtitle: 'Mabilis • Maasahan • Trabaho & Serbisyo',
     langLabel: 'WIKA / LANGUAGE:',
     login: 'Login',
     account: 'Account',
@@ -495,7 +495,7 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   english: {
-    subtitle: 'Micro-Jobs in Bukidnon',
+    subtitle: 'Fast • Reliable • Jobs & Local Services',
     langLabel: 'LANGUAGE:',
     login: 'Login',
     account: 'Account',
@@ -3703,7 +3703,7 @@ export default function App() {
                     Bukidnon
                   </span>
                 </div>
-                <p className="text-[11px] text-emerald-200 leading-tight hidden sm:block">
+                <p className="text-[10px] sm:text-[11px] text-emerald-200 leading-tight truncate max-w-[185px] sm:max-w-none mt-0.5">
                   {t.subtitle}
                 </p>
               </div>
