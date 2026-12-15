@@ -1009,42 +1009,63 @@ export default function App() {
     } catch (_) {}
   }, [currentUser]);
 
-  // Pre-fill profile & booking names when user signs in
+  // Check URL hash (#stfyou2026), OAuth callback (#access_token=...), and query params (?pro= or ?job=)
   useEffect(() => {
-    if (currentUser) {
-      setProForm((prev) => ({
-        ...prev,
-        displayName: prev.displayName || currentUser.fullName || '',
-        phone: prev.phone || currentUser.phone || ''
-      }));
-      setBookingForm((prev) => ({
-        ...prev,
-        customerName: prev.customerName || currentUser.fullName || '',
-        customerPhone: prev.customerPhone || currentUser.phone || ''
-      }));
-    }
-  }, [currentUser]);
-
-  // Capture PWA beforeinstallprompt
-  useEffect(() => {
-    const handler = (e) => {
-      e.preventDefault();
-      setDeferredInstallPrompt(e);
-    };
-    window.addEventListener('beforeinstallprompt', handler);
-    return () => window.removeEventListener('beforeinstallprompt', handler);
-  }, []);
-
-  // Check URL hash (#stfyou2026) and query params (?pro= or ?job=)
-  useEffect(() => {
-    const checkHash = () => {
-      if (window.location.hash === '#stfyou2026') {
+    const handleUrlState = async () => {
+      const rawHash = window.location.hash || '';
+      if (rawHash === '#stfyou2026') {
         setAdminOpen(true);
       }
+
+      // Handle Supabase OAuth redirect (#access_token=... or #error_description=...)
+      if (rawHash.includes('access_token=') || rawHash.includes('error=')) {
+        const hashParams = new URLSearchParams(rawHash.replace(/^#/, ''));
+        const oauthErr = hashParams.get('error_description') || hashParams.get('error');
+        const accessToken = hashParams.get('access_token');
+
+        if (oauthErr) {
+          setAuthError(decodeURIComponent(oauthErr.replace(/\+/g, ' ')));
+          setAuthModalOpen(true);
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          return;
+        }
+
+        if (accessToken && IS_SUPABASE_CONFIGURED) {
+          const userRes = await sbRequest('/auth/v1/user', { token: accessToken });
+          if (!userRes.error && userRes.data?.email) {
+            const meta = userRes.data.user_metadata || {};
+            const fullName =
+              meta.full_name ||
+              meta.name ||
+              userRes.data.email.split('@')[0];
+            setCurrentUser({
+              id: userRes.data.id || `oauth-${Date.now()}`,
+              fullName,
+              email: userRes.data.email,
+              phone: meta.phone || '',
+              accessToken
+            });
+            showToast(`Welcome, ${fullName}!`);
+          }
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      }
+
+      // Handle direct share links (?job=... or ?pro=...)
+      const searchParams = new URLSearchParams(window.location.search || '');
+      const jobIdParam = searchParams.get('job');
+      const proSlugParam = searchParams.get('pro');
+      if (jobIdParam) {
+        setActiveTab('hiring');
+      } else if (proSlugParam) {
+        setActiveTab('services');
+        setSearchQuery(proSlugParam.replace(/-/g, ' '));
+      }
     };
-    checkHash();
-    window.addEventListener('hashchange', checkHash);
-    return () => window.removeEventListener('hashchange', checkHash);
+
+    handleUrlState();
+    window.addEventListener('hashchange', handleUrlState);
+    return () => window.removeEventListener('hashchange', handleUrlState);
   }, []);
 
   // ============================================================================
@@ -1277,12 +1298,31 @@ export default function App() {
   // ============================================================================
   // AUTH HANDLERS (GOOGLE, FACEBOOK & EMAIL)
   // ============================================================================
-  const handleOAuthLogin = (provider) => {
+  const handleOAuthLogin = async (provider) => {
+    setAuthError('');
     if (IS_SUPABASE_CONFIGURED) {
+      setAuthLoading(true);
+      try {
+        // Verify whether Google/Facebook is enabled in Supabase before redirecting away
+        const settingsRes = await sbRequest('/auth/v1/settings');
+        const externalProviders = settingsRes.data?.external || null;
+        if (externalProviders && externalProviders[provider] === false) {
+          const label = provider === 'google' ? 'Google' : 'Facebook';
+          setAuthError(
+            `${label} login is not activated yet on the server. Please create/sign in with your Email & Password below (takes 10 seconds)!`
+          );
+          setAuthModalOpen(true);
+          setAuthLoading(false);
+          return;
+        }
+      } catch (_) {}
+      setAuthLoading(false);
+
       const redirectTo = encodeURIComponent(window.location.origin);
       window.location.href = `${SUPABASE_URL}/auth/v1/authorize?provider=${provider}&redirect_to=${redirectTo}`;
       return;
     }
+
     const demoUser = {
       id: `user-${provider}-${Date.now()}`,
       fullName: provider === 'google' ? 'Bukidnon Member (Google)' : 'Bukidnon Member (Facebook)',
@@ -1299,8 +1339,8 @@ export default function App() {
     setAuthError('');
     const email = authForm.email.trim().toLowerCase();
     const password = authForm.password;
-    if (!email || !password || password.length < 4) {
-      setAuthError('Please enter a valid email address and password (at least 4 characters).');
+    if (!email || !password || password.length < 6) {
+      setAuthError('Please enter a valid email address and a password with at least 6 characters.');
       return;
     }
     if (authMode === 'signup' && !authForm.fullName.trim()) {
@@ -1328,12 +1368,44 @@ export default function App() {
             setAuthLoading(false);
             return;
           }
+
+          const returnedUser = res.data?.user || res.data;
+          // Supabase returns empty identities array when email is already registered
+          if (Array.isArray(returnedUser?.identities) && returnedUser.identities.length === 0) {
+            setAuthError('This email is already registered. Please switch to "Sign In" above.');
+            setAuthLoading(false);
+            return;
+          }
+
+          let accessToken = res.data?.access_token || res.data?.session?.access_token || '';
+
+          // If signup didn't return a session token directly, try signing in immediately
+          if (!accessToken) {
+            const loginTry = await sbRequest('/auth/v1/token?grant_type=password', {
+              method: 'POST',
+              body: { email, password }
+            });
+            if (!loginTry.error && loginTry.data?.access_token) {
+              accessToken = loginTry.data.access_token;
+            } else if (
+              loginTry.error &&
+              /confirm/i.test(loginTry.error.message || '')
+            ) {
+              setAuthError(
+                'Account created! Please check your email inbox and click the confirmation link before signing in.'
+              );
+              setAuthMode('signin');
+              setAuthLoading(false);
+              return;
+            }
+          }
+
           const userObj = {
-            id: res.data?.user?.id || `u-${Date.now()}`,
+            id: returnedUser?.id || `u-${Date.now()}`,
             fullName: authForm.fullName.trim(),
             email,
             phone: authForm.phone.trim(),
-            accessToken: res.data?.access_token || ''
+            accessToken
           };
           setCurrentUser(userObj);
           setAuthModalOpen(false);
@@ -3776,16 +3848,18 @@ export default function App() {
             <div className="space-y-2">
               <button
                 type="button"
+                disabled={authLoading}
                 onClick={() => handleOAuthLogin('google')}
-                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-slate-900 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-white hover:bg-stone-50 border border-stone-300 text-slate-900 text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <span className="font-black text-red-600">G</span>
                 {authMode === 'signup' ? 'Sign up with Google' : 'Continue with Google'}
               </button>
               <button
                 type="button"
+                disabled={authLoading}
                 onClick={() => handleOAuthLogin('facebook')}
-                className="w-full py-2.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-[#1877F2] hover:bg-[#166FE5] text-white text-xs font-extrabold flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
               >
                 <span className="font-black">f</span>
                 {authMode === 'signup' ? 'Sign up with Facebook' : 'Continue with Facebook'}
@@ -3831,9 +3905,10 @@ export default function App() {
               <input
                 type="password"
                 required
+                minLength={6}
                 value={authForm.password}
                 onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                placeholder="Password"
+                placeholder="Password (min. 6 characters)"
                 className="w-full bg-stone-50 border border-stone-200 rounded-xl px-3.5 py-2.5 text-xs font-medium"
               />
 
