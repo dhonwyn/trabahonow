@@ -1599,11 +1599,21 @@ export default function App() {
   const [localAds, setLocalAds] = useState(() => {
     try {
       const saved = localStorage.getItem(ADS_STORAGE_KEY);
-      if (saved) return JSON.parse(saved);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter(
+            (ad) =>
+              ad &&
+              hasMeaningfulWords(ad.businessName, 3) &&
+              hasMeaningfulWords(ad.tagline, 4)
+          );
+        }
+      }
     } catch {
       // Ignore storage read errors
     }
-    return INITIAL_LOCAL_ADS;
+    return isSupabaseConfigured ? [] : INITIAL_LOCAL_ADS;
   });
 
   const [activeAdIndex, setActiveAdIndex] = useState(0);
@@ -2031,15 +2041,15 @@ export default function App() {
       supabaseRequest('bookings?select=id')
     ]);
 
-    const errors = [
-      !adsRes.ok ? `local_ads: ${adsRes.error}` : '',
-      !workersRes.ok ? `workers: ${workersRes.error}` : '',
-      !jobsRes.ok ? `hiring_posts: ${jobsRes.error}` : '',
-      !bookingsRes.ok ? `bookings: ${bookingsRes.error}` : ''
-    ].filter(Boolean);
-
-    if (adsRes.ok && Array.isArray(adsRes.data) && adsRes.data.length > 0) {
-      setLocalAds(adsRes.data.map(mapDbRowToAd));
+    if (adsRes.ok && Array.isArray(adsRes.data)) {
+      const validCloudAds = adsRes.data
+        .map(mapDbRowToAd)
+        .filter(
+          (ad) =>
+            hasMeaningfulWords(ad.businessName, 3) &&
+            hasMeaningfulWords(ad.tagline, 4)
+        );
+      setLocalAds(validCloudAds);
     }
 
     if (workersRes.ok && Array.isArray(workersRes.data) && workersRes.data.length > 0) {
@@ -2931,6 +2941,17 @@ export default function App() {
       )
     ) {
       triggerToast('Palihug gamita ang limpyo nga pulong sa imong ad.');
+      return;
+    }
+    if (
+      !hasMeaningfulWords(adForm.businessName, 3) ||
+      !hasMeaningfulWords(adForm.tagline, 4)
+    ) {
+      triggerToast('Palihug isulat ang tinuod nga pangalan sa negosyo ug promo details.');
+      return;
+    }
+    if (!isValidPhPhone(adForm.contact)) {
+      triggerToast('Palihug ilagay ang sakto nga 11-digit PH mobile number (e.g., 0917-xxx-xxxx).');
       return;
     }
 
@@ -4075,9 +4096,14 @@ export default function App() {
                 {activeCarouselAd ? (
                   renderAdCard(activeCarouselAd)
                 ) : (
-                  <p className="text-xs text-slate-500 text-center py-3">
-                    No active local ads yet.
-                  </p>
+                  <div className="bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl p-3.5 text-center space-y-1">
+                    <p className="font-extrabold text-xs text-emerald-950">
+                      Advertise Your Bukidnon Business Here
+                    </p>
+                    <p className="text-[11px] text-slate-600">
+                      Promote your hardware, eatery, agri-vet, or shop promo across Bukidnon starting at ₱150/week.
+                    </p>
+                  </div>
                 )}
 
                 {carouselAds.length > 1 && (
@@ -4334,9 +4360,14 @@ export default function App() {
                     {activeCarouselAd ? (
                       renderAdCard(activeCarouselAd)
                     ) : (
-                      <p className="text-xs text-slate-500 text-center py-4">
-                        No approved business ads yet.
-                      </p>
+                      <div className="bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl p-4 text-center space-y-1.5">
+                        <p className="font-extrabold text-xs text-emerald-950">
+                          Advertise Your Bukidnon Business Here
+                        </p>
+                        <p className="text-[11px] text-slate-600 leading-relaxed">
+                          Promote your hardware, eatery, agri-vet, or shop promo to local visitors across Bukidnon starting at ₱150/week.
+                        </p>
+                      </div>
                     )}
 
                     {carouselAds.length > 1 && (
