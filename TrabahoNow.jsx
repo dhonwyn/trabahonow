@@ -45,6 +45,7 @@ import {
   Share2,
   Printer,
   Pencil,
+  PlusCircle,
   RefreshCw,
   Database,
   Navigation,
@@ -251,8 +252,9 @@ const TRANSLATIONS = {
     busy: 'Busy Karon',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Serbisyo & Pros',
-    navHiring: 'Hiring / Apply Now',
+    navJobs: 'Micro-Jobs',
+    navApplyJob: 'Apply a Job',
+    navPostJob: 'Post a Job',
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
@@ -281,7 +283,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Wala pa kay booking karon',
     noBookingsDesc:
-      'Pangita og duol nga Pro sa Serbisyo & Pros directory aron maka-book nga libre.',
+      'Pangita og duol nga Pro sa Micro-Jobs directory aron maka-book nga libre.',
     reviewAuthorPlaceholder: 'Imong ngalan ug barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isulat imong review...',
     bookingFeedbackPlaceholder: 'Kumusta ang serbisyo? Isulat imong feedback...',
@@ -316,8 +318,9 @@ const TRANSLATIONS = {
     busy: 'Busy Subong',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Serbisyo & Pros',
-    navHiring: 'Hiring / Apply Now',
+    navJobs: 'Micro-Jobs',
+    navApplyJob: 'Apply a Job',
+    navPostJob: 'Post a Job',
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
@@ -346,7 +349,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Wala ka pa sang booking subong',
     noBookingsDesc:
-      'Pangita sang lapit nga Pro sa Serbisyo & Pros directory para maka-book nga libre.',
+      'Pangita sang lapit nga Pro sa Micro-Jobs directory para maka-book nga libre.',
     reviewAuthorPlaceholder: 'Imo ngalan kag barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isulat ang imo review...',
     bookingFeedbackPlaceholder: 'Kamusta ang serbisyo? Isulat ang imo feedback...',
@@ -381,8 +384,9 @@ const TRANSLATIONS = {
     busy: 'Busy Imanto',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Serbisyo & Pros',
-    navHiring: 'Hiring / Apply Now',
+    navJobs: 'Micro-Jobs',
+    navApplyJob: 'Apply a Job',
+    navPostJob: 'Post a Job',
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
@@ -411,7 +415,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Da pen a booking ka imanto',
     noBookingsDesc:
-      'Panganak sa marani a Pro ko Serbisyo & Pros directory para maka-book a libre.',
+      'Panganak sa marani a Pro ko Micro-Jobs directory para maka-book a libre.',
     reviewAuthorPlaceholder: 'Ngaran ka ago barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isorat so review ka...',
     bookingFeedbackPlaceholder: 'Antonaa so serbisyo? Isorat so feedback ka...',
@@ -446,8 +450,9 @@ const TRANSLATIONS = {
     busy: 'Abala Ngayon',
     bookService: 'Mag-book',
     smsCall: 'SMS / Tawag',
-    navJobs: 'Serbisyo & Pros',
-    navHiring: 'Hiring / Apply Now',
+    navJobs: 'Micro-Jobs',
+    navApplyJob: 'Apply a Job',
+    navPostJob: 'Post a Job',
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
@@ -476,7 +481,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'Wala ka pang booking ngayon',
     noBookingsDesc:
-      'Maghanap ng malapit na Pro sa Serbisyo & Pros directory para makapag-book nang libre.',
+      'Maghanap ng malapit na Pro sa Micro-Jobs directory para makapag-book nang libre.',
     reviewAuthorPlaceholder: 'Iyong pangalan at barangay (hal., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Isulat ang iyong review...',
     bookingFeedbackPlaceholder: 'Kamusta ang serbisyo? Isulat ang iyong feedback...',
@@ -511,8 +516,9 @@ const TRANSLATIONS = {
     busy: 'Busy Now',
     bookService: 'Book Service',
     smsCall: 'SMS / Call',
-    navJobs: 'Services & Pros',
-    navHiring: 'Hiring / Apply Now',
+    navJobs: 'Micro-Jobs',
+    navApplyJob: 'Apply a Job',
+    navPostJob: 'Post a Job',
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
@@ -541,7 +547,7 @@ const TRANSLATIONS = {
     bookConfirmBtn: 'Confirm Free Booking',
     noBookingsTitle: 'You have no bookings yet',
     noBookingsDesc:
-      'Browse nearby Pros in the Services & Pros directory to book a service for free.',
+      'Browse nearby Pros in the Micro-Jobs directory to book a service for free.',
     reviewAuthorPlaceholder: 'Your name and barangay (e.g., Maria C. - Butong)',
     reviewCommentPlaceholder: 'Write your review...',
     bookingFeedbackPlaceholder: 'How was the service? Share your feedback...',
@@ -1631,6 +1637,8 @@ export default function App() {
   });
   const [showPostJobModal, setShowPostJobModal] = useState(false);
   const [jobSourceFilter, setJobSourceFilter] = useState('all');
+  const [jobSearchQuery, setJobSearchQuery] = useState('');
+  const [jobMunicipalityFilter, setJobMunicipalityFilter] = useState('All Bukidnon');
   const [syncingWebJobs, setSyncingWebJobs] = useState(false);
   const [jobForm, setJobForm] = useState({
     jobType: 'Full-Time',
@@ -1795,10 +1803,22 @@ export default function App() {
   }, [currentUser, hasBuiltProfile]);
 
   const navItems = [
-    { id: 'directory', label: t.navJobs, icon: Home },
-    { id: 'jobs', label: t.navHiring, icon: Briefcase },
-    { id: 'bookings', label: t.navBookings, icon: ClipboardList, badge: bookings.length },
-    { id: 'join', label: joinTabLabel, icon: hasBuiltProfile ? User : UserPlus }
+    { id: 'directory', label: t.navJobs, mobileLabel: t.navJobs, icon: Home },
+    { id: 'jobs', label: t.navApplyJob, mobileLabel: t.navApplyJob, icon: Briefcase },
+    { id: 'post-job', label: t.navPostJob, mobileLabel: t.navPostJob, icon: PlusCircle },
+    {
+      id: 'bookings',
+      label: t.navBookings,
+      mobileLabel: 'Bookings',
+      icon: ClipboardList,
+      badge: bookings.length
+    },
+    {
+      id: 'join',
+      label: joinTabLabel,
+      mobileLabel: hasBuiltProfile ? 'Your Profile' : 'Build Profile',
+      icon: hasBuiltProfile ? User : UserPlus
+    }
   ];
 
   const triggerToast = (msg) => {
@@ -3386,10 +3406,11 @@ export default function App() {
       mapUrl: ''
     });
     setShowPostJobModal(false);
+    setActiveTab('jobs');
 
     const syncRes = await syncJobUpsert(newJob);
     if (syncRes.ok) {
-      triggerToast('Na-post na sa Live Cloud & Hiring tab!');
+      triggerToast('Na-post na sa Live Cloud & Apply a Job list!');
       refreshFromCloud(false);
     } else {
       triggerToast(`Saved locally only — Cloud sync error: ${syncRes.error}`);
@@ -4422,34 +4443,67 @@ export default function App() {
           )}
 
           {/* ==================================================================
-              TAB 2: HIRING / APPLY NOW
+              TAB 2: APPLY A JOB (JOB SEEKERS)
              ================================================================== */}
           {activeTab === 'jobs' && (
             <section className="space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="font-black text-lg text-slate-900">
-                    Hiring / Apply Now sa Bukidnon
+                    {language === 'english' ? 'Apply a Job in Bukidnon' : 'Apply a Job sa Bukidnon'}
                   </h2>
                   <p className="text-xs text-slate-600">
-                    Direct local shops in Bukidnon plus auto-synced openings from online job portals.
+                    {language === 'english'
+                      ? 'Browse local Bukidnon openings and auto-synced jobs from online portals.'
+                      : 'Pangita og trabaho sa Bukidnon — direkta sa mga tindahan ug online job portals.'}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <button
                     type="button"
-                    onClick={() => setShowPostJobModal(true)}
+                    onClick={() => setActiveTab('post-job')}
                     className="px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
-                    + Post a Job
+                    Hiring? Post a Job →
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setShowAdModal(true)}
-                    className="px-4 py-2.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
+                </div>
+              </div>
+
+              {/* Search & Town Filter for Job Seekers */}
+              <div className="bg-white rounded-3xl border border-stone-200/90 p-3.5 shadow-xs flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+                <div className="relative sm:w-56 shrink-0">
+                  <MapPin className="w-4 h-4 text-emerald-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    value={jobMunicipalityFilter}
+                    onChange={(e) => setJobMunicipalityFilter(e.target.value)}
+                    className="w-full pl-9 pr-8 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer"
                   >
-                    {t.postBusinessAd}
-                  </button>
+                    {BUKIDNON_MUNICIPALITIES.map((town) => (
+                      <option key={town} value={town}>
+                        {town === 'All Bukidnon' ? t.allLgus : town}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="relative flex-1">
+                  <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={jobSearchQuery}
+                    onChange={(e) => setJobSearchQuery(e.target.value)}
+                    placeholder="Search job title, company, cashier, driver, helper..."
+                    className="w-full pl-10 pr-9 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
+                  />
+                  {jobSearchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setJobSearchQuery('')}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 cursor-pointer"
+                    >
+                      <X className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </div>
 
@@ -4484,9 +4538,25 @@ export default function App() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {hiringPosts
                   .filter((job) => {
-                    if (jobSourceFilter === 'direct') return Boolean(job.contactPhone);
-                    if (jobSourceFilter === 'external') return Boolean(job.applyUrl && !job.contactPhone);
-                    return true;
+                    if (jobSourceFilter === 'direct' && !job.contactPhone) return false;
+                    if (jobSourceFilter === 'external' && !(job.applyUrl && !job.contactPhone)) {
+                      return false;
+                    }
+                    if (
+                      jobMunicipalityFilter !== 'All Bukidnon' &&
+                      job.municipality !== jobMunicipalityFilter
+                    ) {
+                      return false;
+                    }
+                    const q = jobSearchQuery.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      (job.title || '').toLowerCase().includes(q) ||
+                      (job.companyName || '').toLowerCase().includes(q) ||
+                      (job.description || '').toLowerCase().includes(q) ||
+                      (job.municipality || '').toLowerCase().includes(q) ||
+                      (job.barangay || '').toLowerCase().includes(q)
+                    );
                   })
                   .map((job) => {
                   const jobUrl = getJobShareUrl(job.id);
@@ -4623,6 +4693,248 @@ export default function App() {
                   );
                 })}
               </div>
+            </section>
+          )}
+
+          {/* ==================================================================
+              TAB 2B: POST A JOB (EMPLOYERS & BUSINESSES HIRING)
+             ================================================================== */}
+          {activeTab === 'post-job' && (
+            <section className="max-w-2xl mx-auto space-y-5">
+              <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div>
+                    <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full mb-1">
+                      100% Free Employer Posting
+                    </span>
+                    <h2 className="font-black text-lg text-slate-900">Post a Job Opening</h2>
+                    <p className="text-xs text-slate-500">
+                      Hiring staff, riders, helpers, or workers in Bukidnon? Post your job opening
+                      so applicants can call, text, or apply directly.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab('jobs')}
+                    className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
+                  >
+                    View Job Board →
+                  </button>
+                </div>
+
+                <form onSubmit={handlePublishJobPost} className="space-y-3 text-xs">
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                      Employment Type *
+                    </label>
+                    <select
+                      value={jobForm.jobType}
+                      onChange={(e) => setJobForm((p) => ({ ...p, jobType: e.target.value }))}
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                    >
+                      <option value="Full-Time">Full-Time</option>
+                      <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                      <option value="Pakyaw / Project">Pakyaw / Project</option>
+                    </select>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Job Title *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={jobForm.title}
+                        onChange={(e) => setJobForm((p) => ({ ...p, title: e.target.value }))}
+                        placeholder="e.g., Sales Clerk / Delivery Rider"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Shop / Business / Employer Name *
+                      </label>
+                      <input
+                        type="text"
+                        required
+                        value={jobForm.companyName}
+                        onChange={(e) =>
+                          setJobForm((p) => ({ ...p, companyName: e.target.value }))
+                        }
+                        placeholder="e.g., Quezon Agri-Vet Supply"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                      Job Description &amp; Requirements
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={jobForm.description}
+                      onChange={(e) => setJobForm((p) => ({ ...p, description: e.target.value }))}
+                      placeholder={t.jobDescPlaceholder}
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Salary / Pay Rate
+                      </label>
+                      <input
+                        type="text"
+                        value={jobForm.payRate}
+                        onChange={(e) => setJobForm((p) => ({ ...p, payRate: e.target.value }))}
+                        placeholder="e.g., ₱450 / adlaw"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Municipality / City *
+                      </label>
+                      <select
+                        value={jobForm.municipality}
+                        onChange={(e) =>
+                          setJobForm((p) => ({ ...p, municipality: e.target.value }))
+                        }
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                      >
+                        {BUKIDNON_MUNICIPALITIES.filter((m) => m !== 'All Bukidnon').map((m) => (
+                          <option key={m} value={m}>
+                            {m}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Barangay
+                      </label>
+                      <input
+                        type="text"
+                        value={jobForm.barangay}
+                        onChange={(e) => setJobForm((p) => ({ ...p, barangay: e.target.value }))}
+                        placeholder="e.g., Poblacion"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Contact Mobile # (Call / SMS) *
+                      </label>
+                      <input
+                        type="tel"
+                        value={jobForm.contactPhone}
+                        onChange={(e) =>
+                          setJobForm((p) => ({ ...p, contactPhone: e.target.value }))
+                        }
+                        placeholder="e.g., 0917-xxx-xxxx"
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                    </div>
+                    <div>
+                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                        Online Application Link (Optional)
+                      </label>
+                      <input
+                        type="url"
+                        value={jobForm.applyUrl}
+                        onChange={(e) => setJobForm((p) => ({ ...p, applyUrl: e.target.value }))}
+                        placeholder="https://..."
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className="block text-xs font-extrabold text-slate-700">
+                      {t.shopMapLabel}
+                    </label>
+                    <div className="flex flex-col sm:flex-row gap-2">
+                      <input
+                        type="text"
+                        value={jobForm.mapUrl}
+                        onChange={(e) => setJobForm((p) => ({ ...p, mapUrl: e.target.value }))}
+                        placeholder={t.shopMapPlaceholder}
+                        className="flex-1 px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                      />
+                      <button
+                        type="button"
+                        disabled={capturingGps}
+                        onClick={() =>
+                          handleCaptureGpsLocation((url) =>
+                            setJobForm((p) => ({ ...p, mapUrl: url }))
+                          )
+                        }
+                        className="inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-900 font-extrabold rounded-xl shrink-0 cursor-pointer disabled:opacity-50"
+                      >
+                        <LocateFixed className="w-3.5 h-3.5 text-emerald-700" />
+                        <span>{capturingGps ? 'Locating...' : t.useGpsBtn}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
+                  >
+                    Publish Job Opening Now
+                  </button>
+                </form>
+              </div>
+
+              {/* Manage Jobs Posted by the Signed-In Employer */}
+              {currentUser &&
+                hiringPosts.some(
+                  (j) =>
+                    (j.ownerEmail || '').toLowerCase() ===
+                    (currentUser.email || '').trim().toLowerCase()
+                ) && (
+                  <div className="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3">
+                    <h3 className="font-extrabold text-sm text-slate-900">Your Posted Jobs</h3>
+                    <div className="space-y-2">
+                      {hiringPosts
+                        .filter(
+                          (j) =>
+                            (j.ownerEmail || '').toLowerCase() ===
+                            (currentUser.email || '').trim().toLowerCase()
+                        )
+                        .map((job) => (
+                          <div
+                            key={job.id}
+                            className="flex items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
+                          >
+                            <div className="min-w-0">
+                              <p className="font-extrabold text-xs text-slate-900 truncate">
+                                {job.title}
+                              </p>
+                              <p className="text-[11px] text-slate-500">
+                                {job.companyName} • {job.payRate} • {job.municipality}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => setEditingJob({ ...job })}
+                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs font-extrabold text-slate-700 cursor-pointer shrink-0"
+                            >
+                              <Pencil className="w-3.5 h-3.5" />
+                              <span>Edit</span>
+                            </button>
+                          </div>
+                        ))}
+                    </div>
+                  </div>
+                )}
             </section>
           )}
 
@@ -7283,7 +7595,7 @@ export default function App() {
         {/* ====================================================================
             MOBILE-ONLY BOTTOM NAVIGATION BAR (HIDDEN ON DESKTOP lg+)
            ==================================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 z-30 flex items-center justify-around">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 px-1 py-1.5 z-30 flex items-center justify-around">
           {navItems.map((item) => {
             const IconComp = item.icon;
             const active = activeTab === item.id;
@@ -7292,19 +7604,21 @@ export default function App() {
                 key={item.id}
                 type="button"
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-col items-center justify-center py-1.5 px-3 rounded-xl transition-all cursor-pointer ${
+                className={`relative flex flex-col items-center justify-center py-1.5 px-1.5 rounded-xl transition-all cursor-pointer min-w-0 ${
                   active ? 'text-emerald-800 font-extrabold' : 'text-slate-500 font-semibold'
                 }`}
               >
                 <div className="relative">
-                  <IconComp className={`w-5 h-5 ${active ? 'text-emerald-700' : ''}`} />
+                  <IconComp className={`w-4 h-4 sm:w-5 sm:h-5 ${active ? 'text-emerald-700' : ''}`} />
                   {item.badge > 0 && (
                     <span className="absolute -top-1.5 -right-2 bg-amber-400 text-emerald-950 font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center">
                       {item.badge}
                     </span>
                   )}
                 </div>
-                <span className="text-[10px] mt-0.5">{item.label}</span>
+                <span className="text-[9.5px] sm:text-[10px] mt-0.5 truncate max-w-[68px]">
+                  {item.mobileLabel || item.label}
+                </span>
               </button>
             );
           })}
