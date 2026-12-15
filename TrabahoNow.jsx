@@ -3546,10 +3546,10 @@ export default function App() {
           SITE FOOTER (DESKTOP & MOBILE)
           ===================================================================== */}
       <footer className="bg-emerald-950 text-emerald-200 border-t border-emerald-900 px-4 py-5 mb-14 lg:mb-0">
-        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-          <p className="text-xs font-bold text-white">{t.footerText}</p>
-          <p className="text-[11px] text-emerald-300">
-            Quezon • Maramag • Valencia • Malaybalay • Bukidnon
+        <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center sm:items-start justify-between gap-3 text-center sm:text-left">
+          <p className="text-xs font-bold text-white shrink-0">{t.footerText}</p>
+          <p className="text-[11px] text-emerald-300 sm:max-w-2xl sm:text-right leading-relaxed">
+            {BUKIDNON_MUNICIPALITIES.join(' • ')}
           </p>
         </div>
       </footer>
