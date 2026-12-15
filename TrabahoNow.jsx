@@ -1387,7 +1387,7 @@ const INITIAL_LOCAL_ADS = [
     towns: 'Quezon & Maramag',
     promoCode: 'TRABAHO10',
     contact: '0917-550-2411',
-    planTier: '₱399 / Month',
+    planTier: '₱300 / Month',
     paymentRef: 'VERIFIED-PARTNER',
     approved: true,
     mapUrl: 'https://www.google.com/maps/search/?api=1&query=Poblacion+Quezon+Bukidnon'
@@ -5967,7 +5967,7 @@ export default function App() {
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                   >
                     <option value="₱150 / Week">₱150 / Week</option>
-                    <option value="₱399 / Month">₱399 / Month</option>
+                    <option value="₱300 / Month">₱300 / Month</option>
                   </select>
                 </div>
 
