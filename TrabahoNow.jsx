@@ -99,7 +99,7 @@ const mapDbRowToAd = (row) => ({
   towns: row.towns || 'Bukidnon',
   promoCode: row.promo_code || 'BUKIDNON',
   contact: row.contact || '',
-  planTier: row.plan_tier || '₱150 / Week',
+  planTier: row.plan_tier || '₱150 / 2 Weeks',
   paymentRef: row.payment_ref || '',
   approved: Boolean(row.approved),
   mapUrl: row.map_url || ''
@@ -1749,7 +1749,7 @@ export default function App() {
     towns: 'Quezon & Maramag',
     promoCode: '',
     contact: '',
-    planTier: '₱150 / Week',
+    planTier: '₱150 / 2 Weeks',
     paymentRef: '',
     mapUrl: ''
   });
@@ -2979,7 +2979,7 @@ export default function App() {
       towns: 'Quezon & Maramag',
       promoCode: '',
       contact: '',
-      planTier: '₱150 / Week',
+      planTier: '₱150 / 2 Weeks',
       paymentRef: '',
       mapUrl: ''
     });
@@ -3031,7 +3031,7 @@ export default function App() {
       towns: editingAdminAd.towns.trim() || 'Bukidnon',
       promoCode: editingAdminAd.promoCode.trim().toUpperCase() || 'BUKIDNON',
       contact: editingAdminAd.contact.trim(),
-      planTier: editingAdminAd.planTier.trim() || '₱150 / Week',
+      planTier: editingAdminAd.planTier.trim() || '₱150 / 2 Weeks',
       paymentRef: editingAdminAd.paymentRef.trim(),
       mapUrl: (editingAdminAd.mapUrl || '').trim()
     };
@@ -4101,7 +4101,7 @@ export default function App() {
                       Advertise Your Bukidnon Business Here
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      Promote your hardware, eatery, agri-vet, or shop promo across Bukidnon starting at ₱150/week.
+                      Promote your hardware, eatery, agri-vet, or shop promo across Bukidnon starting at ₱150 / 2 weeks.
                     </p>
                   </div>
                 )}
@@ -4365,7 +4365,7 @@ export default function App() {
                           Advertise Your Bukidnon Business Here
                         </p>
                         <p className="text-[11px] text-slate-600 leading-relaxed">
-                          Promote your hardware, eatery, agri-vet, or shop promo to local visitors across Bukidnon starting at ₱150/week.
+                          Promote your hardware, eatery, agri-vet, or shop promo to local visitors across Bukidnon starting at ₱150 / 2 weeks.
                         </p>
                       </div>
                     )}
@@ -5966,7 +5966,7 @@ export default function App() {
                     onChange={(e) => setAdForm((p) => ({ ...p, planTier: e.target.value }))}
                     className="w-full px-3 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
                   >
-                    <option value="₱150 / Week">₱150 / Week</option>
+                    <option value="₱150 / 2 Weeks">₱150 / 2 Weeks</option>
                     <option value="₱300 / Month">₱300 / Month</option>
                   </select>
                 </div>
