@@ -64,7 +64,7 @@ const OWNER_GCASH_NUMBER = '0995-779-1723';
 const APP_URL = 'https://trabaho-now.online';
 const APK_DOWNLOAD_URL = '/TrabahoNow.apk';
 const QR_IMAGE_URL =
-  'https://api.qrserver.com/v1/create-qr-code/?size=300x300&color=022c22&bgcolor=ffffff&data=https%3A%2F%2Ftrabaho-now.online';
+  'https://api.qrserver.com/v1/create-qr-code/?size=450x450&color=022c22&bgcolor=ffffff&data=https%3A%2F%2Ftrabaho-now.online';
 
 const REVIEWS_PER_PAGE = 5;
 
@@ -248,7 +248,7 @@ const TRANSLATIONS = {
     account: 'Account',
     allLgus: 'Tibuok Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
-    allTrades: 'All Trades',
+    allTrades: 'All Categories',
     searchPlaceholder: 'Pangita og ngalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Karon',
@@ -347,7 +347,7 @@ const TRANSLATIONS = {
     account: 'Account',
     allLgus: 'Bilog nga Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
-    allTrades: 'All Trades',
+    allTrades: 'All Categories',
     searchPlaceholder: 'Pangita sang ngalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Subong',
@@ -446,7 +446,7 @@ const TRANSLATIONS = {
     account: 'Account',
     allLgus: 'Langon a Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
-    allTrades: 'All Trades',
+    allTrades: 'All Categories',
     searchPlaceholder: 'Panganakan so ngaran, aircon, tubo...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Imanto',
@@ -545,7 +545,7 @@ const TRANSLATIONS = {
     account: 'Account',
     allLgus: 'Buong Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
-    allTrades: 'All Trades',
+    allTrades: 'All Categories',
     searchPlaceholder: 'Maghanap ng pangalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Ngayon',
@@ -644,7 +644,7 @@ const TRANSLATIONS = {
     account: 'Account',
     allLgus: 'All Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
-    allTrades: 'All Trades',
+    allTrades: 'All Categories',
     searchPlaceholder: 'Search name, aircon, plumbing, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Now',
@@ -1118,7 +1118,7 @@ const BUKIDNON_MUNICIPALITIES = [
 ];
 
 const SERVICE_CATEGORIES = [
-  { id: 'All Trades', label: 'All Trades', icon: Wrench },
+  { id: 'All Trades', label: 'All Categories', icon: Wrench },
   { id: 'Aircon & Ref', label: 'Aircon & Ref', icon: Snowflake },
   { id: 'Electrical & Solar', label: 'Electrical & Solar', icon: Zap },
   { id: 'Plumbing & Water', label: 'Plumbing & Water', icon: Droplets },
@@ -3601,237 +3601,155 @@ export default function App() {
     }
   };
 
-  const handleDownloadShortBondFlyer = async () => {
+  const handleDownloadShortBondFlyer = () => {
     try {
-      const drawWrappedText = (ctx, text, x, y, maxWidth, lineHeight) => {
-        const words = String(text || '').split(/\s+/).filter(Boolean);
-        let line = '';
-        let currentY = y;
-        for (let i = 0; i < words.length; i += 1) {
-          const testLine = line ? `${line} ${words[i]}` : words[i];
-          if (ctx.measureText(testLine).width > maxWidth && line) {
-            ctx.fillText(line, x, currentY);
-            line = words[i];
-            currentY += lineHeight;
-          } else {
-            line = testLine;
-          }
-        }
-        if (line) {
-          ctx.fillText(line, x, currentY);
-          currentY += lineHeight;
-        }
-        return currentY;
-      };
-
       const canvas = document.createElement('canvas');
-      canvas.width = 850;
-      canvas.height = 1100;
+      canvas.width = 1200;
+      canvas.height = 1550;
       const ctx = canvas.getContext('2d');
       if (!ctx) {
         triggerToast('Gamita ang Print Flyer button aron ma-save as PDF/PNG.');
         return;
       }
 
+      // Background
       ctx.fillStyle = '#FFFDF7';
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
+      // Outer Border
       ctx.strokeStyle = '#064e3b';
       ctx.lineWidth = 10;
       ctx.strokeRect(24, 24, canvas.width - 48, canvas.height - 48);
 
-      ctx.strokeStyle = '#fbbf24';
-      ctx.lineWidth = 3;
-      ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
-
+      // Header Banner
       ctx.fillStyle = '#022c22';
-      ctx.fillRect(42, 42, canvas.width - 84, 210);
+      ctx.fillRect(48, 48, canvas.width - 96, 230);
 
+      // Gold Accent Bar
       ctx.fillStyle = '#fbbf24';
-      ctx.fillRect(42, 244, canvas.width - 84, 8);
+      ctx.fillRect(48, 266, canvas.width - 96, 12);
 
-      ctx.save();
-      ctx.beginPath();
-      ctx.arc(124, 146, 46, 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFDF7';
-      ctx.fill();
-      ctx.lineWidth = 4;
-      ctx.strokeStyle = '#fbbf24';
-      ctx.stroke();
-      ctx.fillStyle = '#022c22';
-      ctx.font = '900 30px sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('TN', 124, 147);
-      ctx.restore();
-
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'alphabetic';
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 18px sans-serif';
-      ctx.fillText('BUKIDNON MICRO-JOBS & LOCAL PROS DIRECTORY', canvas.width / 2 + 34, 88);
-
-      ctx.font = '900 62px sans-serif';
-      const brandPrefix = 'Trabaho';
-      const brandSuffix = 'Now';
-      const prefixW = ctx.measureText(brandPrefix).width;
-      const suffixW = ctx.measureText(brandSuffix).width;
-      const startX = canvas.width / 2 + 34 - (prefixW + suffixW) / 2;
-      ctx.textAlign = 'left';
+      // Brand Title
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(brandPrefix, startX, 162);
+      ctx.font = '900 72px sans-serif';
+      ctx.fillText('Trabaho', 92, 155);
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(brandSuffix, startX + prefixW, 162);
+      ctx.fillText('Now', 392, 155);
 
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#d1fae5';
-      ctx.font = '700 20px sans-serif';
-      ctx.fillText(
-        'Paspas • Kasaligan • Duol sa Imong Barangay sa Bukidnon',
-        canvas.width / 2 + 34,
-        208
-      );
+      ctx.fillStyle = '#a7f3d0';
+      ctx.font = '800 28px sans-serif';
+      ctx.fillText('BUKIDNON MICRO-JOBS & LOCAL PROS DIRECTORY', 92, 205);
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText('Paspas • Kasaligan • Duol sa Imong Barangay sa Bukidnon', 92, 242);
 
+      // Main Headline
       ctx.fillStyle = '#064e3b';
-      ctx.font = '900 32px sans-serif';
-      ctx.fillText('NANGITA OG TRABAHO O TRABAHANTE?', canvas.width / 2, 306);
+      ctx.font = '900 44px sans-serif';
+      ctx.fillText('NANGITA OG TRABAHO O TRABAHANTE?', 92, 355);
 
-      ctx.fillStyle = '#475569';
-      ctx.font = '600 19px sans-serif';
+      ctx.fillStyle = '#334155';
+      ctx.font = '600 26px sans-serif';
       ctx.fillText(
         'Aircon • Electrical & Solar • Plumbing • Auto/Motor • Welding • Appliances',
-        canvas.width / 2,
-        342
+        92,
+        402
       );
 
+      // Customer & Worker Bullet Boxes
       ctx.fillStyle = '#ecfdf5';
-      ctx.strokeStyle = '#a7f3d0';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(66, 374, 404, 226, 20);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(92, 445, 580, 360);
+      ctx.strokeStyle = '#6ee7b7';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(92, 445, 580, 360);
 
-      ctx.textAlign = 'left';
       ctx.fillStyle = '#064e3b';
-      ctx.font = '900 20px sans-serif';
-      ctx.fillText('PARA SA MGA KUSTOMER', 88, 410);
-
+      ctx.font = '900 28px sans-serif';
+      ctx.fillText('PARA SA MGA KUSTOMER:', 118, 495);
       ctx.fillStyle = '#1e293b';
-      ctx.font = '600 16.5px sans-serif';
-      let kY = 442;
-      kY = drawWrappedText(ctx, '✓ Pangita og duol nga Pro sa inyong lungsod', 88, kY, 362, 23);
-      kY = drawWrappedText(ctx, '✓ Klaro nga starting rate & Verified ID', 88, kY, 362, 23);
-      kY = drawWrappedText(ctx, '✓ Book online o direkta Call / SMS', 88, kY, 362, 23);
-      drawWrappedText(ctx, '✓ 100% LIBRE — walay booking fee', 88, kY, 362, 23);
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText('✓ Pangita og duol nga Pro sa inyong lungsod', 118, 545);
+      ctx.fillText('✓ Klaro nga starting rate & Verified ID', 118, 592);
+      ctx.fillText('✓ Book online o direkta Call / SMS', 118, 639);
+      ctx.fillText('✓ 100% LIBRE — walay booking fee', 118, 686);
 
       ctx.fillStyle = '#fffbeb';
-      ctx.strokeStyle = '#fde68a';
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(66, 618, 404, 236, 20);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillRect(92, 835, 580, 340);
+      ctx.strokeStyle = '#fcd34d';
+      ctx.strokeRect(92, 835, 580, 340);
 
       ctx.fillStyle = '#78350f';
-      ctx.font = '900 20px sans-serif';
-      ctx.fillText('PARA SA PROS & NEGOSYO', 88, 654);
-
+      ctx.font = '900 28px sans-serif';
+      ctx.fillText('PARA SA PROS & NEGOSYO:', 118, 885);
       ctx.fillStyle = '#1e293b';
-      ctx.font = '600 16.5px sans-serif';
-      let pY = 686;
-      pY = drawWrappedText(ctx, '✓ I-lista imong serbisyo sulod sa 2 minutos', 88, pY, 362, 23);
-      pY = drawWrappedText(
-        ctx,
-        '✓ Makit-an sa Quezon, Maramag, Valencia, Malaybalay, Don Carlos & tibuok Bukidnon',
-        88,
-        pY,
-        362,
-        23
-      );
-      drawWrappedText(ctx, '✓ I-promote imong tindahan o local promo', 88, pY, 362, 23);
+      ctx.font = '600 24px sans-serif';
+      ctx.fillText('✓ I-lista imong serbisyo sulod sa 2 minutos', 118, 935);
+      ctx.fillText('✓ Makit-an sa Quezon, Maramag, Valencia', 118, 982);
+      ctx.fillText('  & tibuok Bukidnon', 118, 1018);
+      ctx.fillText('✓ I-promote imong tindahan o promo', 118, 1068);
 
+      // Right QR Box
       ctx.fillStyle = '#ffffff';
+      ctx.fillRect(705, 445, 405, 730);
       ctx.strokeStyle = '#064e3b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(492, 374, 292, 480, 24);
-      ctx.fill();
-      ctx.stroke();
+      ctx.lineWidth = 4;
+      ctx.strokeRect(705, 445, 405, 730);
 
-      const qrCenterX = 638;
-      ctx.textAlign = 'center';
       ctx.fillStyle = '#064e3b';
-      ctx.font = '900 20px sans-serif';
-      ctx.fillText('I-SCAN DIRI', qrCenterX, 412);
+      ctx.font = '900 28px sans-serif';
+      ctx.fillText('I-SCAN DIRI', 822, 502);
 
       const qrImg = new Image();
       qrImg.crossOrigin = 'anonymous';
-      await new Promise((resolve) => {
-        qrImg.onload = () => resolve();
-        qrImg.onerror = () => resolve();
-        qrImg.src = QR_IMAGE_URL;
-      });
+      qrImg.onload = () => {
+        ctx.drawImage(qrImg, 742, 530, 330, 330);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = '800 24px sans-serif';
+        ctx.fillText('Gamita ang Phone Camera', 758, 910);
 
-      if (qrImg.complete && qrImg.naturalWidth > 0) {
-        ctx.drawImage(qrImg, qrCenterX - 108, 430, 216, 216);
-      } else {
-        ctx.fillStyle = '#f1f5f9';
-        ctx.fillRect(qrCenterX - 108, 430, 216, 216);
-        ctx.fillStyle = '#064e3b';
-        ctx.font = '800 17px sans-serif';
-        ctx.fillText('QR: trabaho-now.online', qrCenterX, 540);
-      }
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(735, 945, 345, 64);
+        ctx.fillStyle = '#022c22';
+        ctx.font = '900 28px sans-serif';
+        ctx.fillText('trabaho-now.online', 775, 987);
 
-      ctx.fillStyle = '#0f172a';
-      ctx.font = '800 16px sans-serif';
-      ctx.fillText('Gamita ang Phone Camera', qrCenterX, 682);
-      ctx.fillStyle = '#475569';
-      ctx.font = '600 14px sans-serif';
-      ctx.fillText('pwede ma-Install sa Home Screen', qrCenterX, 708);
+        ctx.fillStyle = '#475569';
+        ctx.font = '600 20px sans-serif';
+        ctx.fillText('Pwede ma-install sa Android & iPhone', 742, 1055);
 
-      ctx.fillStyle = '#fbbf24';
-      ctx.beginPath();
-      ctx.roundRect(qrCenterX - 122, 742, 244, 52, 14);
-      ctx.fill();
+        // Footer Bar
+        ctx.fillStyle = '#022c22';
+        ctx.fillRect(48, 1230, canvas.width - 96, 248);
+        ctx.fillStyle = '#fbbf24';
+        ctx.font = '900 30px sans-serif';
+        ctx.fillText(
+          'SHORT BOND PAPER (8.5" × 11") • IPAPILIT SA BARANGAY & TINDAHAN',
+          105,
+          1305
+        );
+        ctx.fillStyle = '#d1fae5';
+        ctx.font = '600 24px sans-serif';
+        ctx.fillText(
+          'Available sa: Bisaya • Ilonggo • Maranaw • Tagalog • English',
+          105,
+          1360
+        );
+        ctx.fillText(
+          `Business Ads & Inquiries: ${OWNER_GCASH_NUMBER} (GCash)`,
+          105,
+          1410
+        );
 
-      ctx.fillStyle = '#022c22';
-      ctx.font = '900 17px sans-serif';
-      ctx.fillText('trabaho-now.online', qrCenterX, 774);
-
-      ctx.fillStyle = '#022c22';
-      ctx.fillRect(42, 882, canvas.width - 84, 174);
-
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = '900 19px sans-serif';
-      ctx.fillText(
-        'I-PRINT SA SHORT BOND PAPER (8.5" x 11") • IPAPILIT SA BARANGAY & TINDAHAN',
-        canvas.width / 2,
-        930
-      );
-
-      ctx.fillStyle = '#ecfdf5';
-      ctx.font = '600 18px sans-serif';
-      ctx.fillText(
-        'Bisaya • Ilonggo • Maranaw • Tagalog • English',
-        canvas.width / 2,
-        972
-      );
-
-      ctx.fillStyle = '#a7f3d0';
-      ctx.font = '700 15.5px sans-serif';
-      ctx.fillText(
-        'Website: https://trabaho-now.online  |  Ad & Partner Inquiries: GCash 0995-779-1723',
-        canvas.width / 2,
-        1018
-      );
-
-      const dataUrl = canvas.toDataURL('image/png');
-      const link = document.createElement('a');
-      link.download = 'TrabahoNow-Bukidnon-ShortBond-Flyer.png';
-      link.href = dataUrl;
-      link.click();
-      triggerToast('Na-download na ang Short Bond Flyer (PNG)!');
+        const dataUrl = canvas.toDataURL('image/png');
+        const link = document.createElement('a');
+        link.download = 'TrabahoNow-Bukidnon-ShortBond-Flyer.png';
+        link.href = dataUrl;
+        link.click();
+        triggerToast('Na-download na ang Short Bond Flyer (PNG)!');
+      };
+      qrImg.onerror = () => {
+        triggerToast('Gamita ang Print Flyer button aron ma-print o ma-save.');
+      };
+      qrImg.src = QR_IMAGE_URL;
     } catch {
       triggerToast('Gamita ang Print Flyer button aron ma-print o ma-save.');
     }
@@ -3922,16 +3840,18 @@ export default function App() {
           font-size: calc(1.125rem * var(--content-scale, 1)) !important;
           line-height: 1.45 !important;
         }
+        @page {
+          size: letter portrait;
+          margin: 0.35in;
+        }
         @media print {
           body * { visibility: hidden; }
           #short-bond-flyer-print, #short-bond-flyer-print * { visibility: visible; }
           #short-bond-flyer-print {
             position: fixed;
             inset: 0;
-            width: 8.5in;
-            height: 11in;
+            width: 7.8in;
             margin: 0 auto;
-            padding: 0.35in;
             background: #FFFDF7 !important;
             -webkit-print-color-adjust: exact;
             print-color-adjust: exact;
@@ -4323,8 +4243,26 @@ export default function App() {
                   )}
                 </div>
 
-                {/* Category Filter Pills */}
-                <div className="flex items-center gap-2 overflow-x-auto pb-0.5">
+                {/* Mobile Category Dropdown */}
+                <div className="relative sm:hidden">
+                  <Wrench className="w-4 h-4 text-emerald-700 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <select
+                    value={selectedCategory}
+                    onChange={(e) => setSelectedCategory(e.target.value)}
+                    aria-label={t.allTrades}
+                    className="w-full appearance-none pl-9 pr-9 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs font-extrabold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-600/30 cursor-pointer"
+                  >
+                    {SERVICE_CATEGORIES.map((cat) => (
+                      <option key={cat.id} value={cat.id}>
+                        {cat.id === 'All Trades' ? t.allTrades : cat.label}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-4 h-4 text-slate-500 absolute right-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+                </div>
+
+                {/* Desktop & Tablet Category Filter Pills */}
+                <div className="hidden sm:flex items-center gap-2 overflow-x-auto pb-0.5">
                   {SERVICE_CATEGORIES.map((cat) => {
                     const IconComp = cat.icon;
                     const active = selectedCategory === cat.id;
@@ -4342,7 +4280,7 @@ export default function App() {
                         <IconComp
                           className={`w-3.5 h-3.5 ${active ? 'text-amber-400' : 'text-slate-500'}`}
                         />
-                        <span>{cat.label}</span>
+                        <span>{cat.id === 'All Trades' ? t.allTrades : cat.label}</span>
                       </button>
                     );
                   })}
@@ -6608,7 +6546,7 @@ export default function App() {
            ==================================================================== */}
         {showQrModal && (
           <div className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="bg-white w-full max-w-2xl rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div className="bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto">
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <h3 className="font-black text-base text-slate-900">
@@ -6668,46 +6606,49 @@ export default function App() {
                   </button>
                 </div>
               ) : (
-                <div className="space-y-4">
+                <div className="space-y-3">
                   <div
                     id="short-bond-flyer-print"
-                    className="bg-[#FFFDF7] border-4 border-emerald-950 rounded-2xl p-4 sm:p-5 space-y-4 shadow-sm"
+                    className="bg-[#FFFDF7] border-4 border-emerald-950 rounded-2xl p-4 space-y-3 shadow-xs"
                   >
-                    <div className="bg-emerald-950 text-white rounded-xl p-4 border-b-4 border-amber-400 flex items-center gap-3">
-                      <TrabahoNowLogo className="w-12 h-12 shrink-0" />
+                    {/* Header */}
+                    <div className="bg-emerald-950 text-white rounded-xl p-3.5 border-b-4 border-amber-400 flex items-center gap-3">
+                      <TrabahoNowLogo className="w-11 h-11 shrink-0" />
                       <div>
-                        <p className="text-[10px] font-black tracking-wider uppercase text-amber-400">
+                        <p className="text-[9px] font-black tracking-wider uppercase text-amber-400">
                           Bukidnon Micro-Jobs &amp; Local Pros Directory
                         </p>
-                        <h4 className="font-black text-2xl leading-none mt-0.5">
+                        <h4 className="font-black text-xl leading-none mt-0.5">
                           Trabaho<span className="text-amber-400">Now</span>
                         </h4>
-                        <p className="text-[11px] text-emerald-200 mt-1">
+                        <p className="text-[10px] text-emerald-200 mt-0.5">
                           Paspas • Kasaligan • Duol sa Imong Barangay sa Bukidnon
                         </p>
                       </div>
                     </div>
 
-                    <div className="text-center space-y-1">
-                      <h5 className="font-black text-base text-emerald-950">
+                    {/* Headline */}
+                    <div className="text-center">
+                      <h5 className="font-black text-sm text-emerald-950">
                         NANGITA OG TRABAHO O TRABAHANTE?
                       </h5>
-                      <p className="text-[11px] font-semibold text-slate-600">
+                      <p className="text-[10px] font-semibold text-slate-600">
                         Aircon • Electrical &amp; Solar • Plumbing • Auto/Motor • Welding •
                         Appliances
                       </p>
                     </div>
 
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-stretch">
-                      <div className="space-y-2.5">
-                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs space-y-1">
+                    {/* Two Columns: Info + QR */}
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch">
+                      <div className="sm:col-span-7 space-y-2">
+                        <div className="bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 text-[11px] space-y-1">
                           <p className="font-black text-emerald-950">PARA SA MGA KUSTOMER</p>
                           <p>✓ Pangita og duol nga Pro sa inyong lungsod</p>
                           <p>✓ Klaro nga starting rate &amp; Verified ID</p>
                           <p>✓ Book online o direkta Call / SMS</p>
                           <p>✓ 100% LIBRE — walay booking fee</p>
                         </div>
-                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-3 text-xs space-y-1">
+                        <div className="bg-amber-50 border border-amber-200 rounded-xl p-2.5 text-[11px] space-y-1">
                           <p className="font-black text-amber-950">PARA SA PROS &amp; NEGOSYO</p>
                           <p>✓ I-lista imong serbisyo sulod sa 2 minutos</p>
                           <p>✓ Makit-an sa Quezon, Maramag, Valencia &amp; tibuok Bukidnon</p>
@@ -6715,27 +6656,29 @@ export default function App() {
                         </div>
                       </div>
 
-                      <div className="bg-white border-2 border-emerald-900 rounded-2xl p-3 flex flex-col items-center justify-center text-center space-y-2">
-                        <p className="text-xs font-black text-emerald-950 uppercase tracking-wider">
+                      <div className="sm:col-span-5 bg-white border-2 border-emerald-900 rounded-2xl p-3 flex flex-col items-center justify-center text-center space-y-1.5">
+                        <p className="text-[10px] font-black text-emerald-950 uppercase">
                           I-SCAN DIRI
                         </p>
                         <img
                           src={QR_IMAGE_URL}
                           alt="Scan TrabahoNow QR"
-                          className="w-36 h-36 mx-auto"
+                          className="w-32 h-32 mx-auto"
                         />
-                        <p className="text-[11px] font-bold text-slate-700">
+                        <p className="text-[10px] font-bold text-slate-700">
                           Gamita ang Phone Camera
                         </p>
-                        <span className="bg-amber-400 text-emerald-950 font-black text-xs px-3 py-1 rounded-lg">
+                        <span className="bg-amber-400 text-emerald-950 font-black text-[11px] px-2.5 py-0.5 rounded-lg">
                           trabaho-now.online
                         </span>
                       </div>
                     </div>
 
-                    <div className="bg-emerald-950 text-center text-white rounded-xl p-3 space-y-0.5">
-                      <p className="text-[11px] font-black text-amber-400">
-                        SHORT BOND PAPER (8.5&quot; × 11&quot;) • IPAPILIT SA BARANGAY &amp; TINDAHAN
+                    {/* Footer */}
+                    <div className="bg-emerald-950 text-center text-white rounded-xl p-2.5 space-y-0.5">
+                      <p className="text-[10px] font-black text-amber-400 uppercase">
+                        Short Bond Paper (8.5&quot; × 11&quot;) • Ipapilit sa Barangay &amp;
+                        Tindahan
                       </p>
                       <p className="text-[10px] text-emerald-200">
                         Bisaya • Ilonggo • Maranaw • Tagalog • English | GCash Ads:{' '}
