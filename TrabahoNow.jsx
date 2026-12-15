@@ -5844,6 +5844,20 @@ export default function App() {
         </main>
 
         {/* ====================================================================
+            SITE FOOTER
+           ==================================================================== */}
+        <footer className="bg-emerald-950 text-emerald-200 border-t border-emerald-900 mt-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
+            <p className="text-xs font-semibold text-emerald-100">
+              &copy; 2026 TrabahoNow&reg; &mdash; A marketplace for job seekers and employers.
+            </p>
+            <p className="text-[11px] text-emerald-300/80 font-medium">
+              Bukidnon, Philippines &bull; trabaho-now.online
+            </p>
+          </div>
+        </footer>
+
+        {/* ====================================================================
             MODAL: WORKER PROFILE DETAILS + UNIQUE SHARE LINK + PAGINATED REVIEWS
            ==================================================================== */}
         {profileTech && (
