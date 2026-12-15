@@ -50,7 +50,8 @@ import {
   Database,
   Navigation,
   LocateFixed,
-  ExternalLink
+  ExternalLink,
+  Menu
 } from 'lucide-react';
 
 // ============================================================================
@@ -90,6 +91,7 @@ const PROS_SEED_V2_KEY = 'trabahonow_pros_seeded_v2';
 const BOOKINGS_STORAGE_KEY = 'trabahonow_bookings_v1';
 const JOBS_STORAGE_KEY = 'trabahonow_hiring_posts_v1';
 const FONT_SCALE_STORAGE_KEY = 'trabahonow_font_scale_v1';
+const LANGUAGE_STORAGE_KEY = 'trabahonow_language_v1';
 const FONT_SCALE_STEPS = [0.85, 0.92, 1, 1.12, 1.25, 1.38];
 
 const mapDbRowToAd = (row) => ({
@@ -240,12 +242,13 @@ const buildDirectionsUrl = (mapUrl) => {
 
 const TRANSLATIONS = {
   bisaya: {
-    subtitle: 'Paspas • Kasaligan • Trabaho & Serbisyo',
+    subtitle: 'TRABAHO UG SERBISYO',
     langLabel: 'Language',
-    login: 'Login',
+    login: 'Login/Join',
     account: 'Account',
     allLgus: 'Tibuok Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
+    allTrades: 'All Trades',
     searchPlaceholder: 'Pangita og ngalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Karon',
@@ -258,13 +261,45 @@ const TRANSLATIONS = {
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
-    showingProsPrefix: 'Showing',
-    showingProsSuffix: 'Pros sa Bukidnon',
+    showingProsPrefix: 'Nagpakita og',
+    showingProsSuffix: 'ka Pros sa Bukidnon',
+    resetFilters: 'I-reset ang filter',
     localPartnersTitle: 'Local Partners sa Bukidnon',
+    emptyAdTitle: 'I-advertise Imong Negosyo sa Bukidnon Diri',
+    emptyAdDesc:
+      'I-promote imong hardware, carenderia, agri-vet, o tindahan sa tibuok Bukidnon sugod sa ₱150 / 2 ka semana.',
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista imong serbisyo sa TrabahoNow sulod sa 2 minutos',
     workerCtaDesc:
       'Direkta makontak sa mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & tibuok Bukidnon.',
+    applyJobTitle: 'Apply a Job sa Bukidnon',
+    applyJobSubtitle:
+      'Pangita og trabaho sa Bukidnon — direkta sa mga tindahan ug online job portals.',
+    hiringCtaBtn: 'Nangita og Tao? Post a Job →',
+    jobSearchPlaceholder: 'Pangita og job title, tindahan, cashier, driver, helper...',
+    callEmployer: 'Tawagi',
+    smsApply: 'SMS Apply',
+    applyOnline: 'Apply Online',
+    postJobBadge: '100% Libre nga Job Posting',
+    postJobTitle: 'Mag-post og Job Opening',
+    postJobSubtitle:
+      'Nangita og staff, rider, helper, o trabahante sa Bukidnon? I-post imong bakante aron direkta makontak sa mga aplikante.',
+    viewJobBoard: 'Tan-awa ang Jobs →',
+    publishJobBtn: 'I-publish ang Job Opening Karon',
+    myBookingsTitle: 'Akong mga Booking',
+    myBookingsSubtitle:
+      'Tan-awa imong naka-schedule nga serbisyo ug paghatag og review human sa trabaho.',
+    markCompleted: 'Markahan nga Human Na',
+    rateReviewBtn: 'I-rate & Paghatag og Review',
+    signInFirstBadge: 'Lakang 1 sa 2 • Kinahanglan og Account',
+    signInFirstTitle: 'Pag-login Una Aron Maghimo og Profile',
+    signInFirstDesc:
+      'Paghimo og libre nga account o pag-login una aron ma-save imong profile—pwede nimo ilisan ang Available / Busy ug i-edit imong rate bisan kanus-a.',
+    createFreeAccount: 'Paghimo og Libre nga Account',
+    buildProfileTitle: 'Maghimo og Imong Profile (2 Minutos)',
+    buildProfileSubtitle:
+      'I-lista imong serbisyo apil imong photo, starting rate, availability, ug mga lungsod nga maserbisyohan sa Bukidnon.',
+    publishProfileBtn: 'I-publish Imong Profile Karon',
     bookModalTitle: 'Book',
     bookNamePlaceholder: 'Imong Pangalan *',
     bookPhonePlaceholder: 'Mobile Number *',
@@ -306,12 +341,13 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   ilonggo: {
-    subtitle: 'Dasig • Masaligan • Ubra & Serbisyo',
+    subtitle: 'UBRA KAG SERBISYO',
     langLabel: 'Language',
-    login: 'Login',
+    login: 'Login/Join',
     account: 'Account',
     allLgus: 'Bilog nga Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
+    allTrades: 'All Trades',
     searchPlaceholder: 'Pangita sang ngalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Subong',
@@ -324,13 +360,45 @@ const TRANSLATIONS = {
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
-    showingProsPrefix: 'Showing',
-    showingProsSuffix: 'Pros sa Bukidnon',
+    showingProsPrefix: 'Nagapakita sang',
+    showingProsSuffix: 'ka Pros sa Bukidnon',
+    resetFilters: 'I-reset ang filter',
     localPartnersTitle: 'Local Partners sa Bukidnon',
+    emptyAdTitle: 'I-advertise ang Imo Negosyo sa Bukidnon Diri',
+    emptyAdDesc:
+      'I-promote ang imo hardware, kalan-an, agri-vet, ukon tindahan sa bilog nga Bukidnon sugod sa ₱150 / 2 ka semana.',
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista ang imo serbisyo sa TrabahoNow sa sulod sang 2 minutos',
     workerCtaDesc:
       'Direkta makontak sang mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & bilog nga Bukidnon.',
+    applyJobTitle: 'Apply a Job sa Bukidnon',
+    applyJobSubtitle:
+      'Pangita sang ubra sa Bukidnon — direkta sa mga tindahan kag online job portals.',
+    hiringCtaBtn: 'Nagapangita sang Tawo? Post a Job →',
+    jobSearchPlaceholder: 'Pangita sang job title, tindahan, cashier, driver, helper...',
+    callEmployer: 'Tawga',
+    smsApply: 'SMS Apply',
+    applyOnline: 'Apply Online',
+    postJobBadge: '100% Libre nga Job Posting',
+    postJobTitle: 'Mag-post sang Job Opening',
+    postJobSubtitle:
+      'Nagapangita sang staff, rider, helper, ukon trabahante sa Bukidnon? I-post ang imo bakante para direkta makontak sang mga aplikante.',
+    viewJobBoard: 'Tan-awa ang Jobs →',
+    publishJobBtn: 'I-publish ang Job Opening Subong',
+    myBookingsTitle: 'Akon mga Booking',
+    myBookingsSubtitle:
+      'Tan-awa ang imo naka-schedule nga serbisyo kag maghatag sang review pagkatapos sang ubra.',
+    markCompleted: 'Markahan nga Tapos Na',
+    rateReviewBtn: 'I-rate & Maghatag sang Review',
+    signInFirstBadge: 'Tikang 1 sa 2 • Kinahanglan sang Account',
+    signInFirstTitle: 'Mag-login Anay Para Maghimo sang Profile',
+    signInFirstDesc:
+      'Maghimo sang libre nga account ukon mag-login anay para ma-save ang imo profile kag ma-edit ang imo rate bisan san-o.',
+    createFreeAccount: 'Maghimo sang Libre nga Account',
+    buildProfileTitle: 'Maghimo sang Imo Profile (2 Minutos)',
+    buildProfileSubtitle:
+      'I-lista ang imo serbisyo upod ang imo photo, starting rate, availability, kag mga banwa sa Bukidnon.',
+    publishProfileBtn: 'I-publish ang Imo Profile Subong',
     bookModalTitle: 'Book',
     bookNamePlaceholder: 'Imo Ngalan *',
     bookPhonePlaceholder: 'Mobile Number *',
@@ -372,12 +440,13 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   maranao: {
-    subtitle: 'Magaan • Kasarigan • Galbek & Serbisyo',
+    subtitle: 'GALBEK AGO SERBISYO',
     langLabel: 'Language',
-    login: 'Login',
+    login: 'Login/Join',
     account: 'Account',
     allLgus: 'Langon a Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
+    allTrades: 'All Trades',
     searchPlaceholder: 'Panganakan so ngaran, aircon, tubo...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Imanto',
@@ -390,13 +459,45 @@ const TRANSLATIONS = {
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
-    showingProsPrefix: 'Showing',
-    showingProsSuffix: 'Pros sa Bukidnon',
+    showingProsPrefix: 'Paka-ilay so',
+    showingProsSuffix: 'a Pros sa Bukidnon',
+    resetFilters: 'I-reset so filter',
     localPartnersTitle: 'Local Partners sa Bukidnon',
+    emptyAdTitle: 'I-advertise So Negosyo Ka sa Bukidnon Sii',
+    emptyAdDesc:
+      'I-promote so hardware, carenderia, agri-vet, o tindahan ka sa langon a Bukidnon poon sa ₱150 / 2 ka semana.',
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista so serbisyo ka ko TrabahoNow ko 2 minutos',
     workerCtaDesc:
       'Makontak o mga kustomer sa Quezon, Maramag, Valencia, Malaybalay & langon a Bukidnon.',
+    applyJobTitle: 'Apply a Job sa Bukidnon',
+    applyJobSubtitle:
+      'Panganak sa galbek sa Bukidnon — direkta ko mga tindahan ago online job portals.',
+    hiringCtaBtn: 'Panganak sa Tao? Post a Job →',
+    jobSearchPlaceholder: 'Panganak sa job title, tindahan, cashier, driver, helper...',
+    callEmployer: 'Tawagi',
+    smsApply: 'SMS Apply',
+    applyOnline: 'Apply Online',
+    postJobBadge: '100% Libre a Job Posting',
+    postJobTitle: 'Mag-post sa Job Opening',
+    postJobSubtitle:
+      'Panganak sa staff, rider, helper, o magagalbek sa Bukidnon? I-post so bakante ka para makontak o mga aplikante.',
+    viewJobBoard: 'Ilay so Jobs →',
+    publishJobBtn: 'I-publish so Job Opening Imanto',
+    myBookingsTitle: 'Mga Booking Aken',
+    myBookingsSubtitle:
+      'Ilay so naka-schedule a serbisyo ka ago pag-review oriyan o galbek.',
+    markCompleted: 'Markahan a Miyapasad',
+    rateReviewBtn: 'I-rate & Isorat so Review',
+    signInFirstBadge: 'Lakang 1 ko 2 • Kailangan so Account',
+    signInFirstTitle: 'Pag-login Mona Para Makambaal sa Profile',
+    signInFirstDesc:
+      'Mbaal sa libre a account o pag-login mona para ma-save so profile ka ago ma-edit so arga ka apiya antonaa oras.',
+    createFreeAccount: 'Mbaal sa Libre a Account',
+    buildProfileTitle: 'Mbaal sa Profile Ka (2 Minutos)',
+    buildProfileSubtitle:
+      'I-lista so serbisyo ka ago photo, starting rate, availability, ago mga inged sa Bukidnon.',
+    publishProfileBtn: 'I-publish so Profile Ka Imanto',
     bookModalTitle: 'Book',
     bookNamePlaceholder: 'Ngaran Ka *',
     bookPhonePlaceholder: 'Mobile Number *',
@@ -438,12 +539,13 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   tagalog: {
-    subtitle: 'Mabilis • Maasahan • Trabaho & Serbisyo',
+    subtitle: 'TRABAHO AT SERBISYO',
     langLabel: 'Language',
-    login: 'Login',
+    login: 'Login/Join',
     account: 'Account',
     allLgus: 'Buong Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
+    allTrades: 'All Trades',
     searchPlaceholder: 'Maghanap ng pangalan, aircon, tubo, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Ngayon',
@@ -456,13 +558,45 @@ const TRANSLATIONS = {
     navBookings: 'My Bookings',
     navJoinCreate: 'Build Your Profile',
     navJoinManage: 'Your Profile',
-    showingProsPrefix: 'Showing',
-    showingProsSuffix: 'Pros sa Bukidnon',
+    showingProsPrefix: 'Ipinapakita ang',
+    showingProsSuffix: 'na Pros sa Bukidnon',
+    resetFilters: 'I-reset ang filter',
     localPartnersTitle: 'Local Partners sa Bukidnon',
+    emptyAdTitle: 'I-advertise ang Iyong Negosyo sa Bukidnon Dito',
+    emptyAdDesc:
+      'I-promote ang iyong hardware, kainan, agri-vet, o tindahan sa buong Bukidnon simula ₱150 / 2 linggo.',
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'I-lista ang iyong serbisyo sa TrabahoNow sa loob ng 2 minuto',
     workerCtaDesc:
       'Direktang makokontak ng mga customer sa Quezon, Maramag, Valencia, Malaybalay at buong Bukidnon.',
+    applyJobTitle: 'Apply a Job sa Bukidnon',
+    applyJobSubtitle:
+      'Maghanap ng trabaho sa Bukidnon — direkta sa mga tindahan at online job portals.',
+    hiringCtaBtn: 'Naghahanap ng Tao? Post a Job →',
+    jobSearchPlaceholder: 'Maghanap ng job title, tindahan, cashier, driver, helper...',
+    callEmployer: 'Tawagan',
+    smsApply: 'SMS Apply',
+    applyOnline: 'Apply Online',
+    postJobBadge: '100% Libreng Job Posting',
+    postJobTitle: 'Mag-post ng Job Opening',
+    postJobSubtitle:
+      'Naghahanap ng staff, rider, helper, o manggagawa sa Bukidnon? I-post ang bakante para direktang makontak ng mga aplikante.',
+    viewJobBoard: 'Tingnan ang Jobs →',
+    publishJobBtn: 'I-publish ang Job Opening Ngayon',
+    myBookingsTitle: 'Aking mga Booking',
+    myBookingsSubtitle:
+      'Subaybayan ang iyong naka-schedule na serbisyo at mag-iwan ng review pagkatapos ng trabaho.',
+    markCompleted: 'Markahang Tapos Na',
+    rateReviewBtn: 'Mag-rate at Magsulat ng Review',
+    signInFirstBadge: 'Hakbang 1 ng 2 • Kailangan ng Account',
+    signInFirstTitle: 'Mag-sign In Muna Upang Gumawa ng Profile',
+    signInFirstDesc:
+      'Gumawa ng libreng account o mag-sign in muna upang ma-save ang iyong profile at ma-edit ang iyong rate anumang oras.',
+    createFreeAccount: 'Gumawa ng Libreng Account',
+    buildProfileTitle: 'Buuin ang Iyong Profile (2 Minuto)',
+    buildProfileSubtitle:
+      'I-lista ang iyong serbisyo kasama ang iyong larawan, starting rate, availability, at mga bayan sa Bukidnon.',
+    publishProfileBtn: 'I-publish ang Iyong Profile Ngayon',
     bookModalTitle: 'Mag-book kay',
     bookNamePlaceholder: 'Iyong Pangalan *',
     bookPhonePlaceholder: 'Mobile Number *',
@@ -504,12 +638,13 @@ const TRANSLATIONS = {
     useGpsBtn: 'Pin My GPS'
   },
   english: {
-    subtitle: 'Fast • Reliable • Jobs & Local Services',
+    subtitle: 'JOBS & LOCAL SERVICES',
     langLabel: 'Language',
-    login: 'Login',
+    login: 'Login/Join',
     account: 'Account',
     allLgus: 'All Bukidnon (All LGUs)',
     verifiedId: 'Verified ID',
+    allTrades: 'All Trades',
     searchPlaceholder: 'Search name, aircon, plumbing, Butong...',
     postBusinessAd: '+ Post Business Ad',
     availableNow: 'Available Now',
@@ -524,11 +659,43 @@ const TRANSLATIONS = {
     navJoinManage: 'Your Profile',
     showingProsPrefix: 'Showing',
     showingProsSuffix: 'Pros in Bukidnon',
+    resetFilters: 'Reset filters',
     localPartnersTitle: 'Local Partners in Bukidnon',
+    emptyAdTitle: 'Advertise Your Bukidnon Business Here',
+    emptyAdDesc:
+      'Promote your hardware, eatery, agri-vet, or shop promo across Bukidnon starting at ₱150 / 2 weeks.',
     skilledWorkerTag: 'Skilled Worker?',
     workerCtaTitle: 'List your service on TrabahoNow in 2 minutes',
     workerCtaDesc:
       'Get contacted directly by customers in Quezon, Maramag, Valencia, Malaybalay & across Bukidnon.',
+    applyJobTitle: 'Apply a Job in Bukidnon',
+    applyJobSubtitle:
+      'Browse local Bukidnon openings and auto-synced jobs from online portals.',
+    hiringCtaBtn: 'Hiring? Post a Job →',
+    jobSearchPlaceholder: 'Search job title, company, cashier, driver, helper...',
+    callEmployer: 'Call Employer',
+    smsApply: 'SMS Apply',
+    applyOnline: 'Apply Online',
+    postJobBadge: '100% Free Employer Posting',
+    postJobTitle: 'Post a Job Opening',
+    postJobSubtitle:
+      'Hiring staff, riders, helpers, or workers in Bukidnon? Post your job opening so applicants can call, text, or apply directly.',
+    viewJobBoard: 'View Job Board →',
+    publishJobBtn: 'Publish Job Opening Now',
+    myBookingsTitle: 'My Bookings',
+    myBookingsSubtitle:
+      'Track your scheduled service requests and leave a review once completed.',
+    markCompleted: 'Mark as Completed',
+    rateReviewBtn: 'Rate & Write a Review',
+    signInFirstBadge: 'Step 1 of 2 • Account Required',
+    signInFirstTitle: 'Sign In First to Build Your Profile',
+    signInFirstDesc:
+      'Create a free account or sign in first so your service profile is saved to you—letting you switch between Available / Busy, edit your rates, and manage Your Profile anytime.',
+    createFreeAccount: 'Create Free Account',
+    buildProfileTitle: 'Build Your Profile (2 Minutes)',
+    buildProfileSubtitle:
+      'List your skill or service with your photo, starting rate, availability, and covered towns across Bukidnon.',
+    publishProfileBtn: 'Publish Your Profile Now',
     bookModalTitle: 'Book',
     bookNamePlaceholder: 'Your Full Name *',
     bookPhonePlaceholder: 'Mobile Number *',
@@ -1550,8 +1717,25 @@ function TechAvatar({ tech, sizeClass = 'w-11 h-11 text-sm' }) {
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('directory');
-  const [language, setLanguage] = useState('bisaya');
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
+  const [language, setLanguage] = useState(() => {
+    try {
+      const savedLang = localStorage.getItem(LANGUAGE_STORAGE_KEY);
+      if (savedLang && TRANSLATIONS[savedLang]) return savedLang;
+    } catch {
+      // Ignore storage errors
+    }
+    return 'bisaya';
+  });
   const t = TRANSLATIONS[language] || TRANSLATIONS.bisaya;
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    } catch {
+      // Ignore storage errors
+    }
+  }, [language]);
 
   const [contentFontScale, setContentFontScale] = useState(() => {
     try {
@@ -3768,24 +3952,27 @@ export default function App() {
             TOP HEADER (RESPONSIVE DESKTOP + MOBILE)
            ==================================================================== */}
         <header className="bg-emerald-950 text-white sticky top-0 z-30 shadow-md border-b border-emerald-900">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-2">
             {/* Brand */}
             <button
               type="button"
-              onClick={() => setActiveTab('directory')}
-              className="flex items-center gap-2.5 text-left cursor-pointer shrink-0"
+              onClick={() => {
+                setActiveTab('directory');
+                setShowMobileMenu(false);
+              }}
+              className="flex items-center gap-2 text-left cursor-pointer min-w-0"
             >
               <TrabahoNowLogo className="w-9 h-9 sm:w-10 sm:h-10 shrink-0" />
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="font-black text-base sm:text-lg tracking-tight leading-none">
                     Trabaho<span className="text-amber-400">Now</span>
                   </span>
-                  <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider">
+                  <span className="bg-amber-400/20 text-amber-300 border border-amber-400/30 text-[9px] font-black px-1.5 py-0.5 rounded uppercase tracking-wider shrink-0">
                     Bukidnon
                   </span>
                 </div>
-                <p className="text-[10px] sm:text-[11px] text-emerald-200 leading-tight truncate max-w-[185px] sm:max-w-none mt-0.5">
+                <p className="text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wide text-emerald-200 leading-tight truncate mt-0.5">
                   {t.subtitle}
                 </p>
               </div>
@@ -3825,20 +4012,20 @@ export default function App() {
               })}
             </nav>
 
-            {/* Right Controls: Login / User & QR Flyer */}
-            <div className="flex items-center gap-2">
+            {/* Right Controls: Login/Join + Mobile Burger Menu (QR moved beside -A/+A on mobile) */}
+            <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
               {currentUser ? (
                 <button
                   type="button"
                   onClick={handleLogout}
                   title="Sign out"
-                  className="inline-flex items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
                 >
-                  <User className="w-3.5 h-3.5 text-amber-400" />
-                  <span className="max-w-[90px] sm:max-w-[130px] truncate">
+                  <User className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+                  <span className="max-w-[78px] sm:max-w-[130px] truncate">
                     {currentUser.name}
                   </span>
-                  <LogOut className="w-3.5 h-3.5 text-emerald-300" />
+                  <LogOut className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
                 </button>
               ) : (
                 <button
@@ -3849,25 +4036,105 @@ export default function App() {
                     setAuthMode('login');
                     setShowAuthModal(true);
                   }}
-                  className="inline-flex items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-3 py-1.5 rounded-full text-xs font-bold cursor-pointer"
+                  className="inline-flex items-center gap-1.5 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-emerald-100 px-2.5 sm:px-3 py-1.5 rounded-full text-xs font-extrabold cursor-pointer"
                 >
-                  <LogIn className="w-3.5 h-3.5 text-amber-400" />
+                  <LogIn className="w-3.5 h-3.5 text-amber-400 shrink-0" />
                   <span>{t.login}</span>
                 </button>
               )}
 
+              {/* Desktop QR Code Button */}
               <button
                 type="button"
                 onClick={() => setShowQrModal(true)}
                 title="Share QR & Short Bond Flyer"
-                className="p-2 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-amber-400 rounded-full cursor-pointer"
+                className="hidden lg:inline-flex p-2 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-amber-400 rounded-full cursor-pointer"
               >
                 <QrCode className="w-4 h-4" />
+              </button>
+
+              {/* Mobile Burger Menu Button */}
+              <button
+                type="button"
+                onClick={() => setShowMobileMenu((prev) => !prev)}
+                aria-label={showMobileMenu ? 'Close menu' : 'Open menu'}
+                aria-expanded={showMobileMenu}
+                className="lg:hidden inline-flex items-center justify-center p-2 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700/80 text-amber-300 rounded-full cursor-pointer"
+              >
+                {showMobileMenu ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
               </button>
             </div>
           </div>
 
-          {/* Language Bar + Content Font Size Controls (-A / +A) */}
+          {/* Mobile Slide-Down Burger Menu Drawer */}
+          {showMobileMenu && (
+            <div className="lg:hidden bg-emerald-950 border-t border-emerald-800 px-4 py-3 space-y-2.5 shadow-2xl">
+              <div className="grid grid-cols-1 gap-1.5">
+                {navItems.map((item) => {
+                  const IconComp = item.icon;
+                  const active = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setShowMobileMenu(false);
+                      }}
+                      className={`w-full flex items-center justify-between px-3.5 py-2.5 rounded-2xl text-xs font-extrabold transition-colors cursor-pointer ${
+                        active
+                          ? 'bg-amber-400 text-emerald-950'
+                          : 'bg-emerald-900/70 hover:bg-emerald-900 text-emerald-100'
+                      }`}
+                    >
+                      <span className="inline-flex items-center gap-2.5">
+                        <IconComp className="w-4 h-4" />
+                        <span>{item.label}</span>
+                      </span>
+                      {item.badge > 0 && (
+                        <span
+                          className={`text-[10px] font-black px-2 py-0.5 rounded-full ${
+                            active
+                              ? 'bg-emerald-950 text-amber-300'
+                              : 'bg-amber-400 text-emerald-950'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="pt-2 border-t border-emerald-800/80 grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    setShowAdModal(true);
+                  }}
+                  className="py-2 px-3 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-amber-300 font-extrabold text-[11px] rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Store className="w-3.5 h-3.5" />
+                  <span>{t.postBusinessAd}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowMobileMenu(false);
+                    handleInstallApp();
+                  }}
+                  className="py-2 px-3 bg-emerald-900 hover:bg-emerald-800 border border-emerald-700 text-emerald-100 font-extrabold text-[11px] rounded-xl flex items-center justify-center gap-1.5 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Install / APK</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Language Bar + Content Font Size Controls (-A / +A) + Mobile QR Button */}
           <div className="bg-emerald-900/90 border-t border-emerald-800/80">
             <div className="max-w-7xl mx-auto px-4 sm:px-6 py-1.5 flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
@@ -3906,35 +4173,48 @@ export default function App() {
                 </div>
               </div>
 
-              <div
-                className="flex items-center gap-1 bg-emerald-950/65 border border-emerald-800 rounded-full px-1.5 py-0.5 shrink-0"
-                aria-label="Adjust content font size"
-              >
+              <div className="flex items-center gap-1.5 shrink-0">
+                <div
+                  className="flex items-center gap-1 bg-emerald-950/65 border border-emerald-800 rounded-full px-1.5 py-0.5 shrink-0"
+                  aria-label="Adjust content font size"
+                >
+                  <button
+                    type="button"
+                    onClick={handleDecreaseFontSize}
+                    disabled={currentFontStepIndex <= 0}
+                    title="Decrease content font size"
+                    className="px-2 py-0.5 rounded-full text-[11px] font-black text-emerald-100 hover:bg-emerald-800 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    -A
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleResetFontSize}
+                    title="Reset content font size to 100%"
+                    className="px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 hover:text-amber-200 cursor-pointer"
+                  >
+                    {Math.round(contentFontScale * 100)}%
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleIncreaseFontSize}
+                    disabled={currentFontStepIndex >= FONT_SCALE_STEPS.length - 1}
+                    title="Increase content font size"
+                    className="px-2 py-0.5 rounded-full text-[11px] font-black text-emerald-100 hover:bg-emerald-800 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                  >
+                    +A
+                  </button>
+                </div>
+
+                {/* Mobile QR Code Button Beside Font Size Controls */}
                 <button
                   type="button"
-                  onClick={handleDecreaseFontSize}
-                  disabled={currentFontStepIndex <= 0}
-                  title="Decrease content font size"
-                  className="px-2 py-0.5 rounded-full text-[11px] font-black text-emerald-100 hover:bg-emerald-800 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
+                  onClick={() => setShowQrModal(true)}
+                  title="Share QR & Short Bond Flyer"
+                  aria-label="Share QR & Short Bond Flyer"
+                  className="lg:hidden inline-flex items-center justify-center p-1.5 bg-emerald-950/85 hover:bg-emerald-950 border border-emerald-700/80 text-amber-400 rounded-full cursor-pointer"
                 >
-                  -A
-                </button>
-                <button
-                  type="button"
-                  onClick={handleResetFontSize}
-                  title="Reset content font size to 100%"
-                  className="px-1.5 py-0.5 text-[10px] font-extrabold text-amber-300 hover:text-amber-200 cursor-pointer"
-                >
-                  {Math.round(contentFontScale * 100)}%
-                </button>
-                <button
-                  type="button"
-                  onClick={handleIncreaseFontSize}
-                  disabled={currentFontStepIndex >= FONT_SCALE_STEPS.length - 1}
-                  title="Increase content font size"
-                  className="px-2 py-0.5 rounded-full text-[11px] font-black text-emerald-100 hover:bg-emerald-800 disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer"
-                >
-                  +A
+                  <QrCode className="w-3.5 h-3.5" />
                 </button>
               </div>
             </div>
@@ -4123,10 +4403,10 @@ export default function App() {
                 ) : (
                   <div className="bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl p-3.5 text-center space-y-1">
                     <p className="font-extrabold text-xs text-emerald-950">
-                      Advertise Your Bukidnon Business Here
+                      {t.emptyAdTitle}
                     </p>
                     <p className="text-[11px] text-slate-600">
-                      Promote your hardware, eatery, agri-vet, or shop promo across Bukidnon starting at ₱150 / 2 weeks.
+                      {t.emptyAdDesc}
                     </p>
                   </div>
                 )}
@@ -4182,7 +4462,7 @@ export default function App() {
                         }}
                         className="text-xs font-extrabold text-emerald-800 hover:underline cursor-pointer"
                       >
-                        Reset filters
+                        {t.resetFilters}
                       </button>
                     )}
                   </div>
@@ -4387,10 +4667,10 @@ export default function App() {
                     ) : (
                       <div className="bg-amber-50/70 border border-dashed border-amber-300 rounded-2xl p-4 text-center space-y-1.5">
                         <p className="font-extrabold text-xs text-emerald-950">
-                          Advertise Your Bukidnon Business Here
+                          {t.emptyAdTitle}
                         </p>
                         <p className="text-[11px] text-slate-600 leading-relaxed">
-                          Promote your hardware, eatery, agri-vet, or shop promo to local visitors across Bukidnon starting at ₱150 / 2 weeks.
+                          {t.emptyAdDesc}
                         </p>
                       </div>
                     )}
@@ -4450,12 +4730,10 @@ export default function App() {
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div>
                   <h2 className="font-black text-lg text-slate-900">
-                    {language === 'english' ? 'Apply a Job in Bukidnon' : 'Apply a Job sa Bukidnon'}
+                    {t.applyJobTitle}
                   </h2>
                   <p className="text-xs text-slate-600">
-                    {language === 'english'
-                      ? 'Browse local Bukidnon openings and auto-synced jobs from online portals.'
-                      : 'Pangita og trabaho sa Bukidnon — direkta sa mga tindahan ug online job portals.'}
+                    {t.applyJobSubtitle}
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
@@ -4464,7 +4742,7 @@ export default function App() {
                     onClick={() => setActiveTab('post-job')}
                     className="px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
-                    Hiring? Post a Job →
+                    {t.hiringCtaBtn}
                   </button>
                 </div>
               </div>
@@ -4492,7 +4770,7 @@ export default function App() {
                     type="text"
                     value={jobSearchQuery}
                     onChange={(e) => setJobSearchQuery(e.target.value)}
-                    placeholder="Search job title, company, cashier, driver, helper..."
+                    placeholder={t.jobSearchPlaceholder}
                     className="w-full pl-10 pr-9 py-2.5 bg-stone-50 border border-stone-200 rounded-2xl text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-emerald-600/30"
                   />
                   {jobSearchQuery && (
@@ -4656,7 +4934,7 @@ export default function App() {
                               className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
                             >
                               <Phone className="w-3.5 h-3.5 text-amber-300" />
-                              <span>Call Employer</span>
+                              <span>{t.callEmployer}</span>
                             </a>
                             <a
                               href={`sms:${job.contactPhone}?body=${encodeURIComponent(
@@ -4665,7 +4943,7 @@ export default function App() {
                               className="py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
                             >
                               <Smartphone className="w-3.5 h-3.5 text-emerald-800" />
-                              <span>SMS Apply</span>
+                              <span>{t.smsApply}</span>
                             </a>
                           </div>
                         )}
@@ -4684,7 +4962,7 @@ export default function App() {
                               className={`w-3.5 h-3.5 ${isExternalOnly ? 'text-amber-300' : 'text-sky-700'}`}
                             />
                             <span>
-                              Apply Online{job.sourceName && job.sourceName !== 'Direct Employer' ? ` (${job.sourceName})` : ''}
+                              {t.applyOnline}{job.sourceName && job.sourceName !== 'Direct Employer' ? ` (${job.sourceName})` : ''}
                             </span>
                           </a>
                         )}
@@ -4705,12 +4983,11 @@ export default function App() {
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div>
                     <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full mb-1">
-                      100% Free Employer Posting
+                      {t.postJobBadge}
                     </span>
-                    <h2 className="font-black text-lg text-slate-900">Post a Job Opening</h2>
+                    <h2 className="font-black text-lg text-slate-900">{t.postJobTitle}</h2>
                     <p className="text-xs text-slate-500">
-                      Hiring staff, riders, helpers, or workers in Bukidnon? Post your job opening
-                      so applicants can call, text, or apply directly.
+                      {t.postJobSubtitle}
                     </p>
                   </div>
                   <button
@@ -4718,7 +4995,7 @@ export default function App() {
                     onClick={() => setActiveTab('jobs')}
                     className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
                   >
-                    View Job Board →
+                    {t.viewJobBoard}
                   </button>
                 </div>
 
@@ -4888,7 +5165,7 @@ export default function App() {
                     type="submit"
                     className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
-                    Publish Job Opening Now
+                    {t.publishJobBtn}
                   </button>
                 </form>
               </div>
@@ -4945,9 +5222,9 @@ export default function App() {
             <section className="max-w-3xl mx-auto space-y-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h2 className="font-black text-lg text-slate-900">My Bookings</h2>
+                  <h2 className="font-black text-lg text-slate-900">{t.myBookingsTitle}</h2>
                   <p className="text-xs text-slate-600">
-                    Track your scheduled service requests and leave a review once completed.
+                    {t.myBookingsSubtitle}
                   </p>
                 </div>
               </div>
@@ -5040,7 +5317,7 @@ export default function App() {
                             onClick={() => handleCompleteBooking(booking.id)}
                             className="px-3.5 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                           >
-                            Mark as Completed
+                            {t.markCompleted}
                           </button>
                         )}
                         {booking.status === 'Completed' && !booking.reviewed && (
@@ -5053,7 +5330,7 @@ export default function App() {
                             }
                             className="px-3.5 py-2 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer"
                           >
-                            Rate & Write a Review
+                            {t.rateReviewBtn}
                           </button>
                         )}
                         {booking.reviewed && (
@@ -5122,15 +5399,13 @@ export default function App() {
                   </div>
                   <div className="space-y-1.5">
                     <span className="inline-block text-[10px] font-black uppercase tracking-wider text-amber-900 bg-amber-100 border border-amber-300 px-3 py-0.5 rounded-full">
-                      Step 1 of 2 • Account Required
+                      {t.signInFirstBadge}
                     </span>
                     <h2 className="font-black text-xl text-slate-900">
-                      Sign In First to Build Your Profile
+                      {t.signInFirstTitle}
                     </h2>
                     <p className="text-xs text-slate-600 leading-relaxed max-w-md mx-auto">
-                      Create a free account or sign in first so your service profile is saved to
-                      you—letting you switch between <strong>Available / Busy</strong>, edit your
-                      rates, and manage <strong>Your Profile</strong> anytime.
+                      {t.signInFirstDesc}
                     </p>
                   </div>
 
@@ -5143,10 +5418,10 @@ export default function App() {
                         setAuthMode('signup');
                         setShowAuthModal(true);
                       }}
-                      className="py-3 px-4 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+                      className="sm:col-span-2 py-3 px-4 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-2 cursor-pointer shadow-xs"
                     >
                       <UserPlus className="w-4 h-4" />
-                      <span>Create Free Account</span>
+                      <span>{t.createFreeAccount}</span>
                     </button>
                   </div>
                 </div>
@@ -5270,11 +5545,10 @@ export default function App() {
                     <h2 className="font-black text-lg text-slate-900">
                       {hasBuiltProfile
                         ? 'Add Another Service Profile'
-                        : 'Build Your Profile (2 Minutes)'}
+                        : t.buildProfileTitle}
                     </h2>
                     <p className="text-xs text-slate-500">
-                      List your skill or service with your photo, starting rate, availability, and
-                      covered towns across Bukidnon.
+                      {t.buildProfileSubtitle}
                     </p>
                   </div>
 
@@ -5567,7 +5841,7 @@ export default function App() {
                     type="submit"
                     className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
                   >
-                    Publish Your Profile Now
+                    {t.publishProfileBtn}
                   </button>
                 </form>
               </div>
@@ -7595,7 +7869,7 @@ export default function App() {
         {/* ====================================================================
             MOBILE-ONLY BOTTOM NAVIGATION BAR (HIDDEN ON DESKTOP lg+)
            ==================================================================== */}
-        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 px-1 py-1.5 z-30 flex items-center justify-around">
+        <nav className="lg:hidden fixed bottom-0 left-0 right-0 bg-white/95 backdrop-blur-md border-t border-stone-200 px-1 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] z-30 flex items-center justify-around">
           {navItems.map((item) => {
             const IconComp = item.icon;
             const active = activeTab === item.id;
