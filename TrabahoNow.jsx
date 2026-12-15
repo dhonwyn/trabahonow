@@ -279,7 +279,7 @@ const TRANSLATIONS = {
     jobSearchPlaceholder: 'Pangita og job title, tindahan, cashier, driver, helper...',
     callEmployer: 'Tawagi',
     smsApply: 'SMS Apply',
-    applyOnline: 'Apply Online',
+    applyOnline: 'Apply Now',
     postJobBadge: '100% Libre nga Job Posting',
     postJobTitle: 'Mag-post og Job Opening',
     postJobSubtitle:
@@ -338,7 +338,9 @@ const TRANSLATIONS = {
     directionsBtn: 'Directions',
     shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
     shopMapPlaceholder: 'Paste Google Maps link, landmark, o i-tap ang Pin My GPS',
-    useGpsBtn: 'Pin My GPS'
+    useGpsBtn: 'Pin My GPS',
+    jobDetailsTitle: 'Detalye sa Trabaho',
+    readMore: 'Basaha ang tibuok detalye →'
   },
   ilonggo: {
     subtitle: 'UBRA KAG SERBISYO',
@@ -378,7 +380,7 @@ const TRANSLATIONS = {
     jobSearchPlaceholder: 'Pangita sang job title, tindahan, cashier, driver, helper...',
     callEmployer: 'Tawga',
     smsApply: 'SMS Apply',
-    applyOnline: 'Apply Online',
+    applyOnline: 'Apply Now',
     postJobBadge: '100% Libre nga Job Posting',
     postJobTitle: 'Mag-post sang Job Opening',
     postJobSubtitle:
@@ -437,7 +439,9 @@ const TRANSLATIONS = {
     directionsBtn: 'Directions',
     shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
     shopMapPlaceholder: 'Paste Google Maps link, landmark, ukon i-tap ang Pin My GPS',
-    useGpsBtn: 'Pin My GPS'
+    useGpsBtn: 'Pin My GPS',
+    jobDetailsTitle: 'Detalye sang Ubra',
+    readMore: 'Basaha ang bilog nga detalye →'
   },
   maranao: {
     subtitle: 'GALBEK AGO SERBISYO',
@@ -477,7 +481,7 @@ const TRANSLATIONS = {
     jobSearchPlaceholder: 'Panganak sa job title, tindahan, cashier, driver, helper...',
     callEmployer: 'Tawagi',
     smsApply: 'SMS Apply',
-    applyOnline: 'Apply Online',
+    applyOnline: 'Apply Now',
     postJobBadge: '100% Libre a Job Posting',
     postJobTitle: 'Mag-post sa Job Opening',
     postJobSubtitle:
@@ -536,7 +540,9 @@ const TRANSLATIONS = {
     directionsBtn: 'Directions',
     shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
     shopMapPlaceholder: 'Paste Google Maps link, landmark, o i-tap so Pin My GPS',
-    useGpsBtn: 'Pin My GPS'
+    useGpsBtn: 'Pin My GPS',
+    jobDetailsTitle: 'Detalye o Galbek',
+    readMore: 'Batiyaa so langon a detalye →'
   },
   tagalog: {
     subtitle: 'TRABAHO AT SERBISYO',
@@ -576,7 +582,7 @@ const TRANSLATIONS = {
     jobSearchPlaceholder: 'Maghanap ng job title, tindahan, cashier, driver, helper...',
     callEmployer: 'Tawagan',
     smsApply: 'SMS Apply',
-    applyOnline: 'Apply Online',
+    applyOnline: 'Apply Now',
     postJobBadge: '100% Libreng Job Posting',
     postJobTitle: 'Mag-post ng Job Opening',
     postJobSubtitle:
@@ -635,7 +641,9 @@ const TRANSLATIONS = {
     directionsBtn: 'Directions',
     shopMapLabel: 'Lokasyon ng Shop / Tindahan sa Map (Optional)',
     shopMapPlaceholder: 'I-paste ang Google Maps link, landmark, o i-tap ang Pin My GPS',
-    useGpsBtn: 'Pin My GPS'
+    useGpsBtn: 'Pin My GPS',
+    jobDetailsTitle: 'Detalye ng Trabaho',
+    readMore: 'Basahin ang buong detalye →'
   },
   english: {
     subtitle: 'JOBS & LOCAL SERVICES',
@@ -675,7 +683,7 @@ const TRANSLATIONS = {
     jobSearchPlaceholder: 'Search job title, company, cashier, driver, helper...',
     callEmployer: 'Call Employer',
     smsApply: 'SMS Apply',
-    applyOnline: 'Apply Online',
+    applyOnline: 'Apply Now',
     postJobBadge: '100% Free Employer Posting',
     postJobTitle: 'Post a Job Opening',
     postJobSubtitle:
@@ -734,7 +742,9 @@ const TRANSLATIONS = {
     directionsBtn: 'Get Directions',
     shopMapLabel: 'Physical Shop / Store Map Location (Optional)',
     shopMapPlaceholder: 'Paste Google Maps link, address, or tap Pin My GPS',
-    useGpsBtn: 'Pin My GPS'
+    useGpsBtn: 'Pin My GPS',
+    jobDetailsTitle: 'Job Details',
+    readMore: 'Read full details →'
   }
 };
 
@@ -1866,6 +1876,7 @@ export default function App() {
   const [adminTab, setAdminTab] = useState('ads');
   const [editingAdminAd, setEditingAdminAd] = useState(null);
   const [editingJob, setEditingJob] = useState(null);
+  const [selectedJobDetail, setSelectedJobDetail] = useState(null);
   const [editingPro, setEditingPro] = useState(null);
   const [toastMessage, setToastMessage] = useState(null);
   const [cloudStatus, setCloudStatus] = useState({
@@ -2424,6 +2435,7 @@ export default function App() {
         const foundJob = hiringPosts.find((item) => item.id === sharedJobId);
         if (foundJob) {
           setActiveTab('jobs');
+          setSelectedJobDetail(foundJob);
         }
       }
     } catch {
@@ -4789,11 +4801,6 @@ export default function App() {
                             <span className="inline-block text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                               {job.jobType}
                             </span>
-                            {job.sourceName && job.sourceName !== 'Direct Employer' && (
-                              <span className="inline-block text-[10px] font-extrabold text-sky-800 bg-sky-50 border border-sky-200 px-2 py-0.5 rounded-full">
-                                Via {job.sourceName}
-                              </span>
-                            )}
                           </div>
                           <div className="flex items-center gap-1 shrink-0">
                             <button
@@ -4838,12 +4845,44 @@ export default function App() {
                             {job.description}
                           </p>
                         )}
+=======
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedJobDetail(job)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedJobDetail(job);
+                            }
+                          }}
+                          className="group rounded-2xl -mx-1.5 px-1.5 py-1 hover:bg-stone-50 transition-colors cursor-pointer space-y-1.5 text-left"
+                        >
+                          <div>
+                            <h3 className="font-extrabold text-sm text-slate-900 group-hover:text-emerald-800 transition-colors">
+                              {job.title}
+                            </h3>
+                            <p className="text-xs font-bold text-emerald-800">{job.companyName}</p>
+                          </div>
 
-                        <div className="bg-stone-50 border border-stone-200/80 rounded-2xl p-2.5 text-xs space-y-1.5">
-                          <p className="font-black text-emerald-950">{job.payRate}</p>
+                          {job.description && (
+                            <p className="text-xs text-slate-600 leading-relaxed whitespace-pre-line line-clamp-3">
+                              {job.description}
+                            </p>
+                          )}
+
+                          <p className="text-[11px] font-extrabold text-emerald-700 group-hover:underline">
+                            {t.readMore}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-2.5 pt-1">
+                        <div className="bg-stone-50 border border-stone-200/80 rounded-2xl px-3 py-2 space-y-1">
+                          <p className="font-black text-xs text-emerald-950">{job.payRate}</p>
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <p className="text-[11px] text-slate-600 flex items-center gap-1">
-                              <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                              <MapPin className="w-3 h-3 text-emerald-700 shrink-0" />
                               <span>
                                 {job.barangay ? `${job.barangay}, ` : ''}
                                 {job.municipality}
@@ -4862,14 +4901,12 @@ export default function App() {
                             )}
                           </div>
                         </div>
-                      </div>
 
-                      <div className="space-y-2 pt-1">
                         {job.contactPhone && (
                           <div className="grid grid-cols-2 gap-2">
                             <a
                               href={`tel:${job.contactPhone}`}
-                              className="py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                              className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
                             >
                               <Phone className="w-3.5 h-3.5 text-amber-300" />
                               <span>{t.callEmployer}</span>
@@ -4878,30 +4915,31 @@ export default function App() {
                               href={`sms:${job.contactPhone}?body=${encodeURIComponent(
                                 `Maayong adlaw! Nakita nako ang job posting para sa ${job.title} (${job.companyName}) sa TrabahoNow. Interesado unta ko mu-apply.`
                               )}`}
-                              className="py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                              className="py-2.5 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
                             >
                               <Smartphone className="w-3.5 h-3.5 text-emerald-800" />
                               <span>{t.smsApply}</span>
                             </a>
                           </div>
                         )}
+
                         {job.applyUrl && (
                           <a
                             href={job.applyUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className={`w-full py-2 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 ${
+                            className={`w-full py-2.5 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 ${
                               isExternalOnly
                                 ? 'bg-emerald-800 hover:bg-emerald-900 text-white'
                                 : 'bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900'
                             }`}
                           >
                             <ExternalLink
-                              className={`w-3.5 h-3.5 ${isExternalOnly ? 'text-amber-300' : 'text-sky-700'}`}
+                              className={`w-3.5 h-3.5 ${
+                                isExternalOnly ? 'text-amber-300' : 'text-sky-700'
+                              }`}
                             />
-                            <span>
-                              {t.applyOnline}{job.sourceName && job.sourceName !== 'Direct Employer' ? ` (${job.sourceName})` : ''}
-                            </span>
+                            <span>{t.applyOnline}</span>
                           </a>
                         )}
                       </div>
@@ -4913,49 +4951,48 @@ export default function App() {
           )}
 
           {/* ==================================================================
-              TAB 2B: POST A JOB (EMPLOYERS & BUSINESSES HIRING)
+              TAB 3: POST A JOB (EMPLOYERS & SHOPS)
              ================================================================== */}
           {activeTab === 'post-job' && (
-            <section className="max-w-2xl mx-auto space-y-5">
+            <section className="max-w-3xl mx-auto space-y-5">
               <div className="bg-white rounded-3xl border border-stone-200 p-5 sm:p-6 shadow-xs space-y-4">
-                <div className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full mb-1">
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="space-y-1">
+                    <span className="inline-block text-[10px] font-black uppercase tracking-wider text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
                       {t.postJobBadge}
                     </span>
                     <h2 className="font-black text-lg text-slate-900">{t.postJobTitle}</h2>
-                    <p className="text-xs text-slate-500">
+                    <p className="text-xs text-slate-600 leading-relaxed max-w-xl">
                       {t.postJobSubtitle}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setActiveTab('jobs')}
-                    className="px-3 py-1.5 bg-stone-100 hover:bg-stone-200 text-slate-800 font-extrabold text-xs rounded-xl cursor-pointer"
+                    className="px-3.5 py-2 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl cursor-pointer shrink-0"
                   >
                     {t.viewJobBoard}
                   </button>
                 </div>
 
                 <form onSubmit={handlePublishJobPost} className="space-y-3 text-xs">
-                  <div>
-                    <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                      Employment Type *
-                    </label>
-                    <select
-                      value={jobForm.jobType}
-                      onChange={(e) => setJobForm((p) => ({ ...p, jobType: e.target.value }))}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
-                    >
-                      <option value="Full-Time">Full-Time</option>
-                      <option value="Part-Time / On-Call">Part-Time / On-Call</option>
-                      <option value="Pakyaw / Project">Pakyaw / Project</option>
-                    </select>
-                  </div>
-
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                      <label className="block font-extrabold text-slate-700 mb-1">
+                        Employment Type *
+                      </label>
+                      <select
+                        value={jobForm.jobType}
+                        onChange={(e) => setJobForm((p) => ({ ...p, jobType: e.target.value }))}
+                        className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl font-bold"
+                      >
+                        <option value="Full-Time">Full-Time</option>
+                        <option value="Part-Time / On-Call">Part-Time / On-Call</option>
+                        <option value="Pakyaw / Project">Pakyaw / Project</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block font-extrabold text-slate-700 mb-1">
                         Job Title *
                       </label>
                       <input
@@ -4967,9 +5004,12 @@ export default function App() {
                         className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                       />
                     </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Shop / Business / Employer Name *
+                      <label className="block font-extrabold text-slate-700 mb-1">
+                        Shop / Employer Name *
                       </label>
                       <input
                         type="text"
@@ -4982,25 +5022,9 @@ export default function App() {
                         className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                       />
                     </div>
-                  </div>
-
-                  <div>
-                    <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                      Job Description &amp; Requirements
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={jobForm.description}
-                      onChange={(e) => setJobForm((p) => ({ ...p, description: e.target.value }))}
-                      placeholder={t.jobDescPlaceholder}
-                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
-                    />
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Salary / Pay Rate
+                      <label className="block font-extrabold text-slate-700 mb-1">
+                        Pay Rate / Sweldo
                       </label>
                       <input
                         type="text"
@@ -5010,8 +5034,26 @@ export default function App() {
                         className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                       />
                     </div>
+                  </div>
+
+                  <div>
+                    <label className="block font-extrabold text-slate-700 mb-1">
+                      Job Description &amp; Requirements
+                    </label>
+                    <textarea
+                      rows={3}
+                      value={jobForm.description}
+                      onChange={(e) =>
+                        setJobForm((p) => ({ ...p, description: e.target.value }))
+                      }
+                      placeholder={t.jobDescPlaceholder}
+                      className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
+                      <label className="block font-extrabold text-slate-700 mb-1">
                         Municipality / City *
                       </label>
                       <select
@@ -5029,14 +5071,14 @@ export default function App() {
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Barangay
+                      <label className="block font-extrabold text-slate-700 mb-1">
+                        Barangay / Sitio
                       </label>
                       <input
                         type="text"
                         value={jobForm.barangay}
                         onChange={(e) => setJobForm((p) => ({ ...p, barangay: e.target.value }))}
-                        placeholder="e.g., Poblacion"
+                        placeholder="e.g., Poblacion / Brgy. Butong"
                         className="w-full px-3.5 py-2.5 bg-stone-50 border border-stone-200 rounded-xl"
                       />
                     </div>
@@ -5044,8 +5086,8 @@ export default function App() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Contact Mobile # (Call / SMS) *
+                      <label className="block font-extrabold text-slate-700 mb-1">
+                        Contact Mobile # (Call / SMS)
                       </label>
                       <input
                         type="tel"
@@ -5058,8 +5100,8 @@ export default function App() {
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-extrabold text-slate-700 mb-1">
-                        Online Application Link (Optional)
+                      <label className="block font-extrabold text-slate-700 mb-1">
+                        Online Apply Link (Optional)
                       </label>
                       <input
                         type="url"
@@ -5071,8 +5113,8 @@ export default function App() {
                     </div>
                   </div>
 
-                  <div className="space-y-1.5">
-                    <label className="block text-xs font-extrabold text-slate-700">
+                  <div className="space-y-1">
+                    <label className="block font-extrabold text-slate-700">
                       {t.shopMapLabel}
                     </label>
                     <div className="flex flex-col sm:flex-row gap-2">
@@ -5101,87 +5143,36 @@ export default function App() {
 
                   <button
                     type="submit"
-                    className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer shadow-xs"
+                    className="w-full py-3 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold rounded-xl cursor-pointer shadow-xs"
                   >
                     {t.publishJobBtn}
                   </button>
                 </form>
               </div>
-
-              {/* Manage Jobs Posted by the Signed-In Employer */}
-              {currentUser &&
-                hiringPosts.some(
-                  (j) =>
-                    (j.ownerEmail || '').toLowerCase() ===
-                    (currentUser.email || '').trim().toLowerCase()
-                ) && (
-                  <div className="bg-white rounded-3xl border border-stone-200 p-5 shadow-xs space-y-3">
-                    <h3 className="font-extrabold text-sm text-slate-900">Your Posted Jobs</h3>
-                    <div className="space-y-2">
-                      {hiringPosts
-                        .filter(
-                          (j) =>
-                            (j.ownerEmail || '').toLowerCase() ===
-                            (currentUser.email || '').trim().toLowerCase()
-                        )
-                        .map((job) => (
-                          <div
-                            key={job.id}
-                            className="flex items-center justify-between gap-2 p-3 bg-stone-50 border border-stone-200 rounded-2xl"
-                          >
-                            <div className="min-w-0">
-                              <p className="font-extrabold text-xs text-slate-900 truncate">
-                                {job.title}
-                              </p>
-                              <p className="text-[11px] text-slate-500">
-                                {job.companyName} • {job.payRate} • {job.municipality}
-                              </p>
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => setEditingJob({ ...job })}
-                              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white hover:bg-stone-100 border border-stone-200 text-xs font-extrabold text-slate-700 cursor-pointer shrink-0"
-                            >
-                              <Pencil className="w-3.5 h-3.5" />
-                              <span>Edit</span>
-                            </button>
-                          </div>
-                        ))}
-                    </div>
-                  </div>
-                )}
             </section>
           )}
 
           {/* ==================================================================
-              TAB 3: MY BOOKINGS
+              TAB 4: MY BOOKINGS
              ================================================================== */}
           {activeTab === 'bookings' && (
             <section className="max-w-3xl mx-auto space-y-4">
-              <div className="flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-black text-lg text-slate-900">{t.myBookingsTitle}</h2>
-                  <p className="text-xs text-slate-600">
-                    {t.myBookingsSubtitle}
-                  </p>
-                </div>
+              <div>
+                <h2 className="font-black text-lg text-slate-900">{t.myBookingsTitle}</h2>
+                <p className="text-xs text-slate-600">{t.myBookingsSubtitle}</p>
               </div>
 
               {bookings.length === 0 ? (
                 <div className="bg-white rounded-3xl border border-stone-200 p-8 text-center space-y-3">
                   <ClipboardList className="w-10 h-10 text-emerald-700 mx-auto" />
-                  <h3 className="font-extrabold text-sm text-slate-900">
-                    {t.noBookingsTitle}
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    {t.noBookingsDesc}
-                  </p>
+                  <h3 className="font-extrabold text-sm text-slate-900">{t.noBookingsTitle}</h3>
+                  <p className="text-xs text-slate-500 max-w-md mx-auto">{t.noBookingsDesc}</p>
                   <button
                     type="button"
                     onClick={() => setActiveTab('directory')}
-                    className="px-4 py-2 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
+                    className="px-4 py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl cursor-pointer"
                   >
-                    Browse {t.navJobs}
+                    {t.navJobs}
                   </button>
                 </div>
               ) : (
@@ -5191,20 +5182,22 @@ export default function App() {
                       key={booking.id}
                       className="bg-white rounded-3xl border border-stone-200 p-4 shadow-xs space-y-3"
                     >
-                      <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
-                          <span
-                            className={`inline-block text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
-                              booking.status === 'Completed'
-                                ? 'bg-emerald-100 text-emerald-900'
-                                : 'bg-amber-100 text-amber-900'
-                            }`}
-                          >
-                            {booking.status}
-                          </span>
-                          <h3 className="font-extrabold text-sm text-slate-900 mt-1">
-                            {booking.techName}
-                          </h3>
+                          <div className="flex items-center gap-2">
+                            <h3 className="font-extrabold text-sm text-slate-900">
+                              {booking.techName}
+                            </h3>
+                            <span
+                              className={`text-[10px] font-extrabold px-2.5 py-0.5 rounded-full ${
+                                booking.status === 'Completed'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-amber-100 text-amber-900'
+                              }`}
+                            >
+                              {booking.status}
+                            </span>
+                          </div>
                           <p className="text-xs font-bold text-emerald-800">
                             {booking.techCategory}
                           </p>
@@ -5846,16 +5839,180 @@ export default function App() {
         {/* ====================================================================
             SITE FOOTER
            ==================================================================== */}
-        <footer className="bg-emerald-950 text-emerald-200 border-t border-emerald-900 mt-8">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-center sm:text-left">
-            <p className="text-xs font-semibold text-emerald-100">
-              &copy; 2026 TrabahoNow&reg; &mdash; A marketplace for job seekers and employers.
-            </p>
-            <p className="text-[11px] text-emerald-300/80 font-medium">
-              Bukidnon, Philippines &bull; trabaho-now.online
+        <footer className="bg-emerald-950 text-emerald-100 border-t border-emerald-900 mt-8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 text-center">
+            <p className="text-xs font-semibold text-emerald-200">
+              © 2026 TrabahoNow® — A marketplace for job seekers and employers.
             </p>
           </div>
         </footer>
+
+        {/* ====================================================================
+            MODAL: JOB DETAILS POPUP (FULL DESCRIPTION + APPLY ACTIONS)
+           ==================================================================== */}
+        {selectedJobDetail && (
+          <div
+            onClick={() => setSelectedJobDetail(null)}
+            className="fixed inset-0 z-50 bg-slate-950/65 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              style={{ '--content-scale': contentFontScale }}
+              className="trabahonow-scalable-content bg-white w-full max-w-lg rounded-3xl p-5 shadow-2xl border border-stone-200 space-y-4 max-h-[90vh] overflow-y-auto"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="space-y-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-block text-[10px] font-extrabold text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+                      {selectedJobDetail.jobType}
+                    </span>
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-400">
+                      {t.jobDetailsTitle}
+                    </span>
+                  </div>
+                  <h3 className="font-black text-base sm:text-lg text-slate-900 leading-snug">
+                    {selectedJobDetail.title}
+                  </h3>
+                  <p className="text-xs font-extrabold text-emerald-800">
+                    {selectedJobDetail.companyName}
+                  </p>
+                </div>
+
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      handleShareItem({
+                        shareKey: `job-${selectedJobDetail.id}`,
+                        title: `${selectedJobDetail.title} — ${selectedJobDetail.companyName}`,
+                        text: `Hiring: ${selectedJobDetail.title} at ${selectedJobDetail.companyName} (${selectedJobDetail.payRate}) in ${selectedJobDetail.municipality}, Bukidnon.`,
+                        url: getJobShareUrl(selectedJobDetail.id)
+                      })
+                    }
+                    className="inline-flex items-center gap-1 px-3 py-1.5 bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs rounded-full cursor-pointer"
+                  >
+                    {copiedShareKey === `job-${selectedJobDetail.id}` ? (
+                      <Check className="w-3.5 h-3.5" />
+                    ) : (
+                      <Share2 className="w-3.5 h-3.5" />
+                    )}
+                    <span>
+                      {copiedShareKey === `job-${selectedJobDetail.id}` ? 'Copied' : 'Share'}
+                    </span>
+                  </button>
+                  {canManageJob(selectedJobDetail) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const target = selectedJobDetail;
+                        setSelectedJobDetail(null);
+                        setEditingJob({ ...target });
+                      }}
+                      title="Edit Job Posting"
+                      className="p-1.5 rounded-full bg-stone-100 hover:bg-stone-200 text-slate-700 cursor-pointer"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSelectedJobDetail(null)}
+                    aria-label="Close job details"
+                    className="text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+              </div>
+
+              {/* Salary & Location Summary */}
+              <div className="bg-stone-50 border border-stone-200 rounded-2xl p-3.5 space-y-2 text-xs">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-black text-sm text-emerald-950">
+                    {selectedJobDetail.payRate}
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs text-slate-600 flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
+                    <span>
+                      {selectedJobDetail.barangay ? `${selectedJobDetail.barangay}, ` : ''}
+                      {selectedJobDetail.municipality}, Bukidnon
+                    </span>
+                  </p>
+                  {buildDirectionsUrl(selectedJobDetail.mapUrl) && (
+                    <a
+                      href={buildDirectionsUrl(selectedJobDetail.mapUrl)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-[11px] font-extrabold text-emerald-800"
+                    >
+                      <Navigation className="w-3 h-3" />
+                      <span>{t.directionsBtn}</span>
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Full Job Description */}
+              <div className="space-y-1.5">
+                <h4 className="text-[11px] font-black uppercase tracking-wider text-slate-500">
+                  {t.jobDetailsTitle}
+                </h4>
+                <div className="bg-white border border-stone-200 rounded-2xl p-3.5 text-xs text-slate-700 leading-relaxed whitespace-pre-line">
+                  {selectedJobDetail.description ||
+                    'Contact the employer or click Apply Now below for full job qualifications and schedule.'}
+                </div>
+              </div>
+
+              {/* Direct Call / SMS / Apply Now Actions */}
+              <div className="space-y-2 pt-1">
+                {selectedJobDetail.contactPhone && (
+                  <div className="grid grid-cols-2 gap-2">
+                    <a
+                      href={`tel:${selectedJobDetail.contactPhone}`}
+                      className="py-2.5 bg-emerald-800 hover:bg-emerald-900 text-white font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                    >
+                      <Phone className="w-3.5 h-3.5 text-amber-300" />
+                      <span>{t.callEmployer}</span>
+                    </a>
+                    <a
+                      href={`sms:${selectedJobDetail.contactPhone}?body=${encodeURIComponent(
+                        `Maayong adlaw! Nakita nako ang job posting para sa ${selectedJobDetail.title} (${selectedJobDetail.companyName}) sa TrabahoNow. Interesado unta ko mu-apply.`
+                      )}`}
+                      className="py-2.5 bg-stone-100 hover:bg-stone-200 text-emerald-950 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5"
+                    >
+                      <Smartphone className="w-3.5 h-3.5 text-emerald-800" />
+                      <span>{t.smsApply}</span>
+                    </a>
+                  </div>
+                )}
+
+                {selectedJobDetail.applyUrl && (
+                  <a
+                    href={selectedJobDetail.applyUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`w-full py-2.5 font-extrabold text-xs rounded-xl flex items-center justify-center gap-1.5 ${
+                      selectedJobDetail.applyUrl && !selectedJobDetail.contactPhone
+                        ? 'bg-emerald-800 hover:bg-emerald-900 text-white'
+                        : 'bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-900'
+                    }`}
+                  >
+                    <ExternalLink
+                      className={`w-3.5 h-3.5 ${
+                        selectedJobDetail.applyUrl && !selectedJobDetail.contactPhone
+                          ? 'text-amber-300'
+                          : 'text-sky-700'
+                      }`}
+                    />
+                    <span>{t.applyOnline}</span>
+                  </a>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
 
         {/* ====================================================================
             MODAL: WORKER PROFILE DETAILS + UNIQUE SHARE LINK + PAGINATED REVIEWS
